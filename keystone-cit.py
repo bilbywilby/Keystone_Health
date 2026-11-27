@@ -49,15 +49,42 @@ def scan_repo_citations(target_dir):
     return all_found, citations_map
 
 
+def seed_ledger(target: Path, all_found: set, ledger_ids: set) -> int:
+    new_ids = sorted(all_found - ledger_ids)
+    if not new_ids:
+        return 0
+
+    ledger_path = target / LEDGER_FILE
+    needs_newline = False
+    if ledger_path.exists() and ledger_path.stat().st_size > 0:
+        existing = ledger_path.read_text(encoding="utf-8", errors="replace")
+        needs_newline = not existing.endswith("\n")
+
+    with open(ledger_path, "a", encoding="utf-8") as f:
+        if needs_newline:
+            f.write("\n")
+        for cit in new_ids:
+            f.write(f"- [{cit}] TODO: add source reference\n")
+
+    ledger_ids.update(new_ids)
+    return len(new_ids)
+
+
 def run_audit(args):
     target = Path(args.path)
+    all_found, citations_map = scan_repo_citations(target)
     ledger_ids = get_ledger_ids(target)
+
+    if getattr(args, "seed", False):
+        current_ids = set() if ledger_ids is None else set(ledger_ids)
+        seeded_count = seed_ledger(target, all_found, current_ids)
+        if seeded_count > 0:
+            print(f"Seeded {seeded_count} citations into {LEDGER_FILE}.")
+        ledger_ids = current_ids
 
     if ledger_ids is None:
         print(f"Error: Ledger file '{LEDGER_FILE}' not found in {target}")
         sys.exit(1)
-
-    all_found, citations_map = scan_repo_citations(target)
 
     orphans = all_found - ledger_ids
     deadwood = ledger_ids - all_found
@@ -93,21 +120,12 @@ def run_seed(args):
     all_found, _ = scan_repo_citations(target)
     ledger_ids = get_ledger_ids(target) or set()
 
-    new_ids = sorted(all_found - ledger_ids)
-    if not new_ids:
+    seeded_count = seed_ledger(target, all_found, ledger_ids)
+    if seeded_count == 0:
         print("No new citations to seed.")
         return
 
-    ledger_path = target / LEDGER_FILE
-    with open(ledger_path, "a", encoding="utf-8") as f:
-        if ledger_path.exists() and ledger_path.stat().st_size > 0:
-            existing = ledger_path.read_text(encoding="utf-8", errors="replace")
-            if not existing.endswith("\n"):
-                f.write("\n")
-        for cit in new_ids:
-            f.write(f"- [{cit}] TODO: add source reference\n")
-
-    print(f"Seeded {len(new_ids)} citations into {LEDGER_FILE}.")
+    print(f"Seeded {seeded_count} citations into {LEDGER_FILE}.")
 
 
 def main():
@@ -116,6 +134,11 @@ def main():
 
     audit_p = subparsers.add_parser("audit", help="Audit citations against ledger")
     audit_p.add_argument("path", help="Target repository directory")
+    audit_p.add_argument(
+        "--seed",
+        action="store_true",
+        help="Seed missing citations into CITATIONS.md before auditing",
+    )
     audit_p.set_defaults(func=run_audit)
 
     disc_p = subparsers.add_parser("discover", help="List all citations in repo")

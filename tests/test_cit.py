@@ -31,8 +31,9 @@ def test_run_audit_exit_codes(tmp_path: Path, capsys):
     cit = load_cit_module()
 
     class Args:
-        def __init__(self, p: Path):
+        def __init__(self, p: Path, seed: bool = False):
             self.path = p
+            self.seed = seed
 
     with pytest.raises(SystemExit) as exc_missing:
         cit.run_audit(Args(tmp_path))
@@ -53,6 +54,14 @@ def test_run_audit_exit_codes(tmp_path: Path, capsys):
     out = capsys.readouterr().out
     assert "CIT-99" in out
     assert "orphan.md" in out
+
+    with pytest.raises(SystemExit) as exc_seeded:
+        cit.run_audit(Args(tmp_path, seed=True))
+    assert exc_seeded.value.code == 0
+    seeded_out = capsys.readouterr().out
+    assert "Seeded 1 citations" in seeded_out
+    assert "synchronized" in seeded_out
+    assert "CIT-99" in (tmp_path / "CITATIONS.md").read_text(encoding="utf-8")
 
 
 def test_run_discover_output(tmp_path: Path, capsys):
