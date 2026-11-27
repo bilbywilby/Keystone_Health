@@ -11,4 +11,4 @@ jobs:
         with:
           python-version: '3.x'
       - name: Run Citation Audit
-        run: python keystone-cit.py audit .
+        run: python keystone-cit.py audit . --style all
