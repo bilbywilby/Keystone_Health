@@ -10,7 +10,7 @@ LEDGER_FILENAME = "CITATIONS.md"
 def get_ledger_ids(target_dir):
     ledger_path = Path(target_dir) / LEDGER_FILENAME
     if not ledger_path.exists():
-        return set()
+        return None
     # Extract all CIT-XXXX patterns from the ledger
     return set(re.findall(r"CIT-\d+", ledger_path.read_text(encoding="utf-8")))
 
