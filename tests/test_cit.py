@@ -109,3 +109,20 @@ def test_placeholders_and_fenced_blocks_ignored(tmp_path: Path):
 
     all_found, _ = cit.scan_repo_citations(tmp_path)
     assert len(all_found) == 0
+
+
+def test_run_audit_deadwood_exits_one(tmp_path: Path, capsys):
+    cit = load_cit_module()
+
+    class Args:
+        def __init__(self, p: Path, seed: bool = False):
+            self.path = p
+            self.seed = seed
+
+    (tmp_path / "CITATIONS.md").write_text("- [CIT-50] Unused\n", encoding="utf-8")
+    (tmp_path / "note.md").write_text("No citations here.\n", encoding="utf-8")
+
+    with pytest.raises(SystemExit) as exc_dead:
+        cit.run_audit(Args(tmp_path))
+    assert exc_dead.value.code == 1
+    assert "CIT-50" in capsys.readouterr().out
