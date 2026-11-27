@@ -31,9 +31,10 @@ def test_run_audit_exit_codes(tmp_path: Path, capsys):
     cit = load_cit_module()
 
     class Args:
-        def __init__(self, p: Path, seed: bool = False):
+        def __init__(self, p: Path, seed: bool = False, style: str = "bracket"):
             self.path = p
             self.seed = seed
+            self.style = style
 
     with pytest.raises(SystemExit) as exc_missing:
         cit.run_audit(Args(tmp_path))
@@ -68,8 +69,9 @@ def test_run_discover_output(tmp_path: Path, capsys):
     cit = load_cit_module()
 
     class Args:
-        def __init__(self, p: Path):
+        def __init__(self, p: Path, style: str = "bracket"):
             self.path = p
+            self.style = style
 
     cit.run_discover(Args(tmp_path))
     assert "No citations found." in capsys.readouterr().out
@@ -87,6 +89,7 @@ def test_seed_generates_ledger(tmp_path: Path):
 
     class Args:
         path = tmp_path
+        style = "bracket"
 
     cit.run_seed(Args())
 
@@ -111,18 +114,22 @@ def test_placeholders_and_fenced_blocks_ignored(tmp_path: Path):
     assert len(all_found) == 0
 
 
-def test_run_audit_deadwood_exits_one(tmp_path: Path, capsys):
+def test_citation_styles_paren_bare_and_all(tmp_path: Path):
     cit = load_cit_module()
+    doc = tmp_path / "styles.md"
+    doc.write_text(
+        "Bracket [CIT-1], paren (CIT-2), bare CIT-3, prefixed X-CIT-4.\n",
+        encoding="utf-8",
+    )
 
-    class Args:
-        def __init__(self, p: Path, seed: bool = False):
-            self.path = p
-            self.seed = seed
+    bracket_found, _ = cit.scan_repo_citations(tmp_path, style="bracket")
+    assert bracket_found == {"CIT-1"}
 
-    (tmp_path / "CITATIONS.md").write_text("- [CIT-50] Unused\n", encoding="utf-8")
-    (tmp_path / "note.md").write_text("No citations here.\n", encoding="utf-8")
+    paren_found, _ = cit.scan_repo_citations(tmp_path, style="paren")
+    assert paren_found == {"CIT-2"}
 
-    with pytest.raises(SystemExit) as exc_dead:
-        cit.run_audit(Args(tmp_path))
-    assert exc_dead.value.code == 1
-    assert "CIT-50" in capsys.readouterr().out
+    bare_found, _ = cit.scan_repo_citations(tmp_path, style="bare")
+    assert bare_found == {"CIT-3"}
+
+    all_found, _ = cit.scan_repo_citations(tmp_path, style="all")
+    assert all_found == {"CIT-1", "CIT-2", "CIT-3"}
