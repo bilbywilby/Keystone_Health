@@ -34,13 +34,11 @@ def test_run_audit_exit_codes(tmp_path: Path, capsys):
         def __init__(self, p: Path):
             self.path = p
 
-    # Missing ledger exits 1
     with pytest.raises(SystemExit) as exc_missing:
         cit.run_audit(Args(tmp_path))
     assert exc_missing.value.code == 1
     assert "not found" in capsys.readouterr().out
 
-    # Synchronized ledger and doc exits 0
     (tmp_path / "CITATIONS.md").write_text("- [CIT-10] Ref\n", encoding="utf-8")
     (tmp_path / "ok.md").write_text("Uses [CIT-10]\n", encoding="utf-8")
     with pytest.raises(SystemExit) as exc_ok:
@@ -48,7 +46,6 @@ def test_run_audit_exit_codes(tmp_path: Path, capsys):
     assert exc_ok.value.code == 0
     assert "synchronized" in capsys.readouterr().out
 
-    # Orphan citation exits 1
     (tmp_path / "orphan.md").write_text("Uses [CIT-99]\n", encoding="utf-8")
     with pytest.raises(SystemExit) as exc_orphan:
         cit.run_audit(Args(tmp_path))
@@ -90,13 +87,16 @@ def test_seed_generates_ledger(tmp_path: Path):
     assert "CIT-200" in content
 
 
-def test_placeholders_ignored(tmp_path: Path):
+def test_placeholders_and_fenced_blocks_ignored(tmp_path: Path):
     cit = load_cit_module()
     ledger = tmp_path / "CITATIONS.md"
     ledger.write_text("", encoding="utf-8")
 
     doc = tmp_path / "doc.md"
-    doc.write_text("[VERIFY] this [Date] and [Amount]\n", encoding="utf-8")
+    doc.write_text(
+        "[VERIFY] this [Date] and [Amount]\n```\nExample [CIT-777]\n```\n",
+        encoding="utf-8",
+    )
 
     all_found, _ = cit.scan_repo_citations(tmp_path)
     assert len(all_found) == 0
