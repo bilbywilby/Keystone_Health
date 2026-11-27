@@ -49,7 +49,7 @@ def run_audit(args):
     if orphans:
         print("\n🚨 Orphaned Citations (Used in text, missing from ledger):")
         for cit in sorted(orphans):
-            files = ", ".join(sorted(citations_map[cit]))
+            files = ", ".join(sorted(str(f) for f in citations_map[cit]))
             print(f"  - {cit} (found in: {files})")
             
     if deadwood:

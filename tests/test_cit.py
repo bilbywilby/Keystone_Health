@@ -1,5 +1,6 @@
 import importlib.util
 from pathlib import Path
+import pytest
 
 
 def load_cit_module():
@@ -24,6 +25,53 @@ def test_audit_detects_orphans_and_deadwood(tmp_path: Path):
 
     assert "CIT-3" in (all_found - ledger_ids)
     assert "CIT-2" in (ledger_ids - all_found)
+
+
+def test_run_audit_exit_codes(tmp_path: Path, capsys):
+    cit = load_cit_module()
+
+    class Args:
+        def __init__(self, p: Path):
+            self.path = p
+
+    # Missing ledger exits 1
+    with pytest.raises(SystemExit) as exc_missing:
+        cit.run_audit(Args(tmp_path))
+    assert exc_missing.value.code == 1
+    assert "not found" in capsys.readouterr().out
+
+    # Synchronized ledger and doc exits 0
+    (tmp_path / "CITATIONS.md").write_text("- [CIT-10] Ref\n", encoding="utf-8")
+    (tmp_path / "ok.md").write_text("Uses [CIT-10]\n", encoding="utf-8")
+    with pytest.raises(SystemExit) as exc_ok:
+        cit.run_audit(Args(tmp_path))
+    assert exc_ok.value.code == 0
+    assert "synchronized" in capsys.readouterr().out
+
+    # Orphan citation exits 1
+    (tmp_path / "orphan.md").write_text("Uses [CIT-99]\n", encoding="utf-8")
+    with pytest.raises(SystemExit) as exc_orphan:
+        cit.run_audit(Args(tmp_path))
+    assert exc_orphan.value.code == 1
+    out = capsys.readouterr().out
+    assert "CIT-99" in out
+    assert "orphan.md" in out
+
+
+def test_run_discover_output(tmp_path: Path, capsys):
+    cit = load_cit_module()
+
+    class Args:
+        def __init__(self, p: Path):
+            self.path = p
+
+    cit.run_discover(Args(tmp_path))
+    assert "No citations found." in capsys.readouterr().out
+
+    (tmp_path / "a.md").write_text("[CIT-20] and [CIT-5]\n", encoding="utf-8")
+    cit.run_discover(Args(tmp_path))
+    lines = capsys.readouterr().out.strip().splitlines()
+    assert lines == ["CIT-20", "CIT-5"]
 
 
 def test_seed_generates_ledger(tmp_path: Path):
