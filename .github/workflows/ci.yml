@@ -16,7 +16,11 @@ jobs:
           python-version: "3.12"
       - name: Verify SHA-256 manifest
         run: |
-          git ls-files -z | xargs -0 sha256sum -c MANIFEST.sha256
+          set -euo pipefail
+          sha256sum -c --strict MANIFEST.sha256
+          git ls-files | grep -vxF 'MANIFEST.sha256' | LC_ALL=C sort > /tmp/tracked.txt
+          awk '{print $2}' MANIFEST.sha256 | sed 's#^\./##' | LC_ALL=C sort > /tmp/manifested.txt
+          diff -u /tmp/tracked.txt /tmp/manifested.txt
       - name: Run pytest suite
         env:
           PYTHONPATH: src
