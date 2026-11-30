@@ -21,6 +21,9 @@ jobs:
           git ls-files | grep -vxF 'MANIFEST.sha256' | LC_ALL=C sort > /tmp/tracked.txt
           awk '{print $2}' MANIFEST.sha256 | sed 's#^\./##' | LC_ALL=C sort > /tmp/manifested.txt
           diff -u /tmp/tracked.txt /tmp/manifested.txt
+      - name: Install pytest
+        run: |
+          python -m pip install --no-cache-dir pytest
       - name: Run pytest suite
         env:
           PYTHONPATH: src
