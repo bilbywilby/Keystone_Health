@@ -175,3 +175,99 @@ def launch_ledger_tui(ledger_path: Path) -> int:
     records = load_ledger_records(ledger_path)
     curses.wrapper(run_ledger_tui, records, ledger_path)
     return 0
+def prompt_choice(
+    prompt_text: str,
+    valid_options: tuple[str, ...] | list[str],
+    default: str | None = None,
+    max_attempts: int = 3,
+) -> str | None:
+    """Prompt for a validated option with clear feedback and EOF safety."""
+    normalized = [opt.strip().lower() for opt in valid_options]
+    display_opts = "/".join(
+        f"[{opt.upper()}]" if default and opt.lower() == default.lower() else opt.upper()
+        for opt in valid_options
+    )
+    attempts = 0
+    while attempts < max_attempts:
+        try:
+            raw = input(f"{prompt_text} ({display_opts}): ").strip().lower()
+        except (EOFError, KeyboardInterrupt):
+            print("\nInput stream closed; exiting interactive prompt.")
+            return default
+        if not raw and default is not None:
+            return default.lower()
+        if raw in normalized:
+            return raw
+        attempts += 1
+        remaining = max_attempts - attempts
+        print(f"Invalid selection '{raw}'. Expected one of: {', '.join(opt.upper() for opt in valid_options)} ({remaining} attempt(s) left).")
+    print("Max attempts reached; returning default/cancel.")
+    return default.lower() if default is not None else None
+
+
+def render_feedback_and_next_steps(
+    status: str,
+    summary: str,
+    next_steps: list[str],
+) -> str:
+    """Format an actionable status banner followed by concrete next steps."""
+    lines = [
+        f"[{status.upper()}] {summary}",
+        "Next steps:",
+    ]
+    for idx, step in enumerate(next_steps, start=1):
+        lines.append(f"  {idx}. {step}")
+    return "\n".join(lines)
+
+
+def run_interactive_session(records: list[dict], ledger_path: str | Path | None = None) -> int:
+    """Interactive loop for filtering findings, inspecting risk tiers, and routing next steps."""
+    current = list(records)
+    print(f"Loaded {len(current)} claim record(s).")
+    while True:
+        print("\nActions: [F]ilter by risk/tier | [S]ummary & next steps | [Q]uit")
+        choice = prompt_choice("Select action", ("f", "s", "q"), default="q")
+        if choice in (None, "q"):
+            print(
+                render_feedback_and_next_steps(
+                    "DONE",
+                    "Exited interactive session.",
+                    [
+                        "Run `pytest -v` after any code or test edits.",
+                        "Run `sh verify_and_package.sh` and update `MANIFEST.sha256` before committing.",
+                    ],
+                )
+            )
+            return 0
+        if choice == "f":
+            tier = prompt_choice("Risk/tier filter", ("all", "red", "yellow", "green", "elevated", "standard"), default="all")
+            if tier == "all" or tier is None:
+                filtered = list(records)
+            else:
+                filtered = [
+                    r for r in records
+                    if str(r.get("risk_level", "")).lower() == tier
+                    or str(r.get("pricing_tier", "")).lower() == tier
+                ]
+            current = filtered
+            print(
+                render_feedback_and_next_steps(
+                    "FILTERED",
+                    f"Matched {len(current)} of {len(records)} record(s) for '{tier}'.",
+                    [
+                        "Choose [S] to view recommended follow-up actions for this subset.",
+                        "Re-run [F] with 'all' to reset the active view.",
+                    ],
+                )
+            )
+        elif choice == "s":
+            red_count = sum(1 for r in current if str(r.get("risk_level", "")).upper() == "RED")
+            steps = []
+            if red_count > 0:
+                steps.append(f"Review {red_count} RED-flagged claim(s) for FMV variance, NCCI bundling, or SOL/501(r) deadlines.")
+            else:
+                steps.append("Verify baseline FMV and deadline outputs on remaining records.")
+            if ledger_path:
+                steps.append(f"Append verified findings to ledger at {ledger_path} and confirm JSONL reload.")
+            steps.append("Generate or review the executive HTML report before packaging.")
+            print(render_feedback_and_next_steps("READY", f"Active view has {len(current)} record(s) ({red_count} RED).", steps))

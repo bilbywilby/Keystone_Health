@@ -176,3 +176,17 @@ def main(argv: list[str] | None = None) -> int:
 
 if __name__ == "__main__":
     sys.exit(main())
+def run_interactive_cli(records: list[dict], ledger_path: str | Path | None = None) -> int:
+    """Entry point for interactive TUI mode from the CLI."""
+    from . import tui
+
+    if not hasattr(tui, "run_interactive_session"):
+        print(
+            tui.render_feedback_and_next_steps(
+                "WARN",
+                "Interactive session helper unavailable; showing summary only.",
+                ["Run `pytest -v` and inspect `src/keystone_beta/tui.py`."],
+            )
+        )
+        return 1
+    return tui.run_interactive_session(records, ledger_path=ledger_path)
