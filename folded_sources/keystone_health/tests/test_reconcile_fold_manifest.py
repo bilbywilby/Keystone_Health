@@ -69,9 +69,17 @@ def work(tmp_path):
     (w / ".github" / "workflows" / "ci.yml").write_text("name: ci\n", encoding="utf-8")
     (w / "README.md").write_text("hello\n", encoding="utf-8")
     (w / "docs" / "a.md").write_text("a\n", encoding="utf-8")
+    subprocess.run(["git", "init", "-q"], cwd=w, check=True)
+    subprocess.run(["git", "config", "user.email", "test@example.local"], cwd=w, check=True)
+    subprocess.run(["git", "config", "user.name", "Test Runner"], cwd=w, check=True)
     real = json.loads((REPO / "FOLD_MANIFEST.json").read_text(encoding="utf-8"))
-    empty = dict(real)
-    empty.update(folded_targets=[], file_count=0, files={} if isinstance(real["files"], dict) else [])
+    empty = dict(real) if isinstance(real, dict) else {}
+    existing_files = real.get("files") if isinstance(real, dict) else None
+    empty.update(
+        folded_targets=[],
+        file_count=0,
+        files=existing_files if isinstance(existing_files, list) else [],
+    )
     (w / "FOLD_MANIFEST.json").write_text(json.dumps(empty, indent=2) + "\n", encoding="utf-8")
     r = reconcile(w, "--write", "--refresh-sidecar")
     assert r.returncode == 0, r.stdout + r.stderr

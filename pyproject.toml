@@ -14,3 +14,6 @@ keystone-beta = "keystone_beta.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.pytest.ini_options]
+cache_dir = ".pytest_cache"
