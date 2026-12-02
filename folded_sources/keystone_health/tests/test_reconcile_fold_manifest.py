@@ -10,6 +10,14 @@ from pathlib import Path
 import pytest
 
 REPO = Path(__file__).resolve().parent.parent
+if not (REPO / 'FOLD_MANIFEST.json').exists():
+    for cand in (
+        Path.home() / 'projects/keystone_health_beta',
+        Path.home() / 'pa_health_repos/PA_Health_Folded_2026',
+    ):
+        if (cand / 'FOLD_MANIFEST.json').exists():
+            REPO = cand
+            break
 LABELS = [
     "Duplicate manifest keys",
     "Excluded paths in manifest",
