@@ -1,0 +1,185 @@
+"""Forensic Medical Debt Audit Engine orchestrator."""
+
+from __future__ import annotations
+
+from decimal import Decimal
+from typing import Any
+
+from .config_loader import load_audit_config
+from .models import AuditFinding, AuditReport, LetterIdentityContext, RawClaimInput, ZERO
+from .registry import RuleRegistry, default_registry
+from . import rules as _loaded_rules  # noqa: F401 - registers default rule handlers
+from .sanitizer import PiiSanitizer
+from .templates import render_letter
+
+
+class ForensicAuditEngine:
+    """Orchestrates PII sanitization, rule registry evaluation, risk scoring, and letter generation."""
+
+    def __init__(
+        self,
+        config: dict[str, Any] | None = None,
+        registry: RuleRegistry | None = None,
+        sanitizer: PiiSanitizer | None = None,
+    ) -> None:
+        self.config = config if config is not None else load_audit_config()
+        self.registry = registry if registry is not None else default_registry
+        self.sanitizer = sanitizer if sanitizer is not None else PiiSanitizer()
+
+    def _score_and_band(self, findings: list[AuditFinding]) -> tuple[int, str, str]:
+        weights = self.config.get("severity_weights", {})
+        raw_score = sum(int(weights.get(f.severity, 10)) for f in findings)
+        capped_score = min(100, raw_score)
+
+        bands_cfg = self.config.get("risk_bands", {})
+        ordered_bands = sorted(
+            bands_cfg.values(),
+            key=lambda b: int(b.get("min_score", 0)),
+            reverse=True,
+        )
+        for band in ordered_bands:
+            if capped_score >= int(band.get("min_score", 0)):
+                return (
+                    capped_score,
+                    str(band.get("label", "LOW")),
+                    str(band.get("action", "Monitor account")),
+                )
+        return capped_score, "LOW", "Monitor account and retain records"
+
+    @staticmethod
+    def _route_templates(
+        claim: RawClaimInput,
+        findings: list[AuditFinding],
+    ) -> list[str]:
+        priority = ["B", "E", "C", "D", "A-1", "A-2"]
+        found = {f.recommended_template for f in findings if f.recommended_template}
+        ordered = [t for t in priority if t in found]
+        if not ordered:
+            ordered = [
+                "A-1" if claim.debt_holder_type == "third_party_collector" else "A-2"
+            ]
+        return ordered
+
+    def audit(
+        self,
+        raw_claim: RawClaimInput,
+        enabled_rules: set[str] | None = None,
+    ) -> tuple[AuditReport, LetterIdentityContext]:
+        """Sanitize PII, execute registered rules, and compute risk & overcharge report."""
+        sanitized_result = self.sanitizer.sanitize(raw_claim)
+        s_claim = sanitized_result.sanitized_claim
+
+        findings, evaluated_rules = self.registry.evaluate_all(
+            s_claim,
+            self.config,
+            enabled_rules=enabled_rules,
+        )
+
+        # Sort findings by severity rank then rule_id
+        sev_rank = {"critical": 0, "high": 1, "medium": 2, "low": 3}
+        findings.sort(key=lambda f: (sev_rank.get(f.severity, 9), f.rule_id))
+
+        risk_score, risk_band, risk_action = self._score_and_band(findings)
+        templates = self._route_templates(raw_claim, findings)
+
+        total_flagged_overcharge = sum(
+            (f.potential_overcharge for f in findings),
+            Decimal("0.00"),
+        )
+        # Do not double-count if multiple findings flag overlapping portions above demanded amount
+        if raw_claim.demanded_amount > ZERO and total_flagged_overcharge > raw_claim.demanded_amount:
+            capped_overcharge = raw_claim.demanded_amount
+        else:
+            capped_overcharge = total_flagged_overcharge
+
+        financial_summary = {
+            "currency": str(self.config.get("framework", {}).get("currency", "USD")),
+            "billed_amount": str(raw_claim.billed_amount),
+            "allowed_or_qpa_amount": str(raw_claim.allowed_or_qpa_amount),
+            "mpfs_benchmark_amount": str(raw_claim.mpfs_benchmark_amount),
+            "insurance_paid_amount": str(raw_claim.insurance_paid_amount),
+            "payments_credited": str(raw_claim.payments_credited),
+            "in_network_cost_share": str(raw_claim.in_network_cost_share),
+            "agb_cap_amount": str(raw_claim.agb_cap_amount),
+            "demanded_amount": str(raw_claim.demanded_amount),
+            "duplicate_or_unbundled_charges": str(raw_claim.duplicate_or_unbundled_charges),
+            "sum_rule_overcharges": str(total_flagged_overcharge),
+            "estimated_disputable_overcharge": str(capped_overcharge),
+        }
+
+        sanitized_tokens = {
+            "patient_token": s_claim.patient_token,
+            "address_token": s_claim.address_token,
+            "mrn_token": s_claim.mrn_token,
+            "member_token": s_claim.member_token,
+            "account_token": s_claim.account_token,
+            "dob_token": s_claim.dob_token,
+            "ssn_token": s_claim.ssn_token,
+        }
+
+        report = AuditReport(
+            case_id=s_claim.case_id,
+            audit_date=s_claim.audit_date.isoformat(),
+            risk_score=risk_score,
+            risk_band=risk_band,
+            risk_action=risk_action,
+            sanitized_tokens=sanitized_tokens,
+            token_audit_log=sanitized_result.token_audit_log,
+            financial_summary=financial_summary,
+            findings=findings,
+            recommended_templates=templates,
+            rules_evaluated=evaluated_rules,
+        )
+        return report, sanitized_result.identity_context
+
+    def generate_letters(
+        self,
+        raw_claim: RawClaimInput,
+        template_ids: list[str] | None = None,
+    ) -> tuple[AuditReport, list[dict[str, Any]]]:
+        """Run audit and generate requested (or auto-routed) dispute letters."""
+        report, identity = self.audit(raw_claim)
+        chosen = template_ids if template_ids else report.recommended_templates
+        letters = [
+            render_letter(tid, raw_claim, identity, report)
+            for tid in chosen
+        ]
+        return report, letters
+
+
+def format_report_markdown(report: AuditReport) -> str:
+    """Format a sanitized AuditReport as a clear Markdown CLI summary."""
+    fin = report.financial_summary
+    lines = [
+        f"# Forensic Audit Summary: {report.case_id}",
+        f"- **Audit Date**: {report.audit_date}",
+        f"- **Risk Band**: `{report.risk_band}` (Score: {report.risk_score}/100)",
+        f"- **Recommended Action**: {report.risk_action}",
+        f"- **Recommended Dispute Templates**: {', '.join(report.recommended_templates)}",
+        "",
+        "## Decimal Financial Summary (USD)",
+        f"- Billed: `${fin.get('billed_amount', '0.00')}` | Allowed/QPA: `${fin.get('allowed_or_qpa_amount', '0.00')}` | MPFS Benchmark: `${fin.get('mpfs_benchmark_amount', '0.00')}`",
+        f"- Insurance Paid: `${fin.get('insurance_paid_amount', '0.00')}` | Payments Credited: `${fin.get('payments_credited', '0.00')}`",
+        f"- Demanded Balance: `${fin.get('demanded_amount', '0.00')}` | Estimated Overcharge: `${fin.get('estimated_disputable_overcharge', '0.00')}`",
+        "",
+        f"## Statutory & Billing Findings ({len(report.findings)})",
+    ]
+    if not report.findings:
+        lines.append("- No statutory violations or billing variances flagged.")
+    else:
+        for f in report.findings:
+            tpl = f" -> Template `{f.recommended_template}`" if f.recommended_template else ""
+            lines.append(
+                f"- **[{f.severity.upper()}] {f.title}** ({f.citation}){tpl}\n"
+                f"  {f.description}"
+            )
+
+    lines.extend(
+        [
+            "",
+            "## Salted HMAC-SHA256 PII Tokens",
+            *(f"- `{k}`: `{v}`" for k, v in report.sanitized_tokens.items()),
+            "",
+        ]
+    )
+    return "\n".join(lines)

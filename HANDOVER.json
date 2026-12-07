@@ -1,0 +1,110 @@
+{
+  "schema_version": "1.0.0",
+  "generated_at": "2026-12-07T11:38:31-05:00",
+  "repository": {
+    "name": "Keystone_Health",
+    "remote_url": "https://github.com/bilbywilby/Keystone_Health.git",
+    "local_path": "/data/user/0/ai.antigem/files/home/.gemini/antigravity-cli/scratch/Keystone_Health",
+    "branch": "feat/forensic-audit-engine",
+    "base_commit": "ff5a74d59125d4d7d1f14e6a209035351f695bc9",
+    "working_tree_status": "staged_uncommitted"
+  },
+  "runtime": {
+    "python_version": "3.14.10",
+    "external_dependencies": 0,
+    "air_gapped": true
+  },
+  "implemented_components": {
+    "config": [
+      "config/audit_rules.yaml"
+    ],
+    "core_engine": [
+      "src/med_audit/models.py",
+      "src/med_audit/config_loader.py",
+      "src/med_audit/sanitizer.py",
+      "src/med_audit/registry.py",
+      "src/med_audit/intake.py",
+      "src/med_audit/engine.py",
+      "src/med_audit/templates.py",
+      "src/med_audit/text_security.py"
+    ],
+    "registered_rule_handlers": [
+      "fdcpa_compliance",
+      "pa_fceua_compliance",
+      "pa_iro_act68_and_protections",
+      "denial_rationale_security",
+      "pa_statute_of_limitations",
+      "irs_501r_compliance",
+      "no_surprises_act",
+      "billing_variance_decimal"
+    ],
+    "dispute_templates": [
+      "A-1",
+      "A-2",
+      "B",
+      "C",
+      "D",
+      "E"
+    ],
+    "web_app": [
+      "src/med_audit/web/server.py",
+      "src/med_audit/web/static/index.html",
+      "src/med_audit/web/static/styles.css",
+      "src/med_audit/web/static/app.js",
+      "src/med_audit/web/static/husky-logo.jpg"
+    ],
+    "cli_entrypoint": "run_app.py",
+    "sample_data": [
+      "data/sample_cases.json",
+      "data/sample_claims.csv"
+    ],
+    "documentation": [
+      "docs/FORENSIC_AUDIT_ENGINE.md"
+    ]
+  },
+  "privacy_and_security": {
+    "pii_tokenization": "Salted HMAC-SHA256 via PiiSanitizer",
+    "tokenized_fields": [
+      "patient_name",
+      "patient_address",
+      "mrn",
+      "member_id",
+      "account_number",
+      "dob",
+      "ssn_last4"
+    ],
+    "salt_env_var": "MED_AUDIT_HMAC_SALT"
+  },
+  "verification": {
+    "test_command": "python3 -m unittest discover -s tests -v",
+    "tests_passed": 26,
+    "tests_failed": 0,
+    "last_run_seconds": 0.633,
+    "test_files": [
+      "tests/test_config_and_intake.py",
+      "tests/test_engine_and_templates.py",
+      "tests/test_rules.py",
+      "tests/test_sanitizer.py",
+      "tests/test_text_security.py",
+      "tests/test_web_api.py"
+    ]
+  },
+  "open_backlog": [
+    {
+      "id": "commit_and_push",
+      "description": "Configure git user.name/user.email, commit staged feat/forensic-audit-engine changes, and push to origin"
+    },
+    {
+      "id": "anonymous_telemetry_k_gate",
+      "description": "Opt-in PII-free crowdsourced telemetry (CARC/RARC/CPT/payer outcomes) with k-anonymity gate and 2025 TiC gap correlation"
+    },
+    {
+      "id": "cms_0057_f_and_strategic_score",
+      "description": "CMS-0057-F prior-auth / payer turnaround correlation and strategic_score() ranking"
+    },
+    {
+      "id": "blackbox_and_sol_tolling",
+      "description": "Project BLACKBOX chronological timeline/contradiction reconstruction and explicit SOL_MANUAL_REVIEW_PAYMENT_ACK tolling flags"
+    }
+  ]
+}

@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Medical Debt Forensic Audit &amp; Regulatory Framework</title>
+  <link rel="icon" type="image/jpeg" href="/husky-logo.jpg">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <img src="/husky-logo.jpg" alt="Husky Logo" class="brand-logo">
+      <div>
+        <h1>Medical Debt Forensic Audit Engine</h1>
+        <p class="subtitle">PA FDCPA / FCEUA · 4-Yr SOL · IRS § 501(r) · No Surprises Act · HMAC-SHA256 · Decimal Math</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <select id="sampleSelector" aria-label="Load sample case">
+        <option value="">Load a sample scenario…</option>
+      </select>
+      <button id="loadSampleBtn" class="btn btn-secondary" type="button">Load &amp; Audit</button>
+    </div>
+  </header>
+
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+
+  <main class="container">
+    <nav class="tabs" role="tablist">
+      <button class="tab-btn active" data-tab="intake" type="button">1. Case Intake Form</button>
+      <button class="tab-btn" data-tab="batch" type="button">2. JSON / CSV Batch</button>
+      <button class="tab-btn" data-tab="report" type="button">3. Audit Report &amp; PII Log</button>
+      <button class="tab-btn" data-tab="letters" type="button">4. Dispute Letters (A-1..D)</button>
+      <button class="tab-btn" data-tab="config" type="button">5. Rules &amp; YAML Config</button>
+    </nav>
+
+    <!-- TAB 1: INTAKE FORM -->
+    <section id="tab-intake" class="tab-panel active">
+      <form id="claimForm" class="card-grid">
+        <div class="card">
+          <h2>Case &amp; Counterparty Classification</h2>
+          <div class="form-grid">
+            <label>Case ID
+              <input name="case_id" value="CASE-2026-001" required>
+            </label>
+            <label>Audit Date
+              <input type="date" name="audit_date" id="auditDateInput" required>
+            </label>
+            <label>Jurisdiction State
+              <input name="state" value="PA" maxlength="2">
+            </label>
+            <label>Debt Holder Type
+              <select name="debt_holder_type">
+                <option value="third_party_collector">Third-Party Debt Collector (FDCPA / SOL)</option>
+                <option value="first_party_provider">First-Party Provider / Hospital (FCEUA / 501r / NSA)</option>
+              </select>
+            </label>
+            <label class="checkbox-row">
+              <input type="checkbox" name="hospital_tax_exempt_501c3">
+              Tax-Exempt 501(c)(3) Hospital (IRS § 501(r) applies)
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Patient PII (Tokenized via HMAC-SHA256)</h2>
+          <p class="hint">Raw PII is converted into salted HMAC-SHA256 tokens before entering the rule engine, and isolated solely for local letter rendering.</p>
+          <div class="form-grid">
+            <label>Patient Full Name
+              <input name="patient_name" placeholder="e.g., Jordan Mercer">
+            </label>
+            <label>Patient Mailing Address
+              <input name="patient_address" placeholder="Street, City, PA ZIP">
+            </label>
+            <label>MRN (Medical Record #)
+              <input name="mrn" placeholder="MRN-123456">
+            </label>
+            <label>Health Plan Member ID
+              <input name="member_id" placeholder="MEM-998877">
+            </label>
+            <label>Account / Reference #
+              <input name="account_number" placeholder="ACCT-7890">
+            </label>
+            <label>Date of Birth
+              <input type="date" name="dob">
+            </label>
+            <label>SSN Last 4 (Optional)
+              <input name="ssn_last4" maxlength="4" placeholder="1234">
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Collector, Provider &amp; Network Status</h2>
+          <div class="form-grid">
+            <label>Original Creditor / Hospital Name
+              <input name="creditor_name" placeholder="Original provider/hospital">
+            </label>
+            <label>Creditor / Provider Address
+              <input name="creditor_address" placeholder="Billing office address">
+            </label>
+            <label>Third-Party Collector Name
+              <input name="collector_name" placeholder="Collection agency (if applicable)">
+            </label>
+            <label>Collector Mailing Address
+              <input name="collector_address" placeholder="Collector address">
+            </label>
+            <label>Billing Provider Name
+              <input name="provider_name" placeholder="e.g., Apex Anesthesia Partners">
+            </label>
+            <label>Facility Name
+              <input name="facility_name" placeholder="Hospital / surgical center">
+            </label>
+            <label>Provider Network Status
+              <select name="provider_network_status">
+                <option value="in_network">In-Network</option>
+                <option value="out_of_network">Out-of-Network</option>
+              </select>
+            </label>
+            <label>Facility Network Status
+              <select name="facility_network_status">
+                <option value="in_network">In-Network</option>
+                <option value="out_of_network">Out-of-Network</option>
+              </select>
+            </label>
+            <label>Service Category (NSA)
+              <select name="service_category">
+                <option value="non_emergency">Non-Emergency</option>
+                <option value="emergency">Emergency Services</option>
+                <option value="ancillary">Ancillary at In-Network Facility</option>
+                <option value="post_stabilization">Post-Stabilization Services</option>
+                <option value="air_ambulance">Air Ambulance</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Statutory Timeline &amp; Key Dates</h2>
+          <div class="form-grid">
+            <label>Date of Service
+              <input type="date" name="date_of_service">
+            </label>
+            <label>Last Payment / Default Date (SOL)
+              <input type="date" name="last_payment_or_default_date">
+            </label>
+            <label>First Post-Discharge Bill Date (501r)
+              <input type="date" name="first_discharge_bill_date">
+            </label>
+            <label>Initial Collection Contact Date
+              <input type="date" name="initial_collection_contact_date">
+            </label>
+            <label>Validation Notice Sent Date
+              <input type="date" name="validation_notice_sent_date">
+            </label>
+            <label>Written Dispute Sent Date
+              <input type="date" name="written_dispute_sent_date">
+            </label>
+            <label>FAP Application Date (501r)
+              <input type="date" name="fap_application_date">
+            </label>
+            <label>ECA Initiated Date (501r)
+              <input type="date" name="eca_initiated_date">
+            </label>
+            <label>ECA 30-Day Prior Notice Date
+              <input type="date" name="eca_prior_notice_date">
+            </label>
+            <label>NSA Open Negotiation Start Date
+              <input type="date" name="open_negotiation_start_date">
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Decimal Financial Ledger (USD)</h2>
+          <div class="form-grid">
+            <label>Total Billed Amount ($)
+              <input name="billed_amount" value="0.00" inputmode="decimal">
+            </label>
+            <label>Allowed / QPA Amount ($)
+              <input name="allowed_or_qpa_amount" value="0.00" inputmode="decimal">
+            </label>
+            <label>MPFS Benchmark ($)
+              <input name="mpfs_benchmark_amount" value="0.00" inputmode="decimal">
+            </label>
+            <label>Insurance Paid ($)
+              <input name="insurance_paid_amount" value="0.00" inputmode="decimal">
+            </label>
+            <label>In-Network Cost-Share Cap ($)
+              <input name="in_network_cost_share" value="0.00" inputmode="decimal">
+            </label>
+            <label>IRS 501(r) AGB Cap ($)
+              <input name="agb_cap_amount" value="0.00" inputmode="decimal">
+            </label>
+            <label>Patient Payments Credited ($)
+              <input name="payments_credited" value="0.00" inputmode="decimal">
+            </label>
+            <label>Duplicate / Unbundled Charges ($)
+              <input name="duplicate_or_unbundled_charges" value="0.00" inputmode="decimal">
+            </label>
+            <label>Current Demanded Balance ($)
+              <input name="demanded_amount" value="0.00" inputmode="decimal">
+            </label>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Regulatory Conduct, NSA &amp; 501(r) Flags</h2>
+          <div class="flag-list">
+            <label class="checkbox-row"><input type="checkbox" name="validation_notice_missing_elements"> Validation notice missing statutory elements (15 U.S.C. § 1692g)</label>
+            <label class="checkbox-row"><input type="checkbox" name="continued_collection_during_dispute"> Continued collection during 30-day dispute window (§ 1692g(b))</label>
+            <label class="checkbox-row"><input type="checkbox" name="false_or_misleading_representation"> False or misleading representations (§ 1692e / FCEUA)</label>
+            <label class="checkbox-row"><input type="checkbox" name="threatened_arrest_or_unlawful_action"> Threatened arrest or unlawful action (73 P.S. § 2270.4(b))</label>
+            <label class="checkbox-row"><input type="checkbox" name="threatened_lawsuit_on_time_barred"> Threatened lawsuit on time-barred debt (12 C.F.R. § 1006.26(b))</label>
+            <label class="checkbox-row"><input type="checkbox" name="eca_initiated"> Extraordinary Collection Action (ECA) initiated (501(r))</label>
+            <label class="checkbox-row"><input type="checkbox" name="fap_policy_disclosed" checked> Plain-language FAP summary disclosed on bill (501(r))</label>
+            <label class="checkbox-row"><input type="checkbox" name="qpa_disclosed" checked> Qualifying Payment Amount (QPA) disclosed (NSA)</label>
+            <label class="checkbox-row"><input type="checkbox" name="notice_and_consent_signed"> NSA Notice &amp; Consent waiver signed</label>
+            <label class="checkbox-row"><input type="checkbox" name="notice_and_consent_voluntary" checked> Consent was voluntary</label>
+            <label class="checkbox-row"><input type="checkbox" name="notice_language_top_15_available" checked> Notice available in top 15 state languages</label>
+            <label class="checkbox-row"><input type="checkbox" name="medical_necessity_criteria_cited" checked> Denial cites specific clinical criteria (PA Act 68)</label>
+            <label class="checkbox-row"><input type="checkbox" name="wage_garnishment_threatened"> Wage garnishment threatened (42 Pa.C.S. § 8127)</label>
+          </div>
+          <div class="form-grid mt-sm">
+            <label>CARC Code (e.g. CO-50)
+              <input name="carc_code" placeholder="CO-50">
+            </label>
+            <label>RARC Code (e.g. N130)
+              <input name="rarc_code" placeholder="N130">
+            </label>
+            <label>Denial Notice Date
+              <input type="date" name="denial_notice_date">
+            </label>
+            <label>Internal Appeal Denied Date
+              <input type="date" name="internal_appeal_denied_date">
+            </label>
+            <label>Employer Plan Type (ERISA)
+              <select name="erisa_plan_status">
+                <option value="unknown">Unknown (Ask Employer)</option>
+                <option value="fully_insured">Fully Insured (PA IRO Eligible)</option>
+                <option value="self_funded">Self-Funded ERISA (Federal Review)</option>
+              </select>
+            </label>
+            <label>Notice &amp; Consent Hours Prior
+              <input type="number" name="notice_and_consent_hours_prior" value="72" min="0">
+            </label>
+            <label>Federal IDR Batch Line Item Count
+              <input type="number" name="idr_batch_line_item_count" value="1" min="1">
+            </label>
+          </div>
+          <label class="mt-sm">Denial / EOB Rationale Text (checked for vague codes &amp; homoglyphs)
+            <textarea name="denial_rationale_text" rows="2" placeholder="Paste denial reason text from EOB or denial letter…"></textarea>
+          </label>
+        </div>
+
+        <div class="form-actions">
+          <button class="btn btn-primary" type="submit">Run Forensic Audit &amp; Generate Letters</button>
+          <button class="btn btn-secondary" id="resetFormBtn" type="button">Reset Form</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- TAB 2: BATCH UPLOAD -->
+    <section id="tab-batch" class="tab-panel">
+      <div class="card">
+        <h2>Batch Claim Intake (JSON or CSV)</h2>
+        <p class="hint">Upload a `.json` or `.csv` file, or paste structured claim rows below. Every row runs through HMAC-SHA256 PII tokenization, Decimal math reconciliation, and the Rule Registry.</p>
+        <div class="batch-controls">
+          <label>Format
+            <select id="batchFormat">
+              <option value="csv">CSV</option>
+              <option value="json">JSON</option>
+            </select>
+          </label>
+          <label class="file-btn">Upload File (.csv / .json)
+            <input type="file" id="batchFileInput" accept=".csv,.json,text/csv,application/json">
+          </label>
+          <button type="button" id="loadSampleCsvBtn" class="btn btn-secondary">Load Sample CSV</button>
+          <button type="button" id="loadSampleJsonBtn" class="btn btn-secondary">Load Sample JSON (5 Cases)</button>
+        </div>
+        <textarea id="batchContent" rows="12" placeholder="Paste CSV or JSON claim records here…"></textarea>
+        <div class="form-actions">
+          <button type="button" id="runBatchBtn" class="btn btn-primary">Run Batch Audit</button>
+        </div>
+      </div>
+
+      <div id="batchResultsContainer" class="card hidden">
+        <h2>Batch Audit Summary</h2>
+        <div id="batchSummaryBadges" class="summary-strip"></div>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Case ID</th>
+                <th>Risk Band</th>
+                <th>Score</th>
+                <th>Demanded</th>
+                <th>Est. Overcharge</th>
+                <th>Findings</th>
+                <th>Templates</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="batchTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: AUDIT REPORT -->
+    <section id="tab-report" class="tab-panel">
+      <div id="reportEmpty" class="card">
+        <p class="hint">Run a single case or click a batch row to inspect the forensic audit report, Decimal variance ledger, and HMAC-SHA256 PII token log.</p>
+      </div>
+      <div id="reportView" class="hidden">
+        <div class="card risk-banner" id="riskBanner"></div>
+        <div class="card hidden" id="paIroBanner"></div>
+        <div class="card">
+          <h2>Decimal Financial Reconciliation (USD)</h2>
+          <div id="financialGrid" class="kpi-grid"></div>
+        </div>
+        <div class="card">
+          <h2>Statutory &amp; Billing Findings (<span id="findingsCount">0</span>)</h2>
+          <div id="findingsList" class="findings-list"></div>
+        </div>
+        <div class="card">
+          <h2>PII Sanitization Audit Log (Salted HMAC-SHA256)</h2>
+          <p class="hint">Raw MRN, patient name, account #, DOB, and SSN are never passed to rule handlers.</p>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Field</th>
+                  <th>Masked Input</th>
+                  <th>Salted HMAC-SHA256 Token</th>
+                  <th>Algorithm</th>
+                </tr>
+              </thead>
+              <tbody id="tokenLogBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: DISPUTE LETTERS -->
+    <section id="tab-letters" class="tab-panel">
+      <div class="card">
+        <h2>Dispute Escalation &amp; Statutory Notice Templates</h2>
+        <p class="hint">Recommended templates are auto-selected from audit findings. You can also generate any template manually for the current claim.</p>
+        <div class="template-pills" id="templateSelectorRow">
+          <button type="button" class="pill-btn" data-tid="A-1">A-1: FDCPA Validation</button>
+          <button type="button" class="pill-btn" data-tid="A-2">A-2: FCEUA Itemized Inquiry</button>
+          <button type="button" class="pill-btn" data-tid="B">B: Time-Barred Cease &amp; Desist</button>
+          <button type="button" class="pill-btn" data-tid="C">C: NSA Balance Billing Dispute</button>
+          <button type="button" class="pill-btn" data-tid="D">D: IRC § 501(r) Moratorium</button>
+          <button type="button" class="pill-btn" data-tid="E">E: PA Act 68 / IRO Appeal</button>
+        </div>
+        <div id="letterMeta" class="letter-meta"></div>
+        <textarea id="letterEditor" rows="20" placeholder="Run an audit or pick a template above to generate a dispute notice…"></textarea>
+        <div class="form-actions">
+          <button type="button" id="copyLetterBtn" class="btn btn-primary">Copy Text</button>
+          <button type="button" id="downloadMdBtn" class="btn btn-secondary">Download .md</button>
+          <button type="button" id="downloadTxtBtn" class="btn btn-secondary">Download .txt</button>
+          <button type="button" id="downloadHtmlBtn" class="btn btn-secondary">Download Printable .html</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: CONFIG & REGISTRY -->
+    <section id="tab-config" class="tab-panel">
+      <div class="card-grid">
+        <div class="card">
+          <h2>Registered Rule Handlers (Registry Pattern)</h2>
+          <div id="registeredRulesList" class="findings-list"></div>
+        </div>
+        <div class="card">
+          <h2>Active YAML Configuration (audit_rules.yaml)</h2>
+          <pre id="yamlConfigView" class="code-block"></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>Informational Forensic Audit &amp; Document Automation Framework — Not legal advice; verify facts and consult a licensed attorney for legal representation.</span>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,138 @@
+"""Live HTTP server integration tests for the Web App & REST API."""
+
+from __future__ import annotations
+
+import json
+import sys
+import threading
+import unittest
+from pathlib import Path
+from urllib.error import HTTPError
+from urllib.request import Request, urlopen
+
+ROOT_DIR = Path(__file__).resolve().parents[1]
+SRC_DIR = ROOT_DIR / "src"
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from med_audit.web.server import create_server
+
+
+class TestWebApi(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.server = create_server(host="127.0.0.1", port=0)
+        cls.port = cls.server.server_address[1]
+        cls.base_url = f"http://127.0.0.1:{cls.port}"
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.thread.join(timeout=2)
+
+    def _get(self, path: str) -> tuple[int, str, str]:
+        with urlopen(f"{self.base_url}{path}") as resp:
+            return resp.status, resp.headers.get("Content-Type", ""), resp.read().decode("utf-8")
+
+    def _post_json(self, path: str, payload: dict) -> tuple[int, dict]:
+        data = json.dumps(payload).encode("utf-8")
+        req = Request(
+            f"{self.base_url}{path}",
+            data=data,
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with urlopen(req) as resp:
+            return resp.status, json.loads(resp.read().decode("utf-8"))
+
+    def test_static_pages_and_metadata_endpoints(self) -> None:
+        status, ctype, body = self._get("/")
+        self.assertEqual(status, 200)
+        self.assertIn("text/html", ctype)
+        self.assertIn("Medical Debt Forensic Audit Engine", body)
+
+        status, ctype, _ = self._get("/styles.css")
+        self.assertEqual(status, 200)
+        self.assertIn("text/css", ctype)
+
+        status, ctype, _ = self._get("/app.js")
+        self.assertEqual(status, 200)
+        self.assertIn("javascript", ctype)
+
+        with urlopen(f"{self.base_url}/husky-logo.jpg") as img_resp:
+            self.assertEqual(img_resp.status, 200)
+            self.assertIn("image/jpeg", img_resp.headers.get("Content-Type", ""))
+            self.assertGreater(len(img_resp.read()), 1000)
+
+        status, _, health_raw = self._get("/api/health")
+        self.assertEqual(status, 200)
+        health = json.loads(health_raw)
+        self.assertEqual(health["status"], "ok")
+        self.assertEqual(len(health["rules"]), 8)
+
+        status, _, cfg_raw = self._get("/api/config")
+        self.assertEqual(status, 200)
+        cfg = json.loads(cfg_raw)
+        self.assertIn("A-1", cfg["templates"])
+        self.assertIn("E", cfg["templates"])
+
+    def test_single_audit_batch_and_letter_endpoints(self) -> None:
+        _, _, samples_raw = self._get("/api/samples")
+        samples = json.loads(samples_raw)
+        self.assertEqual(len(samples["cases"]), 5)
+
+        # Single audit on NSA sample
+        status, res = self._post_json("/api/audit", {"claim": samples["cases"][3]})
+        self.assertEqual(status, 200)
+        self.assertEqual(res["report"]["case_id"], "NSA-BAL-004")
+        self.assertIn("C", res["report"]["recommended_templates"])
+        self.assertEqual(res["letters"][0]["template_id"], "C")
+
+        # CSV Batch audit
+        status, batch_res = self._post_json(
+            "/api/audit/batch",
+            {"format": "csv", "content": samples["csv"]},
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(batch_res["total_cases"], 2)
+
+        # Manual letter generation
+        status, letter_res = self._post_json(
+            "/api/letters",
+            {"claim": samples["cases"][1], "template_id": "B"},
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(letter_res["letter"]["template_id"], "B")
+        self.assertIn("42 Pa.C.S. § 5525(a)", letter_res["letter"]["text"])
+
+        # Unicode homoglyph survival through /api/audit
+        spoof_claim = dict(samples["cases"][2], denial_rationale_text="\u0585ther")
+        status, spoof_res = self._post_json("/api/audit", {"claim": spoof_claim})
+        self.assertEqual(status, 200)
+        spoof_rule_ids = {f["rule_id"] for f in spoof_res["report"]["findings"]}
+        self.assertIn("rationale_homoglyph_spoofing", spoof_rule_ids)
+        self.assertIn("rationale_vague_placeholder", spoof_rule_ids)
+
+    def test_not_found_and_bad_request(self) -> None:
+        with self.assertRaises(HTTPError) as ctx:
+            self._get("/api/does-not-exist")
+        self.assertEqual(ctx.exception.code, 404)
+        ctx.exception.close()
+
+        req = Request(
+            f"{self.base_url}/api/audit",
+            data=b"{not valid json",
+            headers={"Content-Type": "application/json"},
+            method="POST",
+        )
+        with self.assertRaises(HTTPError) as ctx2:
+            urlopen(req)
+        self.assertEqual(ctx2.exception.code, 400)
+        ctx2.exception.close()
+
+
+if __name__ == "__main__":
+    unittest.main()
