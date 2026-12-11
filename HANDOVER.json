@@ -1,0 +1,52 @@
+{
+  "manifest_version": "4.0.0-hardened-fortress",
+  "project": "Keystone Health Forensic Audit Engine",
+  "generated_date": "2026-12-11",
+  "runtime": {
+    "python_minimum": "3.12",
+    "mode": "python3-stdlib-compatible",
+    "optional_packages": [
+      "pydantic",
+      "openpyxl",
+      "pyyaml"
+    ]
+  },
+  "modules": {
+    "intake_sanitizer": "src/schema.py",
+    "orchestration_engine": "src/or_engine.py",
+    "exporter": "src/claims_registry_exporter.py",
+    "data_pond": "src/data_pond.py",
+    "integrity_checker": "src/integrity_checker.py",
+    "dag_checker": "src/dag_check.py",
+    "deploy_script": "termux_deploy.sh"
+  },
+  "data_pond_zones": {
+    "zone_1_intake": "data/intake",
+    "zone_2_sanitized": "data/sanitized",
+    "zone_3_audit": "data/audit",
+    "zone_4_export": "data/export",
+    "scratch": "data/scratch"
+  },
+  "export_controls": {
+    "atomic_writes": "umask 0077 + tempfile.mkstemp + chmod 0600 + os.replace",
+    "canonical_json": "RFC 8785 compact sorted-key UTF-8",
+    "hash_chaining": "SHA-256 linear prev_hash linkage",
+    "manifest_ledger": "data/export/MANIFEST.sha256",
+    "tabular_targets": [
+      "data/export/claims_registry.csv",
+      "data/export/claims_registry.xlsx"
+    ]
+  },
+  "statutory_deadline_matrix_days": {
+    "TEMPLATE_A1": 30,
+    "TEMPLATE_A2": 30,
+    "TEMPLATE_B": 14,
+    "TEMPLATE_C": 30,
+    "TEMPLATE_D": 120
+  },
+  "tests": [
+    "tests/test_schema.py",
+    "tests/test_sol_math.py",
+    "tests/test_or_engine_and_pond.py"
+  ]
+}
