@@ -23,6 +23,7 @@ trap 'rm -f "$tmp_hdr"' EXIT
 
 checked=0
 failures=0
+unreachable=0
 
 for path in index-v2.json index-v1.json index-v1.jar index.jar; do
     : > "$tmp_hdr"
@@ -37,6 +38,7 @@ for path in index-v2.json index-v1.json index-v1.jar index.jar; do
     if [ "$code" = "000" ]; then
         echo "[FAIL] ${BASE_URL}/${path} -> HTTP 000 (unreachable)" >&2
         failures=$((failures + 1))
+        unreachable=$((unreachable + 1))
         continue
     fi
 
@@ -57,8 +59,8 @@ for path in index-v2.json index-v1.json index-v1.jar index.jar; do
     fi
 done
 
-if [ "$checked" -eq 0 ]; then
-    echo "[FAIL] No index endpoint returned HTTP 200 at ${BASE_URL}" >&2
+if [ "$checked" -eq 0 ] || [ "$unreachable" -gt 0 ]; then
+    echo "[FAIL] No index endpoint reachable at ${BASE_URL} (unreachable=${unreachable})" >&2
     exit 1
 fi
 

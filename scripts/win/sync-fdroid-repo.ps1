@@ -49,6 +49,6 @@ if ($checkExit -eq 2) {
     throw "Index endpoints reachable but Cache-Control strictness failed. Fix Caddyfile headers and reload Caddy, then re-run."
 }
 if ($checkExit -eq 1) {
-    throw "No index endpoint reachable at http://${LanIp}:8080. Check Caddy process, firewall rule, and WSL2 networking mode."
+    throw "Index endpoint unreachable at http://${LanIp}:8080. Check Caddy process, firewall rule, and WSL2 networking mode."
 }
 Write-Host "All index endpoints verified (HTTP 200 with strict Cache-Control)."
