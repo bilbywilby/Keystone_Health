@@ -32,6 +32,23 @@ def _percentile(sorted_values: list[float], pct: float) -> float:
     return float(sorted_values[lo] + (sorted_values[hi] - sorted_values[lo]) * frac)
 
 
+def _finite_list(values: list[float]) -> list[float]:
+    cleaned: list[float] = []
+    for raw in values:
+        num = float(raw)
+        if not math.isfinite(num):
+            raise ValueError("baseline values must be finite numbers")
+        cleaned.append(num)
+    return cleaned
+
+
+def _finite_value(value: float) -> float:
+    num = float(value)
+    if not math.isfinite(num):
+        raise ValueError("candidate value must be a finite number")
+    return num
+
+
 def is_mad_outlier(
     value: float,
     baseline: list[float],
@@ -42,17 +59,18 @@ def is_mad_outlier(
     """Modified Z-score outlier check using MAD with a safe fallback when MAD is zero."""
     if not baseline:
         return False
-    clean = [float(x) for x in baseline]
+    candidate = _finite_value(value)
+    clean = _finite_list(baseline)
     median = float(statistics.median(clean))
     abs_devs = sorted(abs(x - median) for x in clean)
     mad = float(statistics.median(abs_devs))
     scaled_mad = 1.4826 * mad
     if scaled_mad > 0.0:
-        modified_z = abs(float(value) - median) / scaled_mad
+        modified_z = abs(candidate - median) / scaled_mad
         return modified_z > z_threshold
     # Fallback when baseline charges are identical/tight (MAD == 0).
     anchor = max(abs(median), 1e-6)
-    return abs(float(value) - median) > (zero_mad_ratio * anchor)
+    return abs(candidate - median) > (zero_mad_ratio * anchor)
 
 
 def is_iqr_outlier(

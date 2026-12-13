@@ -12,6 +12,7 @@ from src.carc_overturn_analytics import (
     compute_pearson_correlation,
     compute_share_overturn_correlation,
     normalize_carc_token,
+    stratify_overturn_rates,
 )
 
 
@@ -134,6 +135,91 @@ class TestIssuerCarcOverturnAnalysis(unittest.TestCase):
             aggregate_remittance_rows(
                 [{"issuer_id": "X", "line_count": True}]
             )
+
+
+class TestDenominatorStatuses(unittest.TestCase):
+    def test_zero_denominator_statuses_are_explicit(self) -> None:
+        empty = IssuerRemittanceSummary("ISS-ZERO", "PA", 0, 0, 0, 0)
+        self.assertEqual(empty.vague_share, Decimal("0"))
+        self.assertEqual(empty.vague_share_status, "no_remittances")
+        self.assertEqual(empty.overturn_rate_status, "zero_appeals")
+
+        pending = IssuerRemittanceSummary(
+            "ISS-PENDING", "PA", 100, 20, 5, 0, resolved_appeals=0
+        )
+        self.assertEqual(pending.overturn_rate, Decimal("0"))
+        self.assertEqual(pending.overturn_rate_status, "pending_only")
+
+        resolved = IssuerRemittanceSummary(
+            "ISS-RESOLVED", "PA", 100, 20, 5, 2, resolved_appeals=4
+        )
+        self.assertEqual(resolved.overturn_rate, Decimal("0.5"))
+        self.assertEqual(resolved.overturn_rate_status, "ok")
+
+    def test_resolved_appeals_validation(self) -> None:
+        with self.assertRaises(ValueError):
+            IssuerRemittanceSummary("X", "PA", 10, 1, 2, 1, resolved_appeals=3)
+        with self.assertRaises(ValueError):
+            IssuerRemittanceSummary("X", "PA", 10, 1, 3, 2, resolved_appeals=1)
+
+
+class TestStratifiedOverturnRates(unittest.TestCase):
+    def test_slices_are_preserved_alongside_pooled_total(self) -> None:
+        records = [
+            {"issuer_id": "ISS-A", "carc_code": "CO-50", "appealed": 10, "overturned": 9},
+            {"issuer_id": "ISS-B", "carc_code": "CO-50", "appealed": 10, "overturned": 1},
+            {"issuer_id": "ISS-C", "carc_code": "CO-97", "appealed": 80, "overturned": 2},
+        ]
+        result = stratify_overturn_rates(records)
+        self.assertEqual(result.pooled.appealed_count, 100)
+        self.assertEqual(result.pooled.overturned_count, 12)
+        self.assertEqual(result.pooled.overturn_rate, Decimal("0.12"))
+        self.assertEqual(len(result.slices), 3)
+        rates = {key: item.overturn_rate for key, item in result.slices.items()}
+        self.assertEqual(len(set(rates.values())), 3)
+
+    def test_simpsons_paradox_strata_vs_pooled(self) -> None:
+        records = [
+            {"issuer_id": "ISS-A", "carc_code": "CARC-1", "appealed": 10, "overturned": 1},
+            {"issuer_id": "ISS-B", "carc_code": "CARC-1", "appealed": 20, "overturned": 5},
+            {"issuer_id": "ISS-A", "carc_code": "CARC-2", "appealed": 100, "overturned": 60},
+            {"issuer_id": "ISS-B", "carc_code": "CARC-2", "appealed": 10, "overturned": 8},
+        ]
+        result = stratify_overturn_rates(records, group_by=("carc_code", "issuer_id"))
+        self.assertEqual(len(result.slices), 4)
+        self.assertLess(
+            result.slices[("CARC-1", "ISS-A")].overturn_rate,
+            result.slices[("CARC-1", "ISS-B")].overturn_rate,
+        )
+        self.assertLess(
+            result.slices[("CARC-2", "ISS-A")].overturn_rate,
+            result.slices[("CARC-2", "ISS-B")].overturn_rate,
+        )
+        pooled_a = (Decimal(1) + Decimal(60)) / (Decimal(10) + Decimal(100))
+        pooled_b = (Decimal(5) + Decimal(8)) / (Decimal(20) + Decimal(10))
+        self.assertGreater(pooled_a, pooled_b)
+
+    def test_zero_appeal_stratum_does_not_corrupt_active_pool(self) -> None:
+        records = [
+            {"issuer_id": "ISS-A", "carc_code": "CO-45", "appealed": 0, "overturned": 0},
+            {"issuer_id": "ISS-B", "carc_code": "CO-45", "appealed": 8, "overturned": 4},
+        ]
+        result = stratify_overturn_rates(records)
+        self.assertEqual(result.pooled.overturn_rate, Decimal("0.5"))
+        self.assertEqual(result.slices[("ISS-A", "CO-45")].status, "zero_appeals")
+        self.assertEqual(result.slices[("ISS-B", "CO-45")].overturn_rate, Decimal("0.5"))
+
+    def test_invalid_stratum_counts_are_rejected(self) -> None:
+        with self.assertRaises(ValueError):
+            stratify_overturn_rates(
+                [{"issuer_id": "X", "carc_code": "C", "appealed": 2, "overturned": 3}]
+            )
+        with self.assertRaises(ValueError):
+            stratify_overturn_rates(
+                [{"issuer_id": "X", "carc_code": "C", "appealed": -1, "overturned": 0}]
+            )
+        with self.assertRaises(ValueError):
+            stratify_overturn_rates([], group_by=())
 
 
 if __name__ == "__main__":

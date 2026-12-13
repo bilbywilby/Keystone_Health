@@ -181,8 +181,11 @@ class IdempotentIngestionLedger:
 class IdempotentClaimLedger:
     """SQLite-backed ledger enforcing digest and composite-key deduplication."""
 
-    def __init__(self, db_path: str) -> None:
-        self._conn = sqlite3.connect(db_path)
+    def __init__(self, db_path: str, *, timeout: float = 30.0) -> None:
+        self._conn = sqlite3.connect(db_path, timeout=timeout)
+        self._conn.execute("PRAGMA busy_timeout = 30000")
+        self._conn.execute("PRAGMA journal_mode = WAL")
+        self._conn.execute("PRAGMA synchronous = NORMAL")
         self._conn.execute(
             """
             CREATE TABLE IF NOT EXISTS ingested_claims (
@@ -197,30 +200,44 @@ class IdempotentClaimLedger:
         )
         self._conn.commit()
 
+    def __enter__(self) -> "IdempotentClaimLedger":
+        return self
+
+    def __exit__(self, exc_type: object, exc: object, tb: object) -> bool:
+        self.close()
+        return False
+
     def ingest_batch(self, records: list[ClaimRecord]) -> dict[str, int]:
         inserted = 0
         duplicates = 0
-        for record in records:
-            digest = compute_claim_sha256(record)
-            cursor = self._conn.execute(
-                """
-                INSERT OR IGNORE INTO ingested_claims (
-                    claim_hash, policy_id, service_date, provider_npi, billed_amount
-                ) VALUES (?, ?, ?, ?, ?)
-                """,
-                (
-                    digest,
-                    record.policy_id.strip().upper(),
-                    record.service_date.strip(),
-                    record.provider_npi.strip(),
-                    format(record.billed_amount, "f"),
-                ),
-            )
-            if cursor.rowcount == 1:
-                inserted += 1
-            else:
-                duplicates += 1
-        self._conn.commit()
+        # BEGIN IMMEDIATE takes the write lock up front instead of upgrading
+        # mid-transaction, which is what deadlocks under concurrent writers.
+        self._conn.execute("BEGIN IMMEDIATE")
+        try:
+            for record in records:
+                digest = compute_claim_sha256(record)
+                cursor = self._conn.execute(
+                    """
+                    INSERT OR IGNORE INTO ingested_claims (
+                        claim_hash, policy_id, service_date, provider_npi, billed_amount
+                    ) VALUES (?, ?, ?, ?, ?)
+                    """,
+                    (
+                        digest,
+                        record.policy_id.strip().upper(),
+                        record.service_date.strip(),
+                        record.provider_npi.strip(),
+                        format(record.billed_amount, "f"),
+                    ),
+                )
+                if cursor.rowcount == 1:
+                    inserted += 1
+                else:
+                    duplicates += 1
+            self._conn.commit()
+        except BaseException:
+            self._conn.rollback()
+            raise
         return {"inserted": inserted, "duplicates": duplicates}
 
     def close(self) -> None:

@@ -45,6 +45,7 @@ class IssuerRemittanceSummary:
     strategic_carc_count: int
     appealed_count: int
     overturned_count: int
+    resolved_appeals: int | None = None
 
     def __post_init__(self) -> None:
         issuer = str(self.issuer_id).strip()
@@ -66,6 +67,34 @@ class IssuerRemittanceSummary:
             raise ValueError("overturned_count cannot exceed appealed_count")
         if self.appealed_count > self.total_remittances:
             raise ValueError("appealed_count cannot exceed total_remittances")
+        if self.resolved_appeals is not None:
+            if (
+                isinstance(self.resolved_appeals, bool)
+                or not isinstance(self.resolved_appeals, int)
+                or self.resolved_appeals < 0
+            ):
+                raise ValueError("resolved_appeals must be a non-negative integer")
+            if self.resolved_appeals > self.appealed_count:
+                raise ValueError("resolved_appeals cannot exceed appealed_count")
+            if self.overturned_count > self.resolved_appeals:
+                raise ValueError("overturned_count cannot exceed resolved_appeals")
+
+    @property
+    def vague_share_status(self) -> str:
+        return "no_remittances" if self.total_remittances == 0 else "ok"
+
+    @property
+    def overturn_rate_status(self) -> str:
+        if self.appealed_count == 0:
+            return "zero_appeals"
+        denominator = (
+            self.resolved_appeals
+            if self.resolved_appeals is not None
+            else self.appealed_count
+        )
+        if denominator == 0:
+            return "pending_only"
+        return "ok"
 
     @property
     def vague_share(self) -> Decimal:
@@ -81,9 +110,14 @@ class IssuerRemittanceSummary:
 
     @property
     def overturn_rate(self) -> Decimal:
-        if self.appealed_count == 0:
+        denominator = (
+            self.resolved_appeals
+            if self.resolved_appeals is not None
+            else self.appealed_count
+        )
+        if denominator == 0:
             return Decimal("0")
-        return Decimal(self.overturned_count) / Decimal(self.appealed_count)
+        return Decimal(self.overturned_count) / Decimal(denominator)
 
 
 def normalize_carc_token(raw_code: str) -> str:
@@ -223,3 +257,102 @@ def compare_high_vs_low_vague_share(
             1 for s in summaries if s.overturn_rate >= OVERTURN_BENCHMARK
         ),
     }
+
+
+# ---------------------------------------------------------------------------
+# Stratified overturn rates (Simpson's-paradox guard)
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class OverturnSlice:
+    key: tuple[str, ...]
+    appealed_count: int
+    overturned_count: int
+
+    @property
+    def overturn_rate(self) -> Decimal:
+        if self.appealed_count == 0:
+            return Decimal("0")
+        return Decimal(self.overturned_count) / Decimal(self.appealed_count)
+
+    @property
+    def status(self) -> str:
+        return "zero_appeals" if self.appealed_count == 0 else "ok"
+
+
+@dataclass(frozen=True)
+class StratifiedOverturnResult:
+    pooled: OverturnSlice
+    slices: dict[tuple[str, ...], OverturnSlice]
+
+    def to_dict(self) -> dict[str, object]:
+        return {
+            "pooled": {
+                "appealed_count": self.pooled.appealed_count,
+                "overturned_count": self.pooled.overturned_count,
+                "overturn_rate": format(self.pooled.overturn_rate, "f"),
+                "status": self.pooled.status,
+            },
+            "slices": {
+                "/".join(key): {
+                    "appealed_count": item.appealed_count,
+                    "overturned_count": item.overturned_count,
+                    "overturn_rate": format(item.overturn_rate, "f"),
+                    "status": item.status,
+                }
+                for key, item in sorted(self.slices.items())
+            },
+        }
+
+
+def _slice_counts(raw_appealed: object, raw_overturned: object) -> tuple[int, int]:
+    for name, value in (
+        ("appealed", raw_appealed),
+        ("overturned", raw_overturned),
+    ):
+        if isinstance(value, bool) or not isinstance(value, int) or value < 0:
+            raise ValueError(f"{name} must be a non-negative integer")
+    appealed = int(raw_appealed)  # type: ignore[arg-type]
+    overturned = int(raw_overturned)  # type: ignore[arg-type]
+    if overturned > appealed:
+        raise ValueError("overturned cannot exceed appealed")
+    return appealed, overturned
+
+
+def stratify_overturn_rates(
+    records: list[dict[str, object]],
+    *,
+    group_by: tuple[str, ...] = ("issuer_id", "carc_code"),
+) -> StratifiedOverturnResult:
+    """Compute per-stratum and pooled overturn rates without flattening slices.
+
+    Zero-appeal strata stay present with rate ``0`` and status ``zero_appeals``;
+    they never dilute active strata or the pooled rate.
+    """
+    if not group_by:
+        raise ValueError("group_by must name at least one field")
+
+    grouped: dict[tuple[str, ...], list[int]] = {}
+    pooled_appealed = 0
+    pooled_overturned = 0
+
+    for index, row in enumerate(records):
+        key = tuple(str(row.get(field, "")).strip() for field in group_by)
+        appealed, overturned = _slice_counts(
+            row.get("appealed", 0), row.get("overturned", 0)
+        )
+        grouped.setdefault(key, [0, 0])
+        grouped[key][0] += appealed
+        grouped[key][1] += overturned
+        pooled_appealed += appealed
+        pooled_overturned += overturned
+
+    slices = {
+        key: OverturnSlice(key, counts[0], counts[1])
+        for key, counts in grouped.items()
+    }
+    return StratifiedOverturnResult(
+        pooled=OverturnSlice(("__pooled__",), pooled_appealed, pooled_overturned),
+        slices=slices,
+    )
