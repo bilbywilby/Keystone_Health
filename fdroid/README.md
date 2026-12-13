@@ -17,7 +17,7 @@ and belong to the Termux package ecosystem, not the F-Droid app repository.
 4. ~~`docs/PRIVACY.md` merged to `main` so the PrivacyPolicy URL resolves.~~ Done.
 5. ~~A verified, reproducible Gradle build.~~ Done for debug + unsigned release in
    GitHub Actions (`android-app.yml`, `android-build.yml`), including a merged-APK
-   permission audit. F-Droid reproducibility review is still pending.
+   permission check. F-Droid reproducibility review is still pending.
 6. Run `fdroid readmeta`, `fdroid lint`, and `fdroid build` against `v0.1.1`
    before opening the merge request. **Pending** (fdroidserver cannot install in
    the Termux sandbox; needs a Linux host).

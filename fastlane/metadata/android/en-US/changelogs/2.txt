@@ -1,0 +1,4 @@
+- Initial Android application module (com.keystone.health, versionCode 2, versionName 0.1.1).
+- LocalDigest helper, launcher activity, and adaptive icon.
+- Zero requested permissions and android:allowBackup="false".
+- F-Droid metadata, Fastlane listing, and privacy policy reference.

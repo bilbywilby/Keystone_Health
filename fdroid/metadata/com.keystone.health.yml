@@ -16,23 +16,19 @@ PrivacyPolicy: https://github.com/bilbywilby/Keystone_Health/blob/main/docs/PRIV
 
 AutoName: Keystone Health Audit
 
-Summary: Offline medical-debt claim audit and variance review
+Summary: Baseline launcher and local digest helper; zero permissions
 
 Description: |-
-  Offline forensic audit of Pennsylvania medical debt and claim records.
+  Keystone Health for Android provides the baseline application shell and local digest utility for Keystone Health.
+  
+  What this version includes:
+  - LocalDigest helper for local digest calculation on device.
+  - Minimal launcher activity and adaptive icon under package com.keystone.health.
+  - Zero requested Android permissions and android:allowBackup="false".
+  
+  Privacy policy:
+  https://github.com/bilbywilby/Keystone_Health/blob/main/docs/PRIVACY.md
 
-  Evaluates claims and EOBs against deterministic rules: MPFS fair-market-value
-  benchmarks with PA geographic practice cost indices, No Surprises Act
-  protections, PA SB 1071 outpatient coinsurance caps, NCCI PTP edits, 501(r)
-  collection rules, FCEUA first-party conduct, and Regulation F validation
-  notices.
-
-  Runs entirely on-device with no network access, telemetry, or analytics.
-  Identifiers are tokenized with a salted HMAC-SHA256 scrubber, and aggregate
-  releases use small-cell suppression.
-
-  Findings are variance flags for review, not legal conclusions. This app does
-  not provide legal advice.
 
 RepoType: git
 Repo: https://github.com/bilbywilby/Keystone_Health.git
@@ -41,7 +37,7 @@ Builds:
   - versionName: 0.1.0
     versionCode: 1
     # Release tag containing the CI-verified android/ build.
-    commit: v0.1.1
+    commit: v0.1.2
     # REQUIRED: the Android application module must live here.
     subdir: android
     gradle:
@@ -52,5 +48,5 @@ Builds:
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
 UpdateCheckData: android/app/build.gradle.kts|versionCode\s*=\s*(\d+)|.|versionName\s*=\s*"([^"]+)"
-CurrentVersion: 0.1.1
-CurrentVersionCode: 2
+CurrentVersion: 0.1.2
+CurrentVersionCode: 3

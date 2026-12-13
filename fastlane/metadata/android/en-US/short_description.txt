@@ -1,1 +1,1 @@
-Offline medical-debt claim audit and variance review
+Local digest helper for Keystone Health with zero permissions.

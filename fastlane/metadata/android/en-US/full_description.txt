@@ -1,9 +1,9 @@
-Keystone Health Audit is the offline Android shell for the Keystone Health medical-debt audit engine.
+Keystone Health for Android provides the baseline application shell and local digest utility for Keystone Health.
 
-This initial build includes the offline privacy notice and a deterministic local SHA-256 integrity self-check. Claim and EOB audit-engine integration is in progress.
+What this version includes:
+- LocalDigest helper for local digest calculation on device.
+- Minimal launcher activity and adaptive icon under package com.keystone.health.
+- Zero requested Android permissions and android:allowBackup="false".
 
-Privacy is the design constraint. The app runs entirely on your device: there is no network access, no telemetry, and no analytics. Identifiers are tokenized with a salted HMAC-SHA256 scrubber before records reach ledgers or reports, and aggregate releases use small-cell suppression.
-
-Every finding is a variance flag for review, not a legal conclusion. The app does not provide legal advice. Consult a qualified professional before acting on an audit result.
-
-Keystone Health Audit is free and open source (MIT). Source code: https://github.com/bilbywilby/Keystone_Health
+Privacy policy:
+https://github.com/bilbywilby/Keystone_Health/blob/main/docs/PRIVACY.md
