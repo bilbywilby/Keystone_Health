@@ -9,19 +9,29 @@ Standard library only.  This module is technical tooling, not legal advice.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from collections.abc import Iterable
+from dataclasses import dataclass, field
 
-from src.legal_language import LintReport, lint_text, rewrite_neutral
+from src.legal_language import Finding, has_neutral_framing, lint, rewrite_neutral
+
+
+@dataclass(frozen=True)
+class SectionReport:
+    """Summary of one section's lint pass, owned by this integration."""
+
+    passed: bool
+    findings: list[Finding] = field(default_factory=list)
+    has_neutral_framing: bool = False
+    missing_framing_warning: str | None = None
 
 
 class LegalLanguagePolicyError(ValueError):
     """Raised in strict mode when prohibited terms or missing framing remain."""
 
-    def __init__(self, section_name: str, report: LintReport) -> None:
+    def __init__(self, section_name: str, report: SectionReport) -> None:
         self.section_name = section_name
         self.report = report
-        terms = ", ".join(finding.term for finding in report.findings)
+        terms = ", ".join(finding.match for finding in report.findings)
         details = terms or report.missing_framing_warning or "policy violation"
         super().__init__(f"Legal-language gate failed in '{section_name}': {details}")
 
@@ -33,8 +43,28 @@ class RenderedSection:
     name: str
     text: str
     was_rewritten: bool
-    initial_report: LintReport
-    final_report: LintReport
+    initial_report: SectionReport
+    final_report: SectionReport
+
+
+def _evaluate(text: str, require_neutral_framing: bool) -> SectionReport:
+    findings = lint(text)
+    neutral = has_neutral_framing(text)
+    warning: str | None = None
+    if require_neutral_framing and not neutral and text.strip():
+        warning = (
+            "No neutral framing term detected (e.g., variance, discrepancy, "
+            "flag, review, indicator)."
+        )
+    passed = not findings and (
+        not require_neutral_framing or neutral or not text.strip()
+    )
+    return SectionReport(
+        passed=passed,
+        findings=findings,
+        has_neutral_framing=neutral,
+        missing_framing_warning=warning,
+    )
 
 
 def render_safe_sections(
@@ -49,9 +79,9 @@ def render_safe_sections(
     rendered: list[RenderedSection] = []
 
     for name, raw_text in sections:
-        initial = lint_text(raw_text, require_neutral_framing=require_neutral_framing)
+        initial = _evaluate(raw_text, require_neutral_framing)
 
-        # Strict mode validates the final artifact.  When rewriting is enabled,
+        # Strict mode validates the final artifact. When rewriting is enabled,
         # give the rewrite a chance before failing.
         if strict and not initial.passed and not auto_rewrite:
             raise LegalLanguagePolicyError(name, initial)
@@ -73,7 +103,7 @@ def render_safe_sections(
             candidate = f"{candidate}{sep} Flagged for review."
             was_rewritten = candidate != raw_text
 
-        final = lint_text(candidate, require_neutral_framing=require_neutral_framing)
+        final = _evaluate(candidate, require_neutral_framing)
         if strict and not final.passed:
             raise LegalLanguagePolicyError(name, final)
 
