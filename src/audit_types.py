@@ -50,6 +50,7 @@ class NetworkStatus(str, Enum):
 
 class CollectorType(str, Enum):
     THIRD_PARTY = "THIRD_PARTY"
+    FIRST_PARTY = "FIRST_PARTY"
     NONE = "NONE"
 
 
