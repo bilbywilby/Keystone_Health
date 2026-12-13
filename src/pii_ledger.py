@@ -6,10 +6,10 @@ intake and public accountability marts without leaking PII or risking partial
 writes:
 
 * Domain-separated HMAC-SHA256 tokens over normalized values (>= 32-byte salt).
-* Recursive scrubbing of dictionaries, lists, tuples, and dataclasses.
-* Canonical JSON with exact ``Decimal`` string formatting.
-* Atomic snapshot writes via mkstemp + flush + fsync + chmod 0600 + os.replace,
-  plus append-only writes under an exclusive ``flock``.
+* Recursive key-aware scrubbing of dictionaries, lists, tuples, and dataclasses.
+* Exact ``Decimal`` string formatting in canonical JSON.
+* ``AuditLedger`` appends under an exclusive ``flock`` with ``fsync`` and 0600.
+* Snapshot writes via mkstemp + flush + fsync + chmod 0600 + os.replace.
 
 Standard library only.  This module is technical tooling, not legal advice.
 """
@@ -24,8 +24,10 @@ import hashlib
 import hmac
 import json
 import os
+import secrets
 import stat
 import tempfile
+from dataclasses import dataclass, field
 from decimal import Decimal
 from pathlib import Path
 from typing import Any, Iterable
@@ -33,30 +35,43 @@ from typing import Any, Iterable
 from src.audit_types import AuditResult, AuditViolation
 
 MIN_SALT_BYTES = 32
-DEFAULT_FP_HEX_LEN = 16
-MAX_FP_HEX_LEN = 64
 DEFAULT_SALT_PATH = Path.home() / ".pa_audit_salt"
+DEFAULT_TOKEN_LENGTH = 16
+MAX_TOKEN_LENGTH = 64
 
-DEFAULT_SENSITIVE_FIELDS: frozenset[str] = frozenset(
+DEFAULT_PII_FIELDS: frozenset[str] = frozenset(
     {
         "patient_id",
         "patient_name",
-        "member_id",
-        "subscriber_id",
-        "ssn",
-        "social_security_number",
+        "member_name",
+        "subscriber_name",
+        "name",
         "dob",
         "date_of_birth",
         "birth_date",
+        "ssn",
+        "social_security_number",
+        "member_id",
+        "subscriber_id",
+        "policy_number",
+        "claim_id",
+        "account_number",
         "mrn",
         "medical_record_number",
-        "account_number",
         "address",
+        "street",
         "street_address",
+        "city",
+        "zip_code",
+        "postal_code",
         "phone",
         "email",
     }
 )
+
+
+class SaltPermissionError(PermissionError):
+    """Raised when an existing salt file has overly broad POSIX permissions."""
 
 
 def _normalize_salt(salt: bytes | str) -> bytes:
@@ -66,7 +81,6 @@ def _normalize_salt(salt: bytes | str) -> bytes:
         raw = bytes(salt)
     else:
         raise TypeError("Salt must be bytes, bytearray, memoryview, or str.")
-
     if len(raw) < MIN_SALT_BYTES:
         raise ValueError(
             f"HMAC salt must be at least {MIN_SALT_BYTES} bytes; got {len(raw)} bytes."
@@ -76,25 +90,24 @@ def _normalize_salt(salt: bytes | str) -> bytes:
 
 def load_or_create_salt(
     salt_path: str | Path = DEFAULT_SALT_PATH,
-    env_var: str = "PA_AUDIT_HMAC_SALT",
-    create_if_missing: bool = False,
+    env_var: str = "PA_AUDIT_PII_SALT",
+    create_if_missing: bool = True,
 ) -> bytes:
-    """Resolve an HMAC salt from environment, existing file, or newly generated 0600 file."""
+    """Load a salt from the environment or a 0600 file, creating one atomically if absent."""
     env_val = os.environ.get(env_var)
     if env_val is not None and env_val.strip():
         return _normalize_salt(env_val.strip())
 
     target = Path(salt_path)
     if target.is_symlink():
-        raise ValueError(f"Refusing symlinked salt path: {target}")
+        raise SaltPermissionError(f"Refusing symlinked salt path: {target}")
     if target.exists():
         mode = stat.S_IMODE(target.stat().st_mode)
-        if mode & 0o077:
-            raise ValueError(
-                f"Salt file {target} has mode {mode:04o}; require 0600 or stricter."
+        if mode != 0o600:
+            raise SaltPermissionError(
+                f"Salt file {target} has mode {oct(mode)}; expected 0o600."
             )
-        raw_bytes = target.read_bytes().strip()
-        return _normalize_salt(raw_bytes)
+        return _normalize_salt(target.read_bytes().strip())
 
     if not create_if_missing:
         raise FileNotFoundError(f"HMAC salt not found in {env_var} or at {target}.")
@@ -103,94 +116,95 @@ def load_or_create_salt(
     parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     os.chmod(parent, 0o700)
 
-    generated_hex = os.urandom(MIN_SALT_BYTES).hex().encode("ascii")
-    fd, tmp_name = tempfile.mkstemp(prefix=".salt_", dir=str(parent))
-    tmp_path = Path(tmp_name)
+    raw_salt = secrets.token_hex(MIN_SALT_BYTES).encode("ascii")  # 64 ASCII bytes
     try:
-        os.fchmod(fd, 0o600)
-        os.write(fd, generated_hex + b"\n")
+        fd = os.open(target, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+    except FileExistsError:
+        # Another process won the race; validate what it wrote.
+        return load_or_create_salt(
+            target, env_var=env_var, create_if_missing=False
+        )
+    try:
+        os.write(fd, raw_salt + b"\n")
         os.fsync(fd)
-    except Exception:
-        try:
-            os.close(fd)
-        except OSError:
-            pass
-        tmp_path.unlink(missing_ok=True)
-        raise
-    else:
+    finally:
         os.close(fd)
-
-    os.replace(tmp_path, target)
     os.chmod(target, 0o600)
-    return _normalize_salt(generated_hex)
+    return _normalize_salt(raw_salt)
 
 
+@dataclass(frozen=True)
 class PIIScrubber:
-    """Deterministic domain-separated HMAC-SHA256 scrubber for sensitive identifiers."""
+    """Deterministic HMAC-SHA256 tokenizer for sensitive claim and EOB fields."""
 
-    def __init__(
-        self,
-        salt: bytes | str,
-        fp_len: int = DEFAULT_FP_HEX_LEN,
-        sensitive_fields: Iterable[str] | None = None,
-    ) -> None:
-        self._salt: bytes = _normalize_salt(salt)
-        if not (8 <= fp_len <= MAX_FP_HEX_LEN):
+    salt: bytes
+    pii_fields: frozenset[str] = DEFAULT_PII_FIELDS
+    token_prefix: str = "tok_"
+    token_length: int = DEFAULT_TOKEN_LENGTH
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "salt", _normalize_salt(self.salt))
+        if not (8 <= self.token_length <= MAX_TOKEN_LENGTH):
             raise ValueError(
-                f"fp_len must be between 8 and {MAX_FP_HEX_LEN}; got {fp_len}."
+                f"token_length must be between 8 and {MAX_TOKEN_LENGTH}."
             )
-        self.fp_len: int = fp_len
-        self.sensitive_fields: frozenset[str] = (
-            frozenset(f.strip().lower() for f in sensitive_fields if f.strip())
-            if sensitive_fields is not None
-            else DEFAULT_SENSITIVE_FIELDS
+        object.__setattr__(
+            self,
+            "pii_fields",
+            frozenset(str(item).strip().lower() for item in self.pii_fields if str(item).strip()),
         )
 
-    def token(self, value: Any, domain: str = "identifier", prefix: str = "tok") -> str:
+    def tokenize(self, value: Any, field_name: str = "") -> str:
         """Return a deterministic domain-scoped HMAC-SHA256 token for a non-empty value."""
         if value is None:
             return ""
         normalized = str(value).strip()
         if not normalized:
             return ""
-        clean_domain = domain.strip().lower() or "identifier"
-        message = f"{clean_domain}\x00{normalized}".encode("utf-8")
-        digest = hmac.new(self._salt, message, hashlib.sha256).hexdigest()[: self.fp_len]
-        return f"{prefix}_{clean_domain}_{digest}"
+        message = f"{field_name.strip().lower()}\x00{normalized}".encode("utf-8")
+        digest = hmac.new(self.salt, message, hashlib.sha256).hexdigest()
+        return f"{self.token_prefix}{digest[: self.token_length]}"
 
-    def scrub_value(self, value: Any, domain: str = "field") -> Any:
-        """Recursively scrub dictionaries, lists, tuples, and dataclasses."""
-        if value is None or isinstance(
-            value, (bool, int, float, Decimal, dt.date, dt.datetime)
-        ):
-            return value
-        if isinstance(value, enum.Enum):
-            return value.value
-        if isinstance(value, str):
-            return self.token(value, domain=domain)
-        if dataclasses.is_dataclass(value) and not isinstance(value, type):
-            scrubbed_fields = {
-                f.name: self.scrub_value(getattr(value, f.name), domain=f.name)
-                for f in dataclasses.fields(value)
-            }
-            return scrubbed_fields
-        if isinstance(value, dict):
-            out: dict[str, Any] = {}
-            for key, item in value.items():
+    def token(self, value: Any, domain: str = "identifier") -> str:
+        """Compatibility alias for :meth:`tokenize`."""
+        return self.tokenize(value, field_name=domain)
+
+    def scrub_value(self, obj: Any, current_key: str = "") -> Any:
+        """Recursively scrub matching PII keys across dicts, lists, tuples, and dataclasses."""
+        if isinstance(obj, dict):
+            scrubbed: dict[str, Any] = {}
+            for key, val in obj.items():
                 key_str = str(key)
-                key_lower = key_str.lower()
-                if key_lower in self.sensitive_fields:
-                    out[key_str] = (
-                        self.token(item, domain=key_lower) if item is not None else None
-                    )
+                if key_str.lower() in self.pii_fields:
+                    scrubbed[key_str] = self.tokenize(val, field_name=key_str)
                 else:
-                    out[key_str] = self.scrub_value(item, domain=key_lower)
-            return out
-        if isinstance(value, list):
-            return [self.scrub_value(item, domain=domain) for item in value]
-        if isinstance(value, tuple):
-            return [self.scrub_value(item, domain=domain) for item in value]
-        return str(value)
+                    scrubbed[key_str] = self.scrub_value(val, current_key=key_str)
+            return scrubbed
+
+        if isinstance(obj, list):
+            return [self.scrub_value(item, current_key=current_key) for item in obj]
+
+        if isinstance(obj, tuple):
+            return tuple(
+                self.scrub_value(item, current_key=current_key) for item in obj
+            )
+
+        if dataclasses.is_dataclass(obj) and not isinstance(obj, type):
+            scrubbed_fields: dict[str, Any] = {}
+            for f in dataclasses.fields(obj):
+                value = getattr(obj, f.name)
+                if f.name.lower() in self.pii_fields:
+                    scrubbed_fields[f.name] = self.tokenize(value, field_name=f.name)
+                else:
+                    scrubbed_fields[f.name] = self.scrub_value(
+                        value, current_key=f.name
+                    )
+            return scrubbed_fields
+
+        if isinstance(obj, enum.Enum):
+            return obj.value
+
+        return obj
 
 
 def _json_default(obj: Any) -> Any:
@@ -205,13 +219,117 @@ def _json_default(obj: Any) -> Any:
     raise TypeError(f"Object of type {type(obj).__name__} is not JSON serializable.")
 
 
+def _fsync_directory(directory: Path) -> None:
+    try:
+        dir_fd = os.open(str(directory), os.O_RDONLY)
+    except OSError:
+        return
+    try:
+        os.fsync(dir_fd)
+    except OSError:
+        pass
+    finally:
+        os.close(dir_fd)
+
+
+@dataclass
+class AuditLedger:
+    """Append-only JSONL ledger storing scrubbed claim audit records."""
+
+    ledger_path: Path
+    scrubber: PIIScrubber
+    _entries: list[dict[str, Any]] = field(default_factory=list, repr=False)
+
+    def __post_init__(self) -> None:
+        self.ledger_path = Path(self.ledger_path)
+        parent = self.ledger_path.parent
+        parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        os.chmod(parent, 0o700)
+        if self.ledger_path.is_symlink():
+            raise SaltPermissionError(
+                f"Refusing symlinked ledger path: {self.ledger_path}"
+            )
+        if self.ledger_path.exists():
+            os.chmod(self.ledger_path, 0o600)
+            self._entries = self.read_all()
+
+    def append_record(
+        self,
+        record: dict[str, Any],
+        *,
+        audit_id: str | None = None,
+        timestamp: str | None = None,
+    ) -> dict[str, Any]:
+        """Scrub PII, attach ledger metadata, and append one JSON object line."""
+        scrubbed_payload = self.scrubber.scrub_value(record)
+        ts = timestamp or dt.datetime.now(dt.timezone.utc).isoformat()
+        canonical_body = json.dumps(
+            {"timestamp": ts, "payload": scrubbed_payload},
+            sort_keys=True,
+            separators=(",", ":"),
+        ).encode("utf-8")
+        entry_id = audit_id or hashlib.sha256(canonical_body).hexdigest()[:16]
+
+        entry: dict[str, Any] = {
+            "audit_id": entry_id,
+            "timestamp": ts,
+            "payload": scrubbed_payload,
+        }
+
+        line = (json.dumps(entry, sort_keys=True) + "\n").encode("utf-8")
+        fd = os.open(
+            self.ledger_path, os.O_WRONLY | os.O_CREAT | os.O_APPEND, 0o600
+        )
+        try:
+            os.fchmod(fd, stat.S_IRUSR | stat.S_IWUSR)  # 0600
+            fcntl.flock(fd, fcntl.LOCK_EX)
+            written = 0
+            while written < len(line):
+                written += os.write(fd, line[written:])
+            os.fsync(fd)
+        finally:
+            try:
+                fcntl.flock(fd, fcntl.LOCK_UN)
+            except OSError:
+                pass
+            os.close(fd)
+        os.chmod(self.ledger_path, stat.S_IRUSR | stat.S_IWUSR)
+        _fsync_directory(self.ledger_path.parent)
+
+        self._entries.append(entry)
+        return entry
+
+    def read_all(self) -> list[dict[str, Any]]:
+        """Read and parse all JSONL records from disk."""
+        if not self.ledger_path.exists():
+            return []
+        records: list[dict[str, Any]] = []
+        with self.ledger_path.open("r", encoding="utf-8") as handle:
+            for line_num, raw_line in enumerate(handle, start=1):
+                stripped = raw_line.strip()
+                if not stripped:
+                    continue
+                try:
+                    parsed = json.loads(stripped)
+                except json.JSONDecodeError as exc:
+                    raise ValueError(
+                        f"Malformed JSONL at {self.ledger_path}:{line_num}"
+                    ) from exc
+                if not isinstance(parsed, dict):
+                    raise ValueError(
+                        f"Expected JSON object at {self.ledger_path}:{line_num}"
+                    )
+                records.append(parsed)
+        return records
+
+
 def audit_result_to_ledger_record(
     result: AuditResult,
     scrubber: PIIScrubber | None = None,
     extra_metadata: dict[str, Any] | None = None,
     recorded_at: dt.datetime | None = None,
 ) -> dict[str, Any]:
-    """Convert an AuditResult (and optional extra fields/PII) into a scrubbed ledger dict."""
+    """Convert an AuditResult (and optional metadata) into a scrubbed ledger dict."""
     timestamp = recorded_at or dt.datetime.now(dt.timezone.utc)
     violations_payload = [
         {
@@ -242,30 +360,17 @@ def audit_result_to_ledger_record(
 
     if extra_metadata:
         record["metadata"] = (
-            scrubber.scrub_value(extra_metadata, domain="metadata")
+            scrubber.scrub_value(extra_metadata, current_key="metadata")
             if scrubber is not None
             else extra_metadata
         )
 
     if scrubber is not None:
-        # Scrub identifiers only; rule/citation/severity/message fields are
-        # non-PII audit structure and must stay readable for review.
-        record["claim_id"] = scrubber.token(result.claim_id, domain="claim_id")
+        # Identifiers are scrubbed; rule/citation/severity/message fields stay
+        # readable as non-PII audit structure.
+        record["claim_id"] = scrubber.tokenize(result.claim_id, field_name="claim_id")
 
     return record
-
-
-def _fsync_directory(directory: Path) -> None:
-    try:
-        dir_fd = os.open(str(directory), os.O_RDONLY)
-    except OSError:
-        return
-    try:
-        os.fsync(dir_fd)
-    except OSError:
-        pass
-    finally:
-        os.close(dir_fd)
 
 
 def _ledger_lines(
@@ -311,9 +416,7 @@ def write_audit_ledger_jsonl(
     lines = _ledger_lines(results, scrubber, metadata_by_claim_id, recorded_at)
 
     fd, tmp_name = tempfile.mkstemp(
-        prefix=f".{target.name}.",
-        suffix=".tmp",
-        dir=str(parent),
+        prefix=f".{target.name}.", suffix=".tmp", dir=str(parent)
     )
     tmp_path = Path(tmp_name)
     try:
