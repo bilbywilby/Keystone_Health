@@ -18,6 +18,11 @@ usage() {
   exit "$EX_USAGE"
 }
 
+if ! command -v timeout >/dev/null 2>&1; then
+  printf 'timeout utility not found\n' >&2
+  exit 70
+fi
+
 if [ ! -r "$PROBE_SCRIPT" ]; then
   printf 'probe script not readable: %s\n' "$PROBE_SCRIPT" >&2
   exit 1

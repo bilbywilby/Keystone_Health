@@ -88,6 +88,7 @@
     "tests/test_advocacy_v1_letter_gen.py",
     "tests/test_project_handover.py",
     "tests/test_repo_verify.py",
+    "tests/test_run_probe.py",
     "tests/test_audit_engine.py",
     "tests/test_sb1071_ncci_rules.py",
     "tests/test_ncci_ptp_parser.py",
