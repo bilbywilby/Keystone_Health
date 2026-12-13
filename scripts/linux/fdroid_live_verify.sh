@@ -53,11 +53,15 @@ else
         fi
         rm -f "$backup"
     }
-    trap restore_caddy EXIT INT TERM
+    trap restore_caddy EXIT
+    trap 'restore_caddy; exit 130' INT
+    trap 'restore_caddy; exit 143' TERM
 
     echo "Edit $CADDYFILE_PATH to drop the index no-store rule and reload Caddy."
-    read -r -p "Press Enter once the weakened rule is live... " _
+    # Conservative: the edit may happen at any point during the prompt, so mark
+    # mutated before waiting and restore the backup on any abort.
     CADDY_MUTATED=1
+    read -r -p "Press Enter once the weakened rule is live... " _
     set +e; bash "$PROBE" "$HOST_IP" "$PORT"; rc=$?; set -e
     echo "header-test exit=$rc (expect 2)"
 

@@ -12,7 +12,11 @@ fi
 TARGET="$1"
 PORT="${2:-8080}"
 case "$TARGET" in
-    http://*|https://*) BASE_URL="${TARGET%/}" ;;
+    https://*) echo "Error: https targets are not supported; use http on the LAN" >&2; exit 1 ;;
+    http://*) BASE_URL="${TARGET%/}" ;;
+    \[*\]) BASE_URL="http://${TARGET}:${PORT}" ;;
+    *:*:*) BASE_URL="http://[${TARGET}]:${PORT}" ;;
+    *:*) BASE_URL="http://${TARGET}" ;;
     *) BASE_URL="http://${TARGET}:${PORT}" ;;
 esac
 
