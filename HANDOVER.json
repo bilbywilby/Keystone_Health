@@ -23,6 +23,15 @@
     "audit_engine": "src/audit_engine.py",
     "sb1071_ncci_rules": "src/sb1071_ncci_rules.py",
     "pii_ledger": "src/pii_ledger.py",
+    "mpfs_fmv": "src/mpfs_fmv.py",
+    "crypto_boundary": "src/crypto_boundary.py",
+    "artifact_scan": "src/artifact_scan.py",
+    "ledger_reader": "src/ledger_reader.py",
+    "ledger_aggregator": "src/ledger_aggregator.py",
+    "mart_json_writer": "src/mart_json_writer.py",
+    "vault_verifier": "vault-verifier/src/main/kotlin/com/keystone/vault/VaultBundleVerifier.kt",
+    "vault_verifier_gradle": "vault-verifier/build.gradle.kts",
+    "gradle_settings": "settings.gradle.kts",
     "advocacy_letter_generator": "src/advocacy_v1_letter_gen.py",
     "handover_validator": "validate_project_handover.py",
     "repo_verify": "scripts/repo_verify.py",
@@ -65,6 +74,13 @@
     "tests/test_audit_engine.py",
     "tests/test_sb1071_ncci_rules.py",
     "tests/test_ncci_ptp_parser.py",
-    "tests/test_pii_ledger.py"
+    "tests/test_pii_ledger.py",
+    "tests/test_mpfs_fmv.py",
+    "tests/test_crypto_boundary.py",
+    "tests/test_artifact_scan.py",
+    "tests/test_ledger_reader.py",
+    "tests/test_ledger_aggregator.py",
+    "tests/test_mart_json_writer.py",
+    "vault-verifier/src/test/kotlin/com/keystone/vault/VaultBundleVerifierTest.kt"
   ]
 }
