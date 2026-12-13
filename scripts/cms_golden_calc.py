@@ -1,5 +1,15 @@
 #!/usr/bin/env python3
-"""Independent MPFS payment calc from CMS CSVs. Stdlib only; fails loud on header drift."""
+"""Independent MPFS payment calculator from CMS CSVs.
+
+Stdlib only, does not import the rate registry, and fails loud on header
+drift.  Prints ``paid=`` values that can be pasted into the golden fixture,
+and optionally records source-file SHA-256 provenance.
+
+Usage:
+  python3 scripts/cms_golden_calc.py PPRRVU.csv GPCI.csv \
+      --state PA --loc 01 --codes 99213 99214 [--pw floor|nofloor] [--out extract.json]
+"""
+
 from __future__ import annotations
 
 import argparse
@@ -11,151 +21,109 @@ import re
 import sys
 import tempfile
 from decimal import Decimal as D, InvalidOperation, ROUND_HALF_UP
-from pathlib import Path
-from typing import Callable
 
 
-def norm(text: str) -> str:
-    return re.sub(r"[^a-z0-9]", "", text.lower())
+def norm(value: str) -> str:
+    return re.sub(r"[^a-z0-9]", "", value.lower())
 
 
-def resolve_input_csv(raw_path: str, label: str) -> Path:
-    p = Path(raw_path)
-    if p.is_symlink():
-        sys.exit(f"{label}: refusing symlink input path: {raw_path}")
-    resolved = p.resolve(strict=True)
-    if not resolved.is_file():
-        sys.exit(f"{label}: not a regular file: {resolved}")
-    return resolved
+def sha256_file(path: str) -> str:
+    with open(path, "rb") as handle:
+        return hashlib.sha256(handle.read()).hexdigest()
 
 
-def sha256_file(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as fh:
-        for chunk in iter(lambda: fh.read(65536), b""):
-            h.update(chunk)
-    return h.hexdigest()
-
-
-def load_table(path: Path, is_hdr: Callable[[list[str]], bool]) -> tuple[list[str], list[list[str]]]:
-    with path.open("r", newline="", encoding="utf-8-sig") as fh:
-        rows = list(csv.reader(fh))
-    for idx, row in enumerate(rows):
-        hdr = [norm(cell) for cell in row]
-        if row and is_hdr(hdr):
-            return hdr, rows[idx + 1 :]
+def load(path: str, is_header) -> tuple[list[str], list[list[str]]]:
+    with open(path, newline="", encoding="utf-8-sig") as handle:
+        rows = list(csv.reader(handle))
+    for index, row in enumerate(rows):
+        header = [norm(cell) for cell in row]
+        if row and is_header(header):
+            return header, rows[index + 1 :]
     sys.exit(f"{path}: header row not found")
 
 
-def find_col(hdr: list[str], path: Path, what: str, pred: Callable[[str], bool]) -> int:
-    hits = [i for i, h in enumerate(hdr) if pred(h)]
+def column(header: list[str], path: str, what: str, predicate) -> int:
+    hits = [i for i, name in enumerate(header) if predicate(name)]
     if len(hits) != 1:
-        sys.exit(f"{path}: need one column for {what}, got {len(hits)}; headers={hdr}")
+        sys.exit(f"{path}: need one column for {what}, got {len(hits)}; headers={header}")
     return hits[0]
 
 
-def parse_decimal(raw: str) -> D | None:
-    cleaned = raw.strip()
-    if not cleaned:
-        return None
+def num(raw: str) -> D | None:
     try:
-        return D(cleaned)
+        return D(raw.strip())
     except InvalidOperation:
         return None
 
 
-def atomic_write_json(out_raw: str, payload: dict) -> Path:
-    out_path = Path(out_raw)
-    if out_path.is_symlink():
-        sys.exit(f"--out: refusing symlink target: {out_raw}")
-    parent = out_path.resolve().parent
-    if not parent.is_dir():
-        sys.exit(f"--out: parent directory does not exist: {parent}")
-
-    encoded = (json.dumps(payload, indent=2) + "\n").encode("utf-8")
-    tmp_path: str | None = None
+def atomic_write_json(path: str, payload: dict) -> str:
+    target = os.path.abspath(path)
+    parent = os.path.dirname(target) or "."
+    os.makedirs(parent, exist_ok=True)
+    fd, tmp = tempfile.mkstemp(prefix=".golden_", dir=parent)
     try:
-        fd, tmp_path = tempfile.mkstemp(prefix=".cms_golden_", suffix=".tmp", dir=str(parent))
-        try:
-            view = memoryview(encoded)
-            total = 0
-            while total < len(encoded):
-                written = os.write(fd, view[total:])
-                if written <= 0:
-                    raise OSError("short write while writing output JSON")
-                total += written
-            os.fsync(fd)
-            os.fchmod(fd, 0o600)
-        finally:
-            os.close(fd)
-        os.replace(tmp_path, str(out_path))
-        tmp_path = None
-        return out_path.resolve()
-    finally:
-        if tmp_path is not None and os.path.exists(tmp_path):
-            try:
-                os.unlink(tmp_path)
-            except OSError:
-                pass
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as handle:
+            json.dump(payload, handle, indent=2)
+            handle.write("\n")
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.chmod(tmp, 0o600)
+        os.replace(tmp, target)
+    except BaseException:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
+    return target
 
 
-def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Compute MPFS payments from CMS CSVs using Decimal.")
-    parser.add_argument("pprrvu", help="Path to CMS PPRRVU CSV")
-    parser.add_argument("gpci", help="Path to CMS GPCI CSV")
-    parser.add_argument("--state", required=True, help="Two-letter state code (e.g., PA)")
-    parser.add_argument("--loc", required=True, help="CMS locality code (e.g., 01)")
-    parser.add_argument("--codes", nargs="+", required=True, help="HCPCS codes to extract")
-    parser.add_argument("--pw", choices=["floor", "nofloor"], help="Select PW GPCI column when ambiguous")
-    parser.add_argument("--out", help="Optional JSON output path (written atomically at 0600)")
-    return parser
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("pprrvu")
+    parser.add_argument("gpci")
+    parser.add_argument("--state", required=True)
+    parser.add_argument("--loc", required=True)
+    parser.add_argument("--codes", nargs="+", required=True)
+    parser.add_argument("--pw", choices=["floor", "nofloor"])
+    parser.add_argument("--out")
+    args = parser.parse_args(argv)
 
-
-def main() -> None:
-    args = build_parser().parse_args()
-    pprrvu_path = resolve_input_csv(args.pprrvu, "pprrvu")
-    gpci_path = resolve_input_csv(args.gpci, "gpci")
-
-    gh, grows = load_table(
-        gpci_path,
+    gh, grows = load(
+        args.gpci,
         lambda h: any("locality" in c for c in h) and any("gpci" in c for c in h),
     )
-    pw_cols = [i for i, h in enumerate(gh) if "pwgpci" in h]
-    if len(pw_cols) > 1:
+    pw = [i for i, name in enumerate(gh) if "pwgpci" in name]
+    if len(pw) > 1:
         if not args.pw:
-            sys.exit(f"multiple PW GPCI columns {[gh[i] for i in pw_cols]}; pass --pw floor|nofloor")
-        pw_cols = [i for i in pw_cols if ("without" in gh[i]) == (args.pw == "nofloor")]
-    if len(pw_cols) != 1:
+            sys.exit(
+                f"multiple PW GPCI columns {[gh[i] for i in pw]}; pass --pw floor|nofloor"
+            )
+        pw = [i for i in pw if ("without" in gh[i]) == (args.pw == "nofloor")]
+    if len(pw) != 1:
         sys.exit("could not resolve a single PW GPCI column")
-
-    col_state = find_col(gh, gpci_path, "state", lambda h: h == "state")
-    col_loc = find_col(gh, gpci_path, "locality number", lambda h: h == "localitynumber")
-    col_pe = find_col(gh, gpci_path, "PE GPCI", lambda h: h.endswith("pegpci"))
-    col_mp = find_col(gh, gpci_path, "MP GPCI", lambda h: h.endswith("mpgpci"))
-    need_gpci_len = max(col_state, col_loc, col_pe, col_mp, pw_cols[0])
-
-    target_state = args.state.strip().upper()
-    target_loc = args.loc.strip().lstrip("0") or "0"
+    c_state = column(gh, args.gpci, "state", lambda h: h == "state")
+    c_loc = column(gh, args.gpci, "locality number", lambda h: h == "localitynumber")
+    c_pe = column(gh, args.gpci, "PE GPCI", lambda h: h.endswith("pegpci"))
+    c_mp = column(gh, args.gpci, "MP GPCI", lambda h: h.endswith("mpgpci"))
+    need = max(c_state, c_loc, c_pe, c_mp, pw[0])
     matches = [
         row
         for row in grows
-        if len(row) > need_gpci_len
-        and row[col_state].strip().upper() == target_state
-        and (row[col_loc].strip().lstrip("0") or "0") == target_loc
+        if len(row) > need
+        and row[c_state].strip().upper() == args.state.upper()
+        and row[c_loc].strip().lstrip("0") == args.loc.lstrip("0")
     ]
     if len(matches) != 1:
         sys.exit(f"locality match count = {len(matches)} (want 1)")
-
     gpci = {
-        "pw": parse_decimal(matches[0][pw_cols[0]]),
-        "pe": parse_decimal(matches[0][col_pe]),
-        "mp": parse_decimal(matches[0][col_mp]),
+        "pw": num(matches[0][pw[0]]),
+        "pe": num(matches[0][c_pe]),
+        "mp": num(matches[0][c_mp]),
     }
     if None in gpci.values():
         sys.exit(f"non-numeric GPCI: {gpci}")
 
-    hh, prows = load_table(pprrvu_path, lambda h: bool(h) and h[0] == "hcpcs")
-    col_spec: dict[str, Callable[[str], bool]] = {
+    hh, prows = load(args.pprrvu, lambda h: h[0] == "hcpcs")
+    spec = {
         "code": lambda h: h == "hcpcs",
         "mod": lambda h: h == "mod",
         "work": lambda h: h == "workrvu",
@@ -164,46 +132,38 @@ def main() -> None:
         "mp": lambda h: h == "mprvu",
         "cf": lambda h: h in ("convfactor", "conversionfactor"),
     }
-    ix = {name: find_col(hh, pprrvu_path, name, pred) for name, pred in col_spec.items()}
-    need_pprrvu_len = max(ix.values())
+    ix = {key: column(hh, args.pprrvu, key, pred) for key, pred in spec.items()}
 
-    wanted_codes = {c.strip() for c in args.codes}
-    quant_cents = lambda val: val.quantize(D("0.01"), ROUND_HALF_UP)
-    rows_out: list[dict[str, str]] = []
-    seen_codes: set[str] = set()
+    def q(value: D) -> D:
+        return value.quantize(D("0.01"), ROUND_HALF_UP)
 
+    wanted = set(args.codes)
+    rows_out: list[dict] = []
+    seen: set[str] = set()
     for row in prows:
-        if len(row) <= need_pprrvu_len:
+        if len(row) <= max(ix.values()) or row[ix["code"]].strip() not in wanted:
             continue
         code = row[ix["code"]].strip()
-        if code not in wanted_codes:
-            continue
         mod = row[ix["mod"]].strip()
-        seen_codes.add(code)
-
-        w = parse_decimal(row[ix["work"]])
-        mp = parse_decimal(row[ix["mp"]])
-        cf = parse_decimal(row[ix["cf"]])
-
-        for setting, pe_key in (("nonfac", "nf"), ("fac", "fa")):
-            pe = parse_decimal(row[ix[pe_key]])
-            if None in (w, mp, cf, pe):
+        seen.add(code)
+        work, mp, cf = num(row[ix["work"]]), num(row[ix["mp"]]), num(row[ix["cf"]])
+        for setting, key in (("nonfac", "nf"), ("fac", "fa")):
+            pe = num(row[ix[key]])
+            if None in (work, mp, cf, pe):
                 print(f"{code}-{mod or '--'} {setting}: n/a")
                 continue
-            assert w is not None and pe is not None and mp is not None and cf is not None
-            assert gpci["pw"] is not None and gpci["pe"] is not None and gpci["mp"] is not None
-            raw = (w * gpci["pw"] + pe * gpci["pe"] + mp * gpci["mp"]) * cf
-            paid = quant_cents(raw)
+            raw = (work * gpci["pw"] + pe * gpci["pe"] + mp * gpci["mp"]) * cf
+            paid = q(raw)
             print(
-                f"{code}-{mod or '--'} {setting:<6} "
-                f"w={w} pe={pe} mp={mp} cf={cf} raw={raw:.6f} paid={paid}"
+                f"{code}-{mod or '--'} {setting:<6} w={work} pe={pe} mp={mp} "
+                f"cf={cf} raw={raw:.6f} paid={paid}"
             )
             rows_out.append(
                 {
                     "code": code,
                     "mod": mod,
                     "setting": setting,
-                    "work": str(w),
+                    "work": str(work),
                     "pe": str(pe),
                     "mp": str(mp),
                     "cf": str(cf),
@@ -213,25 +173,26 @@ def main() -> None:
                 }
             )
 
-    missing = sorted(wanted_codes - seen_codes)
+    missing = sorted(wanted - seen)
     if missing:
         sys.exit(f"codes not found: {missing}")
 
     if args.out:
         summary = {
-            "pprrvu_path": str(pprrvu_path),
-            "gpci_path": str(gpci_path),
-            "pprrvu_sha256": sha256_file(pprrvu_path),
-            "gpci_sha256": sha256_file(gpci_path),
-            "state": target_state,
+            "pprrvu_path": str(args.pprrvu),
+            "gpci_path": str(args.gpci),
+            "pprrvu_sha256": sha256_file(args.pprrvu),
+            "gpci_sha256": sha256_file(args.gpci),
+            "state": args.state,
             "loc": args.loc.strip(),
             "pw_mode": args.pw or "default",
-            "gpci": {k: str(v) for k, v in gpci.items()},
+            "gpci": {key: str(value) for key, value in gpci.items()},
             "rows": rows_out,
         }
-        written_path = atomic_write_json(args.out, summary)
-        print(f"wrote {written_path} (mode 0600)")
+        written = atomic_write_json(args.out, summary)
+        print(f"wrote {written} (mode 0600)")
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
