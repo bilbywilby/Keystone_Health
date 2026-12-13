@@ -41,3 +41,7 @@ Not yet proven (requires the Windows 11 host with WSL2 and Caddy):
 - Caddy header behavior and mirrored-networking LAN reachability.
 - End-to-end: `sync-fdroid-repo.ps1 -RestartCaddy`, then both probes from a
   second LAN device.
+
+Serving architecture: see `docs/adr/0005-serving-architecture.md`. Phase 1 keeps
+this Windows/WSL2 path as the runtime gate; Phase 2 migrates serving to the
+dedicated Ubuntu host via Tailscale Serve and demotes these scripts to dev tooling.
