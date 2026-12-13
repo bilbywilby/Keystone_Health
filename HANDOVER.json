@@ -29,6 +29,11 @@
     "ledger_reader": "src/ledger_reader.py",
     "ledger_aggregator": "src/ledger_aggregator.py",
     "mart_json_writer": "src/mart_json_writer.py",
+    "gfe_dispute": "src/gfe_dispute.py",
+    "legal_language": "src/legal_language.py",
+    "disclosure_control": "src/disclosure_control.py",
+    "mart_export_integration": "src/mart_export_integration.py",
+    "report_language_integration": "src/report_language_integration.py",
     "vault_verifier": "vault-verifier/src/main/kotlin/com/keystone/vault/VaultBundleVerifier.kt",
     "vault_verifier_gradle": "vault-verifier/build.gradle.kts",
     "vault_verifier_ci": ".github/workflows/vault-verifier.yml",
@@ -82,6 +87,10 @@
     "tests/test_ledger_reader.py",
     "tests/test_ledger_aggregator.py",
     "tests/test_mart_json_writer.py",
+    "tests/test_gfe_dispute.py",
+    "tests/test_legal_language.py",
+    "tests/test_disclosure_control.py",
+    "tests/test_integrations.py",
     "vault-verifier/src/test/kotlin/com/keystone/vault/VaultBundleVerifierTest.kt"
   ],
   "verification_status": {
