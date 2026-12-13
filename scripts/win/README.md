@@ -23,3 +23,21 @@ bash scripts/linux/fdroid_index_cache_check.sh 192.168.1.50 8080
 
 These PowerShell scripts have not been executed in the Termux development sandbox;
 run them once end-to-end on the Windows host before treating the bundle as canonical.
+
+## Verification status
+
+Proven in the Termux staging environment:
+
+- `fdroid_key_backup.sh`: 0600 enforcement, fingerprint pin/match, archive and
+  sha256 verification, and both negative guards (bad mode, mismatched pin).
+- `fdroid_index_cache_check.sh`: exit 0 with all four indexes served using
+  `no-store`, exit 1 when unreachable, exit 2 when reachable without a strict
+  `Cache-Control`.
+- All Linux scripts pass `bash -n`.
+
+Not yet proven (requires the Windows 11 host with WSL2 and Caddy):
+
+- The PowerShell host/sync scripts.
+- Caddy header behavior and mirrored-networking LAN reachability.
+- End-to-end: `sync-fdroid-repo.ps1 -RestartCaddy`, then both probes from a
+  second LAN device.
