@@ -95,6 +95,7 @@ class RateTableMetadata:
     rate_year: str
     jurisdiction: str
     generated_at: str
+    conversion_factor: Decimal
     source_notes: str = ""
 
     def __post_init__(self) -> None:
@@ -106,6 +107,10 @@ class RateTableMetadata:
         for name in ("schema_version", "rate_year", "jurisdiction", "generated_at"):
             _require_text(getattr(self, name), name)
         object.__setattr__(self, "jurisdiction", self.jurisdiction.upper())
+        conversion = _require_decimal(self.conversion_factor, "conversion_factor")
+        if conversion <= Decimal("0"):
+            raise RateRegistryError("conversion_factor must be greater than zero")
+        object.__setattr__(self, "conversion_factor", conversion)
         if not isinstance(self.source_notes, str):
             raise RateRegistryError("source_notes must be a string")
 
@@ -159,6 +164,29 @@ class RateEntry:
         if self.expiration_date is not None and service_date > self.expiration_date:
             return False
         return True
+
+    def expected_rates(
+        self, conversion_factor: Decimal
+    ) -> tuple[Decimal, Decimal, Decimal]:
+        """Derive (base, facility, non-facility) from RVUs and the conversion factor."""
+        professional = (self.rvu_work + self.rvu_mp) * conversion_factor
+        facility = professional + self.rvu_pe_facility * conversion_factor
+        non_facility = professional + self.rvu_pe_non_facility * conversion_factor
+        return (
+            money(professional),
+            money(facility),
+            money(non_facility),
+        )
+
+    def reconciliation_errors(self, conversion_factor: Decimal) -> list[str]:
+        expected = self.expected_rates(conversion_factor)
+        actual = (self.base_rate, self.facility_rate, self.non_facility_rate)
+        names = ("base_rate", "facility_rate", "non_facility_rate")
+        return [
+            f"{name}: stored {stored} != RVU-derived {derived}"
+            for name, stored, derived in zip(names, actual, expected)
+            if stored != derived
+        ]
 
 
 def _no_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
@@ -216,6 +244,14 @@ class RateTable:
                 raise RateRegistryError(f"rates[{code}]: {exc}") from exc
             entries[code] = entry
 
+        for code, entry in entries.items():
+            errors = entry.reconciliation_errors(metadata.conversion_factor)
+            if errors:
+                raise RateRegistryError(
+                    f"rates[{code}] does not reconcile with RVUs x conversion_factor: "
+                    + "; ".join(errors)
+                )
+
         return cls(metadata=metadata, rates=entries)
 
     @classmethod
@@ -246,6 +282,7 @@ class RateTable:
                 "rate_year": self.metadata.rate_year,
                 "jurisdiction": self.metadata.jurisdiction,
                 "generated_at": self.metadata.generated_at,
+                "conversion_factor": format(self.metadata.conversion_factor, "f"),
                 "source_notes": self.metadata.source_notes,
             },
             "rates": {
@@ -399,8 +436,17 @@ def evaluate_benchmark_variance(
     if actual < Decimal("0.00"):
         raise RateRegistryError("actual_amount cannot be negative")
     benchmark = money(benchmark_amount)
+    source = _require_text(benchmark_source, "benchmark_source")
     if benchmark <= Decimal("0.00"):
-        raise RateRegistryError("benchmark_amount must be greater than zero")
+        return BenchmarkVarianceResult(
+            benchmark_source=source,
+            benchmark_amount=benchmark,
+            actual_amount=actual,
+            variance_amount=None,
+            variance_ratio=None,
+            flag=UNABLE_TO_ASSESS,
+            gpci_status=gpci_status,
+        )
 
     variance = (actual - benchmark).quantize(CENT, rounding=ROUND_HALF_UP)
     ratio = (variance / benchmark).quantize(FOUR_PLACES, rounding=ROUND_HALF_UP)
@@ -450,17 +496,12 @@ def evaluate_rate_variance(
 
     gpci = gpci_registry.get(rating_area, require_verified=require_verified_gpci)
     pe_rvu = entry.rvu_pe_facility if is_facility else entry.rvu_pe_non_facility
-    selected_rate = entry.facility_rate if is_facility else entry.non_facility_rate
-    total_rvu = entry.rvu_work + pe_rvu + entry.rvu_mp
-    if total_rvu > Decimal("0"):
-        composite_gpci = (
-            entry.rvu_work * gpci.gpci_work
-            + pe_rvu * gpci.gpci_pe
-            + entry.rvu_mp * gpci.gpci_mp
-        ) / total_rvu
-    else:
-        composite_gpci = Decimal("1")
-    benchmark = (selected_rate * composite_gpci).quantize(
+    weighted_rvu = (
+        entry.rvu_work * gpci.gpci_work
+        + pe_rvu * gpci.gpci_pe
+        + entry.rvu_mp * gpci.gpci_mp
+    )
+    benchmark = (weighted_rvu * rate_table.metadata.conversion_factor).quantize(
         CENT, rounding=ROUND_HALF_UP
     )
 

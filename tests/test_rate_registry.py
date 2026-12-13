@@ -41,8 +41,26 @@ class RateTableTests(unittest.TestCase):
         second = RateTable.load(FIXTURES / "sample_rates.json")
         self.assertEqual(self.table.metadata.rate_year, "PY2027")
         self.assertEqual(self.table.metadata.jurisdiction, "PA")
+        self.assertEqual(self.table.metadata.conversion_factor, Decimal("32.3465"))
         self.assertEqual(self.table.sha256(), second.sha256())
         self.assertEqual(len(self.table.sha256()), 64)
+
+    def test_conversion_factor_required_and_positive(self) -> None:
+        missing = _rate_payload()
+        del missing["metadata"]["conversion_factor"]
+        with self.assertRaises(RateRegistryError):
+            RateTable.from_dict(missing)
+
+        zero = _rate_payload()
+        zero["metadata"]["conversion_factor"] = "0"
+        with self.assertRaises(RateRegistryError):
+            RateTable.from_dict(zero)
+
+    def test_rates_must_reconcile_with_rvus(self) -> None:
+        bad = _rate_payload()
+        bad["rates"]["99214"]["base_rate"] = "999.99"
+        with self.assertRaises(RateRegistryError):
+            RateTable.from_dict(bad)
 
     def test_get_code_and_effectiveness(self) -> None:
         entry = self.table.get("99214")
@@ -168,15 +186,17 @@ class VarianceTests(unittest.TestCase):
         self.assertEqual(result.benchmark_source, "MPFS:GPCI:RA3")
         self.assertEqual(result.benchmark_amount, Decimal("100.00"))
 
-    def test_zero_or_negative_benchmark_rejected(self) -> None:
+    def test_zero_or_negative_benchmark_is_unable_to_assess(self) -> None:
         for bad in (Decimal("0.00"), Decimal("-1.00")):
             with self.subTest(bad=bad):
-                with self.assertRaises(RateRegistryError):
-                    evaluate_benchmark_variance(
-                        actual_amount=Decimal("10.00"),
-                        benchmark_amount=bad,
-                        benchmark_source="x",
-                    )
+                result = evaluate_benchmark_variance(
+                    actual_amount=Decimal("10.00"),
+                    benchmark_amount=bad,
+                    benchmark_source="x",
+                )
+                self.assertEqual(result.flag, UNABLE_TO_ASSESS)
+                self.assertIsNone(result.variance_ratio)
+                self.assertIsNone(result.variance_amount)
         with self.assertRaises(RateRegistryError):
             evaluate_benchmark_variance(
                 actual_amount=Decimal("-1.00"),
@@ -204,6 +224,30 @@ class RateVarianceWiringTests(unittest.TestCase):
         self.assertEqual(result.gpci_status, "verified")
         self.assertIn("GPCI:RA3:PY2027:verified", result.benchmark_source)
         self.assertIn(result.flag, {"PASS", "POTENTIAL_AUDIT", "CRITICAL_VARIANCE"})
+
+    def test_benchmark_weights_each_gpci_component(self) -> None:
+        common = dict(
+            rate_table=self.table,
+            code="99214",
+            actual_amount=Decimal("120.00"),
+            is_facility=False,
+            service_date=date(2026, 6, 1),
+        )
+        baseline = evaluate_rate_variance(gpci_registry=self.gpci, rating_area="RA3", **common)
+
+        entries = dict(self.gpci.entries)
+        ra3 = entries["RA3"]
+        entries["RA3"] = GpciEntry(
+            "RA3", ra3.gpci_work, ra3.gpci_pe + Decimal("1.0"), ra3.gpci_mp,
+            ra3.effective_year, "verified", ra3.source_ref,
+        )
+        bumped = evaluate_rate_variance(
+            gpci_registry=GpciRegistry(entries=entries), rating_area="RA3", **common
+        )
+        # PE RVU 1.30 x +1.0 GPCI x CF 32.3465 = +42.05
+        self.assertEqual(
+            bumped.benchmark_amount - baseline.benchmark_amount, Decimal("42.05")
+        )
 
     def test_missing_or_expired_rate_is_unable_to_assess(self) -> None:
         missing = evaluate_rate_variance(
