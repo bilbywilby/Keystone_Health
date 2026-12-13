@@ -31,6 +31,7 @@
     "mart_json_writer": "src/mart_json_writer.py",
     "vault_verifier": "vault-verifier/src/main/kotlin/com/keystone/vault/VaultBundleVerifier.kt",
     "vault_verifier_gradle": "vault-verifier/build.gradle.kts",
+    "vault_verifier_ci": ".github/workflows/vault-verifier.yml",
     "gradle_settings": "settings.gradle.kts",
     "advocacy_letter_generator": "src/advocacy_v1_letter_gen.py",
     "handover_validator": "validate_project_handover.py",
@@ -82,5 +83,15 @@
     "tests/test_ledger_aggregator.py",
     "tests/test_mart_json_writer.py",
     "vault-verifier/src/test/kotlin/com/keystone/vault/VaultBundleVerifierTest.kt"
-  ]
+  ],
+  "verification_status": {
+    "restore_001_fresh_clone": {
+      "status": "closed",
+      "evidence": "Fresh clone under umask 077: unittest OK and MANIFEST.sha256 verified with 0600/0700 modes."
+    },
+    "vault_verifier_kotlin_test": {
+      "status": "pending",
+      "reason": "No JDK, Gradle, or kotlinc in the local Termux sandbox; .github/workflows/vault-verifier.yml runs :vault-verifier:test on JDK 17 with Gradle 8.10.2."
+    }
+  }
 }
