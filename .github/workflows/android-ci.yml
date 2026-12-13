@@ -1,0 +1,48 @@
+name: Android CI (Offline Self-Hosted)
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+# These paths describe the runner, not the repository. Adjust them to the
+# actual self-hosted host layout before enabling the workflow.
+env:
+  ANDROID_HOME: /opt/android-sdk
+  ANDROID_SDK_ROOT: /opt/android-sdk
+  GRADLE_USER_HOME: /var/lib/gradle-cache
+
+jobs:
+  unit-test:
+    runs-on: [self-hosted, linux]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          clean: false
+
+      - name: Verify pre-installed SDK and Gradle cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -d "${ANDROID_HOME}"
+          test -d "${GRADLE_USER_HOME}"
+          java -version
+          if [ -f ./gradlew ]; then chmod +x ./gradlew; fi
+
+      - name: Run offline host unit tests
+        working-directory: android
+        shell: bash
+        run: |
+          set -euo pipefail
+          # No wrapper is committed in this repository yet; use the
+          # pre-installed Gradle on the self-hosted runner when ./gradlew is absent.
+          if [ -x ./gradlew ]; then
+            GRADLE_CMD=./gradlew
+          else
+            GRADLE_CMD=gradle
+          fi
+          "$GRADLE_CMD" --no-daemon --offline :app:testDebugUnitTest
