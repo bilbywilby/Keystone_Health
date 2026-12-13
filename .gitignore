@@ -7,3 +7,4 @@ data/snapshots/
 .gradle/
 build/
 .antigem/
+backups/
