@@ -48,6 +48,7 @@ from src.audit_types import (
     get_pa_py2027_multiplier,
     money,
 )
+from src.fceua_rules import FCEUACreditorRule
 from src.mpfs_fmv import (
     MPFSItem,
     PARatingAreaRegistry,
@@ -250,6 +251,7 @@ class AuditEngine:
             NCCIPTPModifierRule(
                 edits=ncci_edits, allowed_modifiers=allowed_modifiers
             ),
+            FCEUACreditorRule(),
         ]
 
     def audit(self, record: ClaimRecord) -> AuditResult:

@@ -182,6 +182,21 @@ class EngineIntegrationTests(unittest.TestCase):
         self.assertEqual(result.violations, [])
         self.assertEqual(result.status, ClaimStatus.PASS)
 
+    def test_default_engine_registers_fceua_rule_last(self) -> None:
+        engine = AuditEngine()
+        self.assertIsInstance(engine.rules[-1], FCEUACreditorRule)
+
+    def test_default_engine_flags_first_party_record(self) -> None:
+        record = _claim(
+            first_party_record=make_record(amount_stated=Decimal("1200.00"))
+        )
+        result = AuditEngine().audit(record)
+        self.assertEqual(result.status, ClaimStatus.FLAGGED)
+        self.assertEqual(
+            [v.rule_id for v in result.violations],
+            ["FCEUA-AMOUNT-MISREPRESENTATION"],
+        )
+
 
 class BoundaryDateTests(unittest.TestCase):
     def test_leap_year_clamping(self) -> None:
