@@ -16,6 +16,8 @@ class TestSQLiteLedgerConcurrency(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
         self.db_path = Path(self._tmp.name) / "ledger.sqlite3"
+        # Initialize schema + WAL once so worker threads never race on DDL.
+        IdempotentClaimLedger(str(self.db_path)).close()
 
     def tearDown(self) -> None:
         self._tmp.cleanup()

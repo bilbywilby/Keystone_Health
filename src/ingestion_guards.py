@@ -14,6 +14,7 @@ import hashlib
 import json
 import re
 import sqlite3
+import time
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from collections.abc import Iterable
@@ -184,21 +185,50 @@ class IdempotentClaimLedger:
     def __init__(self, db_path: str, *, timeout: float = 30.0) -> None:
         self._conn = sqlite3.connect(db_path, timeout=timeout)
         self._conn.execute("PRAGMA busy_timeout = 30000")
-        self._conn.execute("PRAGMA journal_mode = WAL")
+        # Journal-mode changes can return SQLITE_BUSY without honouring the busy
+        # handler on every SQLite build, so retry the WAL transition explicitly
+        # and verify the returned mode instead of assuming success.
+        for attempt in range(5):
+            try:
+                row = self._conn.execute("PRAGMA journal_mode = WAL").fetchone()
+            except sqlite3.OperationalError as exc:
+                if (
+                    "locked" not in str(exc).lower()
+                    and "busy" not in str(exc).lower()
+                ):
+                    raise
+                if attempt == 4:
+                    raise
+                time.sleep(0.05 * (attempt + 1))
+                continue
+            if row is not None and str(row[0]).lower() == "wal":
+                break
+            if attempt == 4:
+                # Filesystem does not support WAL; keep the rollback journal
+                # with busy_timeout rather than failing ingestion outright.
+                break
+            time.sleep(0.05 * (attempt + 1))
         self._conn.execute("PRAGMA synchronous = NORMAL")
-        self._conn.execute(
-            """
-            CREATE TABLE IF NOT EXISTS ingested_claims (
-                claim_hash TEXT PRIMARY KEY,
-                policy_id TEXT NOT NULL,
-                service_date TEXT NOT NULL,
-                provider_npi TEXT NOT NULL,
-                billed_amount TEXT NOT NULL,
-                UNIQUE(policy_id, service_date, provider_npi, billed_amount)
+
+        # Serialize schema creation with concurrent openers.
+        self._conn.execute("BEGIN IMMEDIATE")
+        try:
+            self._conn.execute(
+                """
+                CREATE TABLE IF NOT EXISTS ingested_claims (
+                    claim_hash TEXT PRIMARY KEY,
+                    policy_id TEXT NOT NULL,
+                    service_date TEXT NOT NULL,
+                    provider_npi TEXT NOT NULL,
+                    billed_amount TEXT NOT NULL,
+                    UNIQUE(policy_id, service_date, provider_npi, billed_amount)
+                )
+                """
             )
-            """
-        )
-        self._conn.commit()
+            self._conn.commit()
+        except BaseException:
+            self._conn.rollback()
+            raise
 
     def __enter__(self) -> "IdempotentClaimLedger":
         return self
