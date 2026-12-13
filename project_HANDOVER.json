@@ -1,0 +1,185 @@
+{
+  "handover_version": {
+    "version": "1.0.0",
+    "schema_revision": "2026-12-13",
+    "updated_at": "2026-12-13"
+  },
+  "target_module": {
+    "name": "advocacy_v1_letter_gen",
+    "path": "src/advocacy_v1_letter_gen.py",
+    "scope": "Deterministic advocacy letter generation from validated audit context: Decimal money normalization, optional PII redaction, machine-readable payload building, and atomic CLI output.",
+    "secondary_modules": [
+      "tests/test_advocacy_v1_letter_gen.py"
+    ]
+  },
+  "entrypoint_contracts": [
+    {
+      "name": "render_advocacy_letter",
+      "kind": "function",
+      "inputs": [
+        {
+          "name": "ctx",
+          "type": "LetterContext",
+          "required": true
+        },
+        {
+          "name": "redact",
+          "type": "Callable[[str], str] | None",
+          "required": false
+        }
+      ],
+      "outputs": {
+        "type": "str",
+        "description": "Deterministic plain-text advocacy letter ending with a newline; no wall-clock timestamps or random identifiers."
+      },
+      "error_behavior": "Raises AdvocacyLetterError when ctx is not a LetterContext, redact is not callable, or redact returns a non-string. Messages name the field but never echo its value."
+    },
+    {
+      "name": "build_letter_payload",
+      "kind": "function",
+      "inputs": [
+        {
+          "name": "ctx",
+          "type": "LetterContext",
+          "required": true
+        },
+        {
+          "name": "sanitizer",
+          "type": "Callable[[str], str] | None",
+          "required": false
+        }
+      ],
+      "outputs": {
+        "type": "dict[str, Any]",
+        "description": "JSON-serializable payload with ISO date, two-decimal amount strings, citation list, and disclaimer."
+      },
+      "error_behavior": "Raises AdvocacyLetterError on a non-LetterContext argument or an invalid sanitizer; never includes input text in the message."
+    },
+    {
+      "name": "context_from_mapping",
+      "kind": "function",
+      "inputs": [
+        {
+          "name": "data",
+          "type": "Mapping[str, Any]",
+          "required": true
+        }
+      ],
+      "outputs": {
+        "type": "LetterContext",
+        "description": "Validated and normalized context built from a decoded JSON object."
+      },
+      "error_behavior": "Raises AdvocacyLetterError for non-object input, unknown or missing fields, non-canonical ISO dates, or citations that are not a list of strings."
+    },
+    {
+      "name": "main",
+      "kind": "cli",
+      "inputs": [
+        {
+          "name": "--input",
+          "type": "Path | None",
+          "required": false
+        },
+        {
+          "name": "--output",
+          "type": "Path | None",
+          "required": false
+        },
+        {
+          "name": "--payload",
+          "type": "bool flag",
+          "required": false
+        }
+      ],
+      "outputs": {
+        "type": "int",
+        "description": "Process exit code: 0 on success, 2 on contract, JSON, or filesystem failure."
+      },
+      "error_behavior": "Returns 2 and writes a non-PII message to stderr; never raises for handled AdvocacyLetterError, JSONDecodeError, or OSError.",
+      "exit_codes": [
+        0,
+        2
+      ]
+    }
+  ],
+  "security_controls": {
+    "invariants": [
+      "Identical inputs produce byte-identical letter text and payload values.",
+      "Money arithmetic uses Decimal only, quantized to cents with ROUND_HALF_UP.",
+      "case_id is treated as an already-pseudonymous ledger reference; free text passes through the caller-supplied redactor."
+    ],
+    "input_validation": [
+      "LetterContext rejects empty identifiers, non-date date_of_service values, datetime values, negative or non-finite amounts, booleans, malformed decimals, and empty citations.",
+      "context_from_mapping rejects unknown fields so raw PII under an unexpected key fails closed.",
+      "date_of_service must round-trip exactly as YYYY-MM-DD."
+    ],
+    "data_handling": [
+      "No network access, telemetry, or filesystem reads beyond the explicit --input path.",
+      "--output writes through tempfile.mkstemp, fsync, chmod 0600, and os.replace, and refuses symlinked targets.",
+      "Error messages name fields but never echo values."
+    ],
+    "integrity_checks": [
+      "tests/test_advocacy_v1_letter_gen.py covers validation, redaction, CLI permissions, determinism, and non-leaking errors.",
+      "AST stdlib-purity checks reject third-party imports in src and tests.",
+      "python3 -m unittest discover -s tests must pass before handover."
+    ]
+  },
+  "routing_rules": [
+    {
+      "id": "RR-001",
+      "priority": 1,
+      "condition": "input payload is not a JSON object",
+      "target": "reject with AdvocacyLetterError: input must be a JSON object",
+      "fallback": "CLI exits 2 with a stderr message"
+    },
+    {
+      "id": "RR-002",
+      "priority": 2,
+      "condition": "payload contains a key outside the allowed context fields",
+      "target": "reject with AdvocacyLetterError listing only the offending field names",
+      "fallback": "CLI exits 2 without rendering"
+    },
+    {
+      "id": "RR-003",
+      "priority": 3,
+      "condition": "date_of_service is missing, non-string, or does not round-trip as YYYY-MM-DD",
+      "target": "reject with AdvocacyLetterError: date_of_service must be an ISO-8601 date (YYYY-MM-DD)",
+      "fallback": "CLI exits 2 without rendering"
+    },
+    {
+      "id": "RR-004",
+      "priority": 4,
+      "condition": "an amount is negative, non-finite, boolean, or malformed",
+      "target": "reject with AdvocacyLetterError naming the amount field",
+      "fallback": "no letter or payload is produced"
+    },
+    {
+      "id": "RR-005",
+      "priority": 5,
+      "condition": "a redact or sanitizer callable is supplied",
+      "target": "apply it to recipient_name and summary_notes before output",
+      "fallback": "identity redaction when omitted"
+    },
+    {
+      "id": "RR-006",
+      "priority": 6,
+      "condition": "--payload flag is set",
+      "target": "emit build_letter_payload JSON with sorted keys",
+      "fallback": "emit render_advocacy_letter text"
+    },
+    {
+      "id": "RR-007",
+      "priority": 7,
+      "condition": "--output path is set and is not a symlink",
+      "target": "write atomically with 0600 permissions",
+      "fallback": "write to stdout"
+    },
+    {
+      "id": "RR-008",
+      "priority": 8,
+      "condition": "output path is a symlink",
+      "target": "reject with AdvocacyLetterError: output path must not be a symlink",
+      "fallback": "CLI exits 2 and the symlink target is untouched"
+    }
+  ]
+}
