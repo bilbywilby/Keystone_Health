@@ -1,10 +1,5 @@
-# Template for fdroiddata: metadata/com.keystone.health.yml
-#
-# NOT SUBMITTABLE YET: the android/ application module, the v0.1.1 source tag,
-# and CI-verified debug/release builds exist, but docs/PRIVACY.md is not yet
-# merged to main and the release has not been reviewed against F-Droid's
-# reproducibility checks. See fdroid/README.md. The applicationId in
-# android/app/build.gradle.kts is com.keystone.health, matching this filename.
+# Keystone Health Audit (com.keystone.health)
+# Submission instructions live in the source repository: fdroid/README.md.
 
 Categories:
   - Money
@@ -20,6 +15,8 @@ Changelog: https://github.com/bilbywilby/Keystone_Health/releases
 PrivacyPolicy: https://github.com/bilbywilby/Keystone_Health/blob/main/docs/PRIVACY.md
 
 AutoName: Keystone Health Audit
+
+Summary: Offline medical-debt claim audit and variance review
 
 Description: |-
   Offline forensic audit of Pennsylvania medical debt and claim records.

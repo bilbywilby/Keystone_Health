@@ -14,10 +14,14 @@ and belong to the Termux package ecosystem, not the F-Droid app repository.
    a launcher activity, `minSdk >= 26`, and an icon.~~ Done.
 2. ~~A release tag (for example `v0.1.0`) pushed to the public repository.~~ Done.
 3. ~~A `LICENSE` file at the repository root.~~ Done (MIT).
-4. `docs/PRIVACY.md` merged to `main` so the PrivacyPolicy URL resolves. **Pending.**
+4. ~~`docs/PRIVACY.md` merged to `main` so the PrivacyPolicy URL resolves.~~ Done.
 5. ~~A verified, reproducible Gradle build.~~ Done for debug + unsigned release in
    GitHub Actions (`android-app.yml`, `android-build.yml`), including a merged-APK
    permission audit. F-Droid reproducibility review is still pending.
+6. Run `fdroid readmeta`, `fdroid lint`, and `fdroid build` against `v0.1.1`
+   before opening the merge request. **Pending** (fdroidserver cannot install in
+   the Termux sandbox; needs a Linux host).
+7. Open the fdroiddata merge request. **Pending** (needs GitLab credentials).
 6. Verify the recipe in a local fdroiddata checkout:
 
    ```bash
