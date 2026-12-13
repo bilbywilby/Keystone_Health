@@ -13,4 +13,4 @@ backups/
 keystore.*
 *.tar.gz
 *.sha256
-repo/
+/repo/
