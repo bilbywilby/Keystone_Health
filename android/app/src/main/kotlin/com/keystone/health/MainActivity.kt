@@ -2,26 +2,25 @@ package com.keystone.health
 
 import android.app.Activity
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.widget.Button
 import android.widget.EditText
 import android.widget.TextView
+import com.keystone.health.ledger.LedgerTransferResult
+import com.keystone.health.ledger.SafLedgerStore
+import com.keystone.health.ledger.ScrubbedLedgerEntry
 import java.math.BigDecimal
-import org.json.JSONObject
 
 /**
  * Zero-permission launcher screen.
  *
  * Shows the offline data-handling notice, runs local digest/GFE/ingestion
- * checks, and imports or exports JSONL ledgers through the Storage Access
- * Framework (no storage permission required).
+ * checks, and imports or exports scrubbed JSONL ledgers through the Storage
+ * Access Framework (no storage permission required).
  */
 class MainActivity : Activity() {
 
-    private var importSummary = ImportSummary(0, 0)
-    private var gfeStatus = ""
-    private var ingestionFlags = ""
+    private var importedEntries: List<ScrubbedLedgerEntry> = emptyList()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -43,19 +42,16 @@ class MainActivity : Activity() {
             val gfe = gfeInput.text.toString().toBigDecimalOrNull()
             val billed = billedInput.text.toString().toBigDecimalOrNull()
             gfeResult.text = if (gfe == null || billed == null) {
-                gfeStatus = ""
                 getString(R.string.gfe_invalid)
             } else {
                 try {
                     val verdict = GfeThreshold.evaluate(gfe, billed)
-                    gfeStatus = verdict.status.name
                     getString(
                         R.string.gfe_result,
                         verdict.variance.toPlainString(),
                         verdict.status.name,
                     )
                 } catch (exc: IllegalArgumentException) {
-                    gfeStatus = ""
                     getString(R.string.gfe_invalid)
                 }
             }
@@ -76,7 +72,6 @@ class MainActivity : Activity() {
             val zeroPayment = IngestionChecks.hasZeroPaymentAnomaly(
                 allowed, paid, denialCodeInput.text.toString()
             )
-            ingestionFlags = "vague=$vague;zeroPayment=$zeroPayment"
             ingestionResult.text = getString(
                 R.string.ingestion_result, vague.toString(), zeroPayment.toString()
             )
@@ -88,7 +83,7 @@ class MainActivity : Activity() {
                 type = "*/*"
                 putExtra(
                     Intent.EXTRA_MIME_TYPES,
-                    arrayOf("application/json", "text/plain"),
+                    arrayOf("application/json", "application/jsonl", "text/plain"),
                 )
             }
             startActivityForResult(intent, OPEN_REQUEST)
@@ -97,24 +92,11 @@ class MainActivity : Activity() {
         findViewById<Button>(R.id.export_button).setOnClickListener {
             val intent = Intent(Intent.ACTION_CREATE_DOCUMENT).apply {
                 addCategory(Intent.CATEGORY_OPENABLE)
-                type = "application/json"
-                putExtra(Intent.EXTRA_TITLE, "keystone-audit-report.json")
+                type = "application/jsonl"
+                putExtra(Intent.EXTRA_TITLE, "keystone-scrubbed-ledger.jsonl")
             }
             startActivityForResult(intent, CREATE_REQUEST)
         }
-    }
-
-    private fun readBoundedText(uri: Uri, maxChars: Int = 5_000_000): String {
-        val builder = StringBuilder()
-        contentResolver.openInputStream(uri)?.bufferedReader()?.use { reader ->
-            val buffer = CharArray(8192)
-            while (builder.length < maxChars) {
-                val read = reader.read(buffer)
-                if (read < 0) break
-                builder.append(buffer, 0, minOf(read, maxChars - builder.length))
-            }
-        }
-        return builder.toString()
     }
 
     @Deprecated("Deprecated in Java")
@@ -123,27 +105,23 @@ class MainActivity : Activity() {
         if (resultCode != RESULT_OK) return
         val uri = data?.data ?: return
         val resultView = findViewById<TextView>(R.id.file_result)
+        val store = SafLedgerStore(contentResolver)
         when (requestCode) {
-            OPEN_REQUEST -> {
-                val text = readBoundedText(uri)
-                importSummary = LedgerImport.summarize(text)
-                resultView.text = getString(
-                    R.string.import_result,
-                    importSummary.valid,
-                    importSummary.invalid,
-                )
-            }
-            CREATE_REQUEST -> {
-                val report = JSONObject()
-                    .put("app", "Keystone Health Audit")
-                    .put("imported_valid", importSummary.valid)
-                    .put("imported_invalid", importSummary.invalid)
-                    .put("gfe_status", gfeStatus)
-                    .put("ingestion_flags", ingestionFlags)
-                contentResolver.openOutputStream(uri)?.bufferedWriter()?.use {
-                    it.write(report.toString(2))
+            OPEN_REQUEST -> when (val result = store.importFromUri(uri)) {
+                is LedgerTransferResult.Success -> {
+                    importedEntries = result.value
+                    resultView.text = getString(R.string.import_entries, result.value.size)
                 }
-                resultView.text = getString(R.string.export_result)
+                is LedgerTransferResult.Failure ->
+                    resultView.text = getString(R.string.transfer_failed, result.code)
+            }
+            CREATE_REQUEST -> when (
+                val result = store.exportToUri(uri, importedEntries)
+            ) {
+                is LedgerTransferResult.Success ->
+                    resultView.text = getString(R.string.export_result)
+                is LedgerTransferResult.Failure ->
+                    resultView.text = getString(R.string.transfer_failed, result.code)
             }
         }
     }
