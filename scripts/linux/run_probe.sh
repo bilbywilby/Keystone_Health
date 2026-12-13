@@ -99,16 +99,16 @@ sys.stdout.write(cc if isinstance(cc, str) else "")
       CC_RC=$?
       if [ "$CC_RC" -ne 0 ]; then
         printf 'PROBE_CACHE_PARSE_ERROR url=%s\n' "$target_url" >&2
-        FAIL_COUNT=$((FAIL_COUNT + 1)); [ "$OVERALL_RC" -eq 0 ] && OVERALL_RC=1; continue
+        FAIL_COUNT=$((FAIL_COUNT + 1)); [ "$OVERALL_RC" -eq 0 ] && OVERALL_RC=2; continue
       fi
       if [ -z "$CC_VAL" ] && [ "$REQUIRE_CACHE_CONTROL" = "1" ]; then
         printf 'PROBE_MISSING_CACHE_CONTROL url=%s cache_control=""\n' "$target_url" >&2
-        FAIL_COUNT=$((FAIL_COUNT + 1)); [ "$OVERALL_RC" -eq 0 ] && OVERALL_RC=1; continue
+        FAIL_COUNT=$((FAIL_COUNT + 1)); [ "$OVERALL_RC" -eq 0 ] && OVERALL_RC=2; continue
       fi
       if [ -n "$EXPECT_CACHE_CONTROL" ] && ! printf '%s' "$CC_VAL" | grep -qF -- "$EXPECT_CACHE_CONTROL"; then
         printf 'PROBE_CACHE_MISMATCH url=%s cache_control="%s" expected_substring="%s"\n' \
           "$target_url" "$CC_VAL" "$EXPECT_CACHE_CONTROL" >&2
-        FAIL_COUNT=$((FAIL_COUNT + 1)); [ "$OVERALL_RC" -eq 0 ] && OVERALL_RC=1; continue
+        FAIL_COUNT=$((FAIL_COUNT + 1)); [ "$OVERALL_RC" -eq 0 ] && OVERALL_RC=2; continue
       fi
       printf 'PROBE_OK url=%s cache_control="%s"\n' "$target_url" "$CC_VAL"
       OK_COUNT=$((OK_COUNT + 1))
@@ -121,13 +121,13 @@ sys.stdout.write(cc if isinstance(cc, str) else "")
       printf 'PROBE_UNREACHABLE url=%s rc=1\n' "$target_url" >&2
       FAIL_COUNT=$((FAIL_COUNT + 1)); [ "$OVERALL_RC" -eq 0 ] || [ "$OVERALL_RC" -eq 2 ] && OVERALL_RC=1
       ;;
-    2)
-      printf 'PROBE_HTTP_ERROR url=%s rc=2\n' "$target_url" >&2
-      FAIL_COUNT=$((FAIL_COUNT + 1)); [ "$OVERALL_RC" -eq 0 ] && OVERALL_RC=2
-      ;;
     3)
-      printf 'PROBE_TLS_CERT_ERROR url=%s rc=3\n' "$target_url" >&2
-      FAIL_COUNT=$((FAIL_COUNT + 1)); OVERALL_RC=3
+      printf 'PROBE_HTTP_ERROR url=%s rc=3\n' "$target_url" >&2
+      FAIL_COUNT=$((FAIL_COUNT + 1)); if [ "$OVERALL_RC" -eq 0 ] || [ "$OVERALL_RC" -eq 1 ] || [ "$OVERALL_RC" -eq 2 ]; then OVERALL_RC=3; fi
+      ;;
+    4)
+      printf 'PROBE_TLS_CERT_ERROR url=%s rc=4\n' "$target_url" >&2
+      FAIL_COUNT=$((FAIL_COUNT + 1)); OVERALL_RC=4
       ;;
     *)
       printf 'PROBE_INTERNAL_ERROR url=%s rc=%s\n' "$target_url" "$RC" >&2

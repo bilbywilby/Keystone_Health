@@ -4,8 +4,8 @@
 Exit codes:
   0  endpoint reachable and HTTP status is 2xx
   1  transport/DNS/timeout/connection failure
-  2  HTTP error response (non-2xx)
-  3  TLS certificate verification failure
+  3  HTTP error response (non-2xx)
+  4  TLS certificate verification failure
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ def classify(url: str, timeout: float = 10.0) -> tuple[int, dict[str, object]]:
                 "cache_control": response.headers.get("Cache-Control", ""),
             }
     except urllib.error.HTTPError as exc:
-        return 2, {
+        return 3, {
             "url": url,
             "outcome": "http_error",
             "status": exc.code,
@@ -40,7 +40,7 @@ def classify(url: str, timeout: float = 10.0) -> tuple[int, dict[str, object]]:
     except urllib.error.URLError as exc:
         reason = exc.reason
         if isinstance(reason, ssl.SSLCertVerificationError):
-            return 3, {
+            return 4, {
                 "url": url,
                 "outcome": "tls_cert_error",
                 "detail": reason.verify_message or str(reason),
@@ -53,7 +53,7 @@ def classify(url: str, timeout: float = 10.0) -> tuple[int, dict[str, object]]:
             "tls": is_tls,
         }
     except ssl.SSLCertVerificationError as exc:
-        return 3, {
+        return 4, {
             "url": url,
             "outcome": "tls_cert_error",
             "detail": exc.verify_message or str(exc),
