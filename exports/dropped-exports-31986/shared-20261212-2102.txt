@@ -1,0 +1,253 @@
+tests/test_manifest_gate.py provides a zero-dependency unittest suite exercising scripts/manifest_gate.py across manifest generation, verification, symlink rejection, strict POSIX 0600 / 0700 permission checks and remediation, path-safety validation, and constant-time digest mismatch handling via hmac.compare_digest.
+Test Coverage & Verification Scenarios
+ * Deterministic generation & sorting (generate): Verifies that generate_manifest_entries, write_manifest_atomic, and the generate CLI subcommand produce a sorted MANIFEST.sha256 file (<64-hex>  <rel_path>), exclude .git, __pycache__, .pyc, and the manifest file itself, and write with 0600 permissions on the manifest and 0700 on its parent directory.
+ * Clean verification & drift detection (verify): Confirms verify_manifest and the verify CLI subcommand return ok=True (exit code 0) when files match their recorded digests and permissions, and return ok=False (exit code 1) when a file is modified, deleted (missing), or added (unexpected).
+ * Symlink refusal & path traversal guards: Ensures symlinks pointing to files or directories—whether in the scanned root, as the manifest destination, or inside a parsed manifest (../ or leading /)—raise ManifestGateError (exit code 2) rather than following links or traversing outside the target tree.
+ * Strict POSIX 0600 / 0700 permission enforcement: Tests detection of overly broad modes (0644 or 0755) on files, directories, and manifests during verify_manifest, as well as optional mode tightening (enforce_fix_permissions=True / --fix-permissions) back to 0600 and 0700.
+ * Constant-time digest mismatch handling (hmac.compare_digest): Monkeypatches hmac.compare_digest inside manifest_gate to confirm digest verification routes through hmac.compare_digest and flags single-character or case-normalized digest differences as mismatched without short-circuiting or exposing partial hash comparisons.
+Unit Test Suite (tests/test_manifest_gate.py)
+"""Unit tests for scripts/manifest_gate.py generation, verification, symlinks, modes, and HMAC."""
+
+from __future__ import annotations
+
+import hashlib
+import hmac
+import io
+import json
+import os
+from pathlib import Path
+import stat
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+SCRIPTS_DIR = REPO_ROOT / "scripts"
+
+if str(SCRIPTS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPTS_DIR))
+
+import manifest_gate  # noqa: E402
+from manifest_gate import (  # noqa: E402
+    ManifestEntry,
+    ManifestGateError,
+    check_posix_mode,
+    collect_target_files,
+    compute_file_sha256,
+    generate_manifest_entries,
+    parse_manifest_file,
+    run_manifest_cli,
+    verify_manifest,
+    write_manifest_atomic,
+)
+
+
+def _prepare_locked_tree(base: Path) -> Path:
+    """Create a sample directory tree with 0700 directories and 0600 regular files."""
+    repo = base / "repo"
+    sub = repo / "src"
+    ignored_cache = repo / "__pycache__"
+    ignored_git = repo / ".git"
+    sub.mkdir(parents=True, exist_ok=True)
+    ignored_cache.mkdir(parents=True, exist_ok=True)
+    ignored_git.mkdir(parents=True, exist_ok=True)
+
+    file_b = repo / "README.md"
+    file_a = sub / "app.py"
+    pyc_file = ignored_cache / "app.cpython-314.pyc"
+    git_obj = ignored_git / "HEAD"
+
+    file_b.write_text("# Sample\n", encoding="utf-8")
+    file_a.write_text("VALUE = 42\n", encoding="utf-8")
+    pyc_file.write_bytes(b"\x00\x01bytecode")
+    git_obj.write_text("ref: refs/heads/main\n", encoding="utf-8")
+
+    os.chmod(git_obj, 0o600)
+    os.chmod(ignored_git, 0o700)
+    os.chmod(pyc_file, 0o600)
+    os.chmod(ignored_cache, 0o700)
+    os.chmod(file_a, 0o600)
+    os.chmod(file_b, 0o600)
+    os.chmod(sub, 0o700)
+    os.chmod(repo, 0o700)
+    return repo
+
+
+class TestManifestGate(unittest.TestCase):
+    def test_generate_sorts_entries_excludes_ignored_and_writes_0600_manifest(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            repo = _prepare_locked_tree(Path(tmpdir))
+            manifest_path = repo / "MANIFEST.sha256"
+
+            stdout_buf = io.StringIO()
+            rc = run_manifest_cli(
+                [
+                    "generate",
+                    "--root",
+                    str(repo),
+                    "--manifest",
+                    str(manifest_path),
+                    "--enforce-permissions",
+                ],
+                stream=stdout_buf,
+            )
+
+            self.assertEqual(rc, 0)
+            self.assertTrue(manifest_path.exists())
+            self.assertEqual(stat.S_IMODE(os.lstat(manifest_path).st_mode), 0o600)
+            self.assertEqual(stat.S_IMODE(os.lstat(repo).st_mode), 0o700)
+
+            summary = json.loads(stdout_buf.getvalue().strip())
+            self.assertEqual(summary["command"], "generate")
+            self.assertEqual(summary["entries"], 2)
+
+            entries = parse_manifest_file(manifest_path)
+            rel_paths = [e.rel_path for e in entries]
+            self.assertEqual(rel_paths, ["README.md", "src/app.py"])
+
+            expected_readme_hash = hashlib.sha256(b"# Sample\n").hexdigest()
+            expected_app_hash = hashlib.sha256(b"VALUE = 42\n").hexdigest()
+            self.assertEqual(entries[0].sha256, expected_readme_hash)
+            self.assertEqual(entries[1].sha256, expected_app_hash)
+
+    def test_verify_detects_modified_missing_and_unexpected_files(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            repo = _prepare_locked_tree(Path(tmpdir))
+            manifest_path = repo / "MANIFEST.sha256"
+            entries = generate_manifest_entries(repo, manifest_path=manifest_path)
+            write_manifest_atomic(manifest_path, entries)
+
+            # Clean tree passes verification with exit code 0.
+            ok_result = verify_manifest(repo, manifest_path)
+            self.assertTrue(ok_result.ok)
+            self.assertEqual(ok_result.verified_count, 2)
+            self.assertEqual(ok_result.total_issues, 0)
+
+            # Modify tracked file -> mismatched
+            app_py = repo / "src" / "app.py"
+            app_py.write_text("VALUE = 99\n", encoding="utf-8")
+            os.chmod(app_py, 0o600)
+
+            # Remove README.md -> missing
+            (repo / "README.md").unlink()
+
+            # Add extra file -> unexpected
+            extra_file = repo / "src" / "extra.txt"
+            extra_file.write_text("untracked\n", encoding="utf-8")
+            os.chmod(extra_file, 0o600)
+
+            stdout_buf = io.StringIO()
+            rc = run_manifest_cli(
+                ["verify", "--root", str(repo), "--manifest", str(manifest_path)],
+                stream=stdout_buf,
+            )
+            self.assertEqual(rc, 1)
+
+            payload = json.loads(stdout_buf.getvalue().strip())
+            self.assertFalse(payload["ok"])
+            self.assertEqual(payload["mismatched"], ["src/app.py"])
+            self.assertEqual(payload["missing"], ["README.md"])
+            self.assertEqual(payload["unexpected"], ["src/extra.txt"])
+
+    def test_symlink_rejection_in_tree_manifest_and_compute_sha256(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            root = Path(tmpdir)
+            repo = _prepare_locked_tree(root)
+            external_secret = root / "secret.txt"
+            external_secret.write_text("sensitive-data\n", encoding="utf-8")
+            os.chmod(external_secret, 0o600)
+
+            # 1. compute_file_sha256 refuses symlink
+            link_file = repo / "leak_link.txt"
+            os.symlink(external_secret, link_file)
+            with self.assertRaises(ManifestGateError):
+                compute_file_sha256(link_file)
+
+            # 2. collect_target_files refuses symlink in tree
+            with self.assertRaises(ManifestGateError):
+                collect_target_files(repo)
+            link_file.unlink()
+
+            # 3. write_manifest_atomic refuses symlink manifest destination
+            manifest_link = repo / "MANIFEST.sha256"
+            os.symlink(external_secret, manifest_link)
+            with self.assertRaises(ManifestGateError):
+                write_manifest_atomic(manifest_link, [ManifestEntry("0" * 64, "README.md")])
+            manifest_link.unlink()
+
+            # 4. parse_manifest_file rejects parent-traversal paths
+            traversal_manifest = repo / "bad.sha256"
+            traversal_manifest.write_text(f"{'a' * 64}  ../secret.txt\n", encoding="utf-8")
+            os.chmod(traversal_manifest, 0o600)
+            with self.assertRaises(ManifestGateError):
+                parse_manifest_file(traversal_manifest)
+
+    def test_posix_0600_and_0700_permission_checks_and_remediation(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            repo = _prepare_locked_tree(Path(tmpdir))
+            manifest_path = repo / "MANIFEST.sha256"
+            write_manifest_atomic(manifest_path, generate_manifest_entries(repo, manifest_path=manifest_path))
+
+            # Loosen a regular file to 0644 and a subdirectory to 0755.
+            target_file = repo / "src" / "app.py"
+            target_dir = repo / "src"
+            os.chmod(target_file, 0o644)
+            os.chmod(target_dir, 0o755)
+
+            bad_res = verify_manifest(repo, manifest_path, check_permissions=True)
+            self.assertFalse(bad_res.ok)
+            self.assertEqual(len(bad_res.permission_issues), 2)
+
+            # check_posix_mode without enforcement reports issue without changing mode.
+            ok_no_fix, issue = check_posix_mode(target_file, expected_mode=0o600, enforce_fix=False)
+            self.assertFalse(ok_no_fix)
+            self.assertIsNotNone(issue)
+            self.assertEqual(stat.S_IMODE(os.lstat(target_file).st_mode), 0o644)
+
+            # verify_manifest with enforce_fix_permissions=True tightens modes back to 0600/0700.
+            fixed_res = verify_manifest(
+                repo,
+                manifest_path,
+                check_permissions=True,
+                enforce_fix_permissions=True,
+            )
+            self.assertTrue(fixed_res.ok)
+            self.assertEqual(stat.S_IMODE(os.lstat(target_file).st_mode), 0o600)
+            self.assertEqual(stat.S_IMODE(os.lstat(target_dir).st_mode), 0o700)
+
+    def test_digest_mismatch_uses_hmac_compare_digest_and_flags_differences(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            repo = _prepare_locked_tree(Path(tmpdir))
+            manifest_path = repo / "MANIFEST.sha256"
+
+            real_hash = hashlib.sha256(b"VALUE = 42\n").hexdigest()
+            flipped_hash = ("0" if real_hash[0] != "0" else "1") + real_hash[1:]
+            readme_hash = hashlib.sha256(b"# Sample\n").hexdigest()
+
+            manifest_path.write_text(
+                f"{readme_hash}  README.md\n{flipped_hash}  src/app.py\n",
+                encoding="utf-8",
+            )
+            os.chmod(manifest_path, 0o600)
+
+            compare_calls: list[tuple[bytes, bytes]] = []
+            original_compare = hmac.compare_digest
+
+            def _recording_compare(a: bytes, b: bytes) -> bool:
+                compare_calls.append((a, b))
+                return original_compare(a, b)
+
+            with mock.patch.object(manifest_gate.hmac, "compare_digest", side_effect=_recording_compare):
+                result = verify_manifest(repo, manifest_path, check_permissions=True)
+
+            self.assertFalse(result.ok)
+            self.assertEqual(result.verified_count, 1)
+            self.assertEqual(result.mismatched, ("src/app.py",))
+            self.assertEqual(len(compare_calls), 2)
+            self.assertEqual(compare_calls[1], (flipped_hash.encode("ascii"), real_hash.encode("ascii")))
+
+
+if __name__ == "__main__":
+    unittest.main()
+

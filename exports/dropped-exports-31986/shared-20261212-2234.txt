@@ -1,0 +1,236 @@
+Unit Test Suite: tests/test_install_hooks.py
+This zero-dependency unittest module creates a realistic temporary Git repository layout containing src/pkg_core/manifest.py, MANIFEST.sha256, scripts/verify_hook.sh, and scripts/install_hooks.sh, then verifies installation behavior, 0700 file/directory permissions on .git/hooks/pre-commit, invocation of scripts/verify_hook.sh, and rejection of failing verification runs during simulated commits.
+cat << 'EOF' > tests/test_install_hooks.py
+from __future__ import annotations
+
+import os
+from pathlib import Path
+import stat
+import subprocess
+import sys
+import tempfile
+import unittest
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+SRC_DIR = REPO_ROOT / "src"
+SCRIPTS_DIR = REPO_ROOT / "scripts"
+
+
+class InstallHooksTests(unittest.TestCase):
+    def _populate_fixture_repo(self, target_repo: Path) -> tuple[Path, Path]:
+        subprocess.run(["git", "init", "-q"], cwd=target_repo, check=True)
+        subprocess.run(
+            ["git", "config", "user.name", "Test Runner"],
+            cwd=target_repo,
+            check=True,
+        )
+        subprocess.run(
+            ["git", "config", "user.email", "runner@example.invalid"],
+            cwd=target_repo,
+            check=True,
+        )
+
+        (target_repo / "src" / "pkg_core").mkdir(parents=True, exist_ok=True)
+        (target_repo / "tests").mkdir(parents=True, exist_ok=True)
+        (target_repo / "scripts").mkdir(parents=True, exist_ok=True)
+
+        (target_repo / "src" / "pkg_core" / "__init__.py").write_text(
+            "", encoding="utf-8"
+        )
+        manifest_src = (SRC_DIR / "pkg_core" / "manifest.py").read_text(encoding="utf-8")
+        (target_repo / "src" / "pkg_core" / "manifest.py").write_text(
+            manifest_src, encoding="utf-8"
+        )
+
+        (target_repo / "tests" / "__init__.py").write_text("", encoding="utf-8")
+        sample_test = (
+            "from __future__ import annotations\n"
+            "import unittest\n\n"
+            "class SmokeTests(unittest.TestCase):\n"
+            "    def test_ok(self) -> None:\n"
+            "        self.assertEqual(1 + 1, 2)\n\n"
+            "if __name__ == '__main__':\n"
+            "    unittest.main()\n"
+        )
+        (target_repo / "tests" / "test_smoke.py").write_text(
+            sample_test, encoding="utf-8"
+        )
+
+        verify_src = (SCRIPTS_DIR / "verify_hook.sh").read_text(encoding="utf-8")
+        installer_src = (SCRIPTS_DIR / "install_hooks.sh").read_text(encoding="utf-8")
+
+        verify_dst = target_repo / "scripts" / "verify_hook.sh"
+        installer_dst = target_repo / "scripts" / "install_hooks.sh"
+        verify_dst.write_text(verify_src, encoding="utf-8")
+        installer_dst.write_text(installer_src, encoding="utf-8")
+
+        for d in (
+            target_repo / "src",
+            target_repo / "src" / "pkg_core",
+            target_repo / "tests",
+            target_repo / "scripts",
+        ):
+            os.chmod(d, 0o700)
+
+        for f in (
+            target_repo / "src" / "pkg_core" / "__init__.py",
+            target_repo / "src" / "pkg_core" / "manifest.py",
+            target_repo / "tests" / "__init__.py",
+            target_repo / "tests" / "test_smoke.py",
+            verify_dst,
+            installer_dst,
+        ):
+            os.chmod(f, 0o600)
+
+        env = os.environ.copy()
+        env["PYTHONPATH"] = str(target_repo / "src")
+        manifest_path = target_repo / "MANIFEST.sha256"
+        subprocess.run(
+            [
+                sys.executable,
+                "-m",
+                "pkg_core.manifest",
+                "--root",
+                str(target_repo),
+                "--manifest",
+                str(manifest_path),
+            ],
+            cwd=target_repo,
+            env=env,
+            check=True,
+        )
+        os.chmod(manifest_path, 0o600)
+        return installer_dst, verify_dst
+
+    def test_install_hooks_sets_0700_mode_and_invokes_verify_hook(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo_dir = Path(tmp) / "repo"
+            repo_dir.mkdir(mode=0o700)
+            installer_path, verify_path = self._populate_fixture_repo(repo_dir)
+
+            install_proc = subprocess.run(
+                ["sh", str(installer_path)],
+                cwd=repo_dir,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(
+                install_proc.returncode,
+                0,
+                msg=f"stdout={install_proc.stdout}\nstderr={install_proc.stderr}",
+            )
+
+            hooks_dir = repo_dir / ".git" / "hooks"
+            pre_commit_path = hooks_dir / "pre-commit"
+            self.assertTrue(hooks_dir.is_dir())
+            self.assertFalse(hooks_dir.is_symlink())
+            self.assertTrue(pre_commit_path.is_file())
+            self.assertFalse(pre_commit_path.is_symlink())
+            self.assertEqual(stat.S_IMODE(hooks_dir.stat().st_mode), 0o700)
+            self.assertEqual(stat.S_IMODE(pre_commit_path.stat().st_mode), 0o700)
+
+            # Instrument verify_hook.sh with a marker file to prove execution.
+            marker_file = repo_dir / ".verify_invoked.marker"
+            original_verify = verify_path.read_text(encoding="utf-8")
+            marker_line = f'printf "invoked\\n" >> "{marker_file}"\n'
+            instrumented = original_verify.replace(
+                "# 1. Run unit test suite.",
+                f"# 1. Run unit test suite.\n{marker_line}",
+                1,
+            )
+            verify_path.write_text(instrumented, encoding="utf-8")
+            os.chmod(verify_path, 0o600)
+
+            # Refresh manifest to include the instrumented verify_hook.sh.
+            env = os.environ.copy()
+            env["PYTHONPATH"] = str(repo_dir / "src")
+            subprocess.run(
+                [
+                    sys.executable,
+                    "-m",
+                    "pkg_core.manifest",
+                    "--root",
+                    str(repo_dir),
+                    "--manifest",
+                    str(repo_dir / "MANIFEST.sha256"),
+                ],
+                cwd=repo_dir,
+                env=env,
+                check=True,
+            )
+
+            hook_proc = subprocess.run(
+                [str(pre_commit_path)],
+                cwd=repo_dir,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(
+                hook_proc.returncode,
+                0,
+                msg=f"stdout={hook_proc.stdout}\nstderr={hook_proc.stderr}",
+            )
+            self.assertTrue(marker_file.is_file())
+            self.assertIn("invoked", marker_file.read_text(encoding="utf-8"))
+
+    def test_pre_commit_blocks_git_commit_when_verify_hook_fails(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            repo_dir = Path(tmp) / "repo"
+            repo_dir.mkdir(mode=0o700)
+            installer_path, _ = self._populate_fixture_repo(repo_dir)
+
+            install_proc = subprocess.run(
+                ["sh", str(installer_path)],
+                cwd=repo_dir,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(install_proc.returncode, 0)
+
+            # Introduce unrecorded file change so MANIFEST.sha256 verification fails.
+            drift_file = repo_dir / "src" / "pkg_core" / "unmanifested.py"
+            drift_file.write_text("DRIFT = True\n", encoding="utf-8")
+            os.chmod(drift_file, 0o600)
+
+            subprocess.run(["git", "add", "."], cwd=repo_dir, check=True)
+            commit_proc = subprocess.run(
+                ["git", "commit", "-m", "should fail verification gate"],
+                cwd=repo_dir,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertNotEqual(commit_proc.returncode, 0)
+
+            rev_parse_proc = subprocess.run(
+                ["git", "rev-parse", "--verify", "HEAD"],
+                cwd=repo_dir,
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertNotEqual(rev_parse_proc.returncode, 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
+EOF
+chmod 0600 tests/test_install_hooks.py
+
+Test Design Details and Verification Matrix
+ * Isolated repository fixture: _populate_fixture_repo initializes a temporary Git repository with local user.name and user.email, copies src/pkg_core/manifest.py, scripts/verify_hook.sh, and scripts/install_hooks.sh, applies 0700 on directories and 0600 on files, and generates a baseline MANIFEST.sha256 before invoking scripts/install_hooks.sh.
+ * Permission and execution assertions: test_install_hooks_sets_0700_mode_and_invokes_verify_hook checks stat.S_IMODE (0o700) on both .git/hooks and .git/hooks/pre-commit, injects a marker write into scripts/verify_hook.sh, updates the manifest for that instrumented file, runs .git/hooks/pre-commit directly, and confirms .verify_invoked.marker is written.
+ * End-to-end commit blocking: test_pre_commit_blocks_git_commit_when_verify_hook_fails adds a file not recorded in MANIFEST.sha256, stages changes, and runs git commit, asserting a non-zero exit status and confirming HEAD still does not exist because the commit was aborted.
+| Test Case | Target Script / Hook | Trigger Condition | Expected Assertion |
+|---|---|---|---|
+| test_install_hooks_sets_0700_mode_and_invokes_verify_hook | scripts/install_hooks.sh, .git/hooks/pre-commit, scripts/verify_hook.sh | Clean fixture repo with valid manifest and instrumented verify_hook.sh | Installer exits 0, .git/hooks and pre-commit have mode 0o700, pre-commit exits 0, marker file exists |
+| test_pre_commit_blocks_git_commit_when_verify_hook_fails | .git/hooks/pre-commit, scripts/verify_hook.sh, git commit | Staged unmanifested file causing MANIFEST.sha256 verification failure | git commit exits non-zero and HEAD remains unborn |
+Running the Suite
+umask 077
+chmod 0700 src src/pkg_core tests scripts
+chmod 0600 src/pkg_core/*.py tests/*.py scripts/*.sh
+PYTHONPATH=src python3 -m unittest discover -s tests -p 'test_*.py' -v
+

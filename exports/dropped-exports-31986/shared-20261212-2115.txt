@@ -1,0 +1,634 @@
+To wire evaluate_501r_eca_windows into AuditEngine.audit_record inside src/audit_engine.py, the window helper and its supporting constants are defined at module scope in src/audit_engine.py, and invoked at the claim level inside AuditEngine.audit_record whenever bool(getattr(record.provider_context, "is_hospital_501r", False)) is True.
+Architectural Integration in src/audit_engine.py
+1. Claim-Level vs. Line-Level Evaluation Semantics
+In src/audit_engine.py, claim-level statutory rules—such as Pennsylvania contract statute of limitations accrual (42 Pa.C.S. § 5525(a)), post-SOL collection notices, and Fair Debt Collection Practices Act (FDCPA) 30-day validation checks—evaluate once per AuditIntakeRecord in AuditEngine.audit_record. In contrast, per-line rules—such as National Correct Coding Initiative (NCCI) Procedure-to-Procedure (PTP) edits, Medicare Physician Fee Schedule (MPFS) Locality-Adjusted Fair Market Value (FMV) calculations, Pennsylvania Senate Bill 1071 outpatient coinsurance caps, and No Surprises Act (45 CFR Part 149) cost-sharing checks—iterate across record.line_items.
+Placing evaluate_501r_eca_windows at the claim level inside AuditEngine.audit_record (guarded by is_hospital_501r == True) ensures:
+ * No duplicate claim-level window flags across multi-line claims: A claim with five CPT/HCPCS lines under a 501(r) hospital facility produces one IRC_501R_PRE_120D_ECA_WINDOW flag (when premature collection or service of suit occurs prior to statement_date + 120 days) and one IRC_501R_WITHIN_240D_FAP_WINDOW flag (when effective_as_of <= statement_date + 240 days), rather than repeating identical claim-wide window alerts on every line item.
+ * Consistent as_of_date resolution: audit_record normalizes as_of_date (effective_as_of = as_of_date or date.today()), so both the Pennsylvania SOL check and the 240-day Financial Assistance Policy (FAP) application window check operate against the exact same reference date.
+ * Graceful handling of missing or optional fields: If record.provider_context is None or is_hospital_501r is falsy (False or None), evaluate_501r_eca_windows is bypassed completely. If is_hospital_501r is True and statement_date is None, the helper returns (None, None, []) cleanly without raising an attribute or type error.
+2. Window Boundary Rules Under 26 CFR § 1.501(r)-6
+ * 120-day notification window (notice_window_end = statement_date + timedelta(days=120)): Measured from the first post-discharge billing statement date (statement_date). Any collection_notice_date or service_of_suit_date strictly earlier than notice_window_end (earliest_action_date < notice_window_end) emits IRC_501R_PRE_120D_ECA_WINDOW with severity="VIOLATION_RISK" and estimated_disputed_amount=Decimal("0.00"). An action dated on or after notice_window_end does not trigger the pre-120-day violation flag.
+ * 240-day FAP application window (application_window_end = statement_date + timedelta(days=240)): Measured from the same first post-discharge billing statement date (statement_date). Whenever effective_as_of <= application_window_end (inclusive of day 240), the helper emits IRC_501R_WITHIN_240D_FAP_WINDOW with severity="INFO" and estimated_disputed_amount=Decimal("0.00"). Once effective_as_of > application_window_end, the 240-day window has closed.
+Code Implementation (src/audit_engine.py)
+"""Core forensic audit engine for PA medical debt, SOL, NCCI, NSA, SB 1071, and IRC 501(r)."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from datetime import date, timedelta
+from decimal import Decimal, ROUND_HALF_UP
+from typing import Any, Mapping, Sequence
+
+try:
+    from .schema import (
+        AuditIntakeRecord,
+        ClaimLineItem,
+        ProviderContext,
+        to_decimal,
+    )
+except ImportError:  # pragma: no cover - direct script execution fallback
+    from schema import (  # type: ignore[no-redef]
+        AuditIntakeRecord,
+        ClaimLineItem,
+        ProviderContext,
+        to_decimal,
+    )
+
+TWO_PLACES = Decimal("0.01")
+FOUR_PLACES = Decimal("0.0001")
+HIGH_MARKUP_RATIO = Decimal("3.00")
+PA_SB1071_OUTPATIENT_COINSURANCE_CAP = Decimal("0.20")
+DEFAULT_CONVERSION_FACTOR = Decimal("32.3465")
+
+IRC_501R_NOTICE_WINDOW_DAYS = 120
+IRC_501R_APPLICATION_WINDOW_DAYS = 240
+
+PA_OUTPATIENT_POS_CODES: frozenset[str] = frozenset({"11", "13", "14", "19", "22", "24", "49", "50", "71", "72"})
+
+
+@dataclass(frozen=True)
+class AuditFinding:
+    """Structured statutory, regulatory, coding, or pricing finding on a claim or line item."""
+
+    code: str
+    severity: str
+    statute_or_rule: str
+    summary: str
+    line_id: str | None = None
+    estimated_disputed_amount: Decimal = Decimal("0.00")
+
+    def __post_init__(self) -> None:
+        quantized = to_decimal(
+            self.estimated_disputed_amount,
+            field_name="estimated_disputed_amount",
+            allow_none=False,
+            non_negative=False,
+        )
+        assert quantized is not None
+        object.__setattr__(
+            self,
+            "estimated_disputed_amount",
+            quantized.quantize(TWO_PLACES, rounding=ROUND_HALF_UP),
+        )
+
+
+@dataclass(frozen=True)
+class RatingAreaGPCI:
+    """Geographic Practice Cost Indices for a PA ACA rating area (RA1..RA9)."""
+
+    rating_area: str
+    work_gpci: Decimal
+    pe_gpci: Decimal
+    mp_gpci: Decimal
+
+    @property
+    def composite_multiplier(self) -> Decimal:
+        raw = (self.work_gpci + self.pe_gpci + self.mp_gpci) / Decimal("3")
+        return raw.quantize(FOUR_PLACES, rounding=ROUND_HALF_UP)
+
+
+DEFAULT_PA_PY2027_GPCI: dict[str, RatingAreaGPCI] = {
+    "RA1": RatingAreaGPCI("RA1", Decimal("1.0000"), Decimal("0.9620"), Decimal("0.9400")),
+    "RA2": RatingAreaGPCI("RA2", Decimal("1.0000"), Decimal("0.9710"), Decimal("0.9500")),
+    "RA3": RatingAreaGPCI("RA3", Decimal("1.0000"), Decimal("0.9840"), Decimal("0.9800")),
+    "RA4": RatingAreaGPCI("RA4", Decimal("1.0000"), Decimal("0.9750"), Decimal("0.9600")),
+    "RA5": RatingAreaGPCI("RA5", Decimal("1.0000"), Decimal("0.9680"), Decimal("0.9500")),
+    "RA6": RatingAreaGPCI("RA6", Decimal("1.0000"), Decimal("0.9790"), Decimal("0.9700")),
+    "RA7": RatingAreaGPCI("RA7", Decimal("1.0050"), Decimal("1.0120"), Decimal("1.0200")),
+    "RA8": RatingAreaGPCI("RA8", Decimal("1.0180"), Decimal("1.0450"), Decimal("1.0900")),
+    "RA9": RatingAreaGPCI("RA9", Decimal("1.0000"), Decimal("0.9880"), Decimal("0.9900")),
+}
+
+
+@dataclass(frozen=True)
+class MPFSRateEntry:
+    """RVU components and conversion factor for a CPT/HCPCS code."""
+
+    code: str
+    work_rvu: Decimal
+    non_fac_pe_rvu: Decimal
+    fac_pe_rvu: Decimal
+    mp_rvu: Decimal
+    conversion_factor: Decimal = DEFAULT_CONVERSION_FACTOR
+
+    @classmethod
+    def from_mapping(cls, raw: Mapping[str, Any]) -> "MPFSRateEntry":
+        code_raw = raw.get("code") or raw.get("cpt_hcpcs_code") or raw.get("hcpcs")
+        if not code_raw or not str(code_raw).strip():
+            raise ValueError("MPFS entry missing required code")
+        code = str(code_raw).strip().upper()
+
+        cf_val = raw.get("conversion_factor")
+        cf = (
+            DEFAULT_CONVERSION_FACTOR
+            if cf_val is None or str(cf_val).strip() == ""
+            else to_decimal(cf_val, field_name="conversion_factor", non_negative=True)
+        )
+        assert cf is not None
+
+        work_rvu = to_decimal(raw.get("work_rvu", "0"), field_name="work_rvu", non_negative=True)
+        non_fac_pe = to_decimal(
+            raw.get("non_fac_pe_rvu", "0"), field_name="non_fac_pe_rvu", non_negative=True
+        )
+        fac_pe = to_decimal(
+            raw.get("fac_pe_rvu", "0"), field_name="fac_pe_rvu", non_negative=True
+        )
+        mp_rvu = to_decimal(raw.get("mp_rvu", "0"), field_name="mp_rvu", non_negative=True)
+        assert work_rvu is not None and non_fac_pe is not None and fac_pe is not None and mp_rvu is not None
+
+        return cls(
+            code=code,
+            work_rvu=work_rvu,
+            non_fac_pe_rvu=non_fac_pe,
+            fac_pe_rvu=fac_pe,
+            mp_rvu=mp_rvu,
+            conversion_factor=cf,
+        )
+
+    def calculate_fmv(
+        self,
+        gpci: RatingAreaGPCI,
+        *,
+        is_facility: bool,
+        units: Decimal = Decimal("1"),
+    ) -> Decimal:
+        pe_rvu = self.fac_pe_rvu if is_facility else self.non_fac_pe_rvu
+        total_rvu = (
+            (self.work_rvu * gpci.work_gpci)
+            + (pe_rvu * gpci.pe_gpci)
+            + (self.mp_rvu * gpci.mp_gpci)
+        )
+        line_fmv = total_rvu * self.conversion_factor * units
+        return line_fmv.quantize(TWO_PLACES, rounding=ROUND_HALF_UP)
+
+
+@dataclass(frozen=True)
+class NCCIPairEdit:
+    """NCCI Procedure-to-Procedure code pair bundling rule."""
+
+    column_1_code: str
+    column_2_code: str
+    modifier_indicator: str
+    effective_date: date
+    deletion_date: date | None = None
+
+    def __post_init__(self) -> None:
+        mod = str(self.modifier_indicator).strip()
+        if mod not in {"0", "1", "9"}:
+            raise ValueError(f"Unsupported NCCI modifier indicator: {self.modifier_indicator!r}")
+        object.__setattr__(self, "column_1_code", self.column_1_code.strip().upper())
+        object.__setattr__(self, "column_2_code", self.column_2_code.strip().upper())
+        object.__setattr__(self, "modifier_indicator", mod)
+
+    @classmethod
+    def from_mapping(cls, raw: Mapping[str, Any]) -> "NCCIPairEdit":
+        from .schema import parse_iso_date  # type: ignore[import-not-found]
+    except ImportError:
+        from schema import parse_iso_date  # type: ignore[no-redef]
+
+        col1 = str(raw.get("column_1_code", "")).strip().upper()
+        col2 = str(raw.get("column_2_code", "")).strip().upper()
+        if not col1 or not col2:
+            raise ValueError("NCCI pair edit requires column_1_code and column_2_code")
+        eff = parse_iso_date(raw.get("effective_date"), field_name="effective_date", allow_none=False)
+        assert eff is not None
+        deletion = parse_iso_date(raw.get("deletion_date"), field_name="deletion_date", allow_none=True)
+        return cls(
+            column_1_code=col1,
+            column_2_code=col2,
+            modifier_indicator=str(raw.get("modifier_indicator", "0")),
+            effective_date=eff,
+            deletion_date=deletion,
+        )
+
+    def is_active_on(self, service_date: date) -> bool:
+        if service_date < self.effective_date:
+            return False
+        if self.deletion_date is not None and service_date > self.deletion_date:
+            return False
+        return True
+
+
+@dataclass(frozen=True)
+class ClaimAuditReport:
+    """Complete forensic audit output for a single sanitized claim record."""
+
+    record_id: str
+    patient_token: str
+    rating_area: str
+    accrual_date: date | None
+    sol_expiration_date: date | None
+    sol_expired_as_of_check: bool
+    irc_501r_notice_window_end: date | None
+    irc_501r_application_window_end: date | None
+    total_billed: Decimal
+    total_allowed: Decimal
+    total_patient_responsibility: Decimal
+    total_estimated_fmv: Decimal
+    estimated_overcharge_vs_fmv: Decimal
+    findings: tuple[AuditFinding, ...] = field(default_factory=tuple)
+
+    @property
+    def has_flags(self) -> bool:
+        return len(self.findings) > 0
+
+
+def compute_pa_sol_expiration(accrual_date: date) -> date:
+    """Compute PA 4-year breach-of-contract SOL expiration (42 Pa.C.S. § 5525(a))."""
+    target_year = accrual_date.year + 4
+    try:
+        return date(target_year, accrual_date.month, accrual_date.day)
+    except ValueError:
+        # Handle Feb 29 -> Feb 28 in non-leap target years.
+        return date(target_year, 2, 28)
+
+
+def evaluate_501r_eca_windows(
+    first_statement_date: date | None,
+    *,
+    as_of_date: date,
+    collection_notice_date: date | None = None,
+    service_of_suit_date: date | None = None,
+) -> tuple[date | None, date | None, list[AuditFinding]]:
+    """Compute IRC § 501(r) 120-day notice and 240-day FAP application windows.
+
+    Measured from the first post-discharge billing statement date (`first_statement_date`):
+    - 120-day window (`first_statement_date + 120 days`): collection notices or suit service
+      occurring strictly prior to this boundary are flagged as `IRC_501R_PRE_120D_ECA_WINDOW`.
+    - 240-day window (`first_statement_date + 240 days`): when `as_of_date` is on or before
+      this boundary, `IRC_501R_WITHIN_240D_FAP_WINDOW` is emitted.
+    """
+    if first_statement_date is None:
+        return None, None, []
+
+    notice_window_end = first_statement_date + timedelta(days=IRC_501R_NOTICE_WINDOW_DAYS)
+    application_window_end = first_statement_date + timedelta(days=IRC_501R_APPLICATION_WINDOW_DAYS)
+    findings: list[AuditFinding] = []
+
+    action_dates = [d for d in (collection_notice_date, service_of_suit_date) if d is not None]
+    earliest_action_date = min(action_dates) if action_dates else None
+
+    if earliest_action_date is not None and earliest_action_date < notice_window_end:
+        findings.append(
+            AuditFinding(
+                code="IRC_501R_PRE_120D_ECA_WINDOW",
+                severity="VIOLATION_RISK",
+                statute_or_rule="IRC § 501(r) / 26 CFR § 1.501(r)-6 (120-Day Notice Window)",
+                summary=(
+                    f"Collection/suit date {earliest_action_date.isoformat()} precedes the "
+                    f"120-day post-statement window end ({notice_window_end.isoformat()}) "
+                    f"measured from statement date {first_statement_date.isoformat()}."
+                ),
+                line_id=None,
+                estimated_disputed_amount=Decimal("0.00"),
+            )
+        )
+
+    if as_of_date <= application_window_end:
+        findings.append(
+            AuditFinding(
+                code="IRC_501R_WITHIN_240D_FAP_WINDOW",
+                severity="INFO",
+                statute_or_rule="IRC § 501(r) / 26 CFR § 1.501(r)-6 (240-Day Application Period)",
+                summary=(
+                    f"As of {as_of_date.isoformat()}, claim is within the 240-day FAP "
+                    f"application window ending {application_window_end.isoformat()} from "
+                    f"statement date {first_statement_date.isoformat()}."
+                ),
+                line_id=None,
+                estimated_disputed_amount=Decimal("0.00"),
+            )
+        )
+
+    return notice_window_end, application_window_end, findings
+
+
+def evaluate_sol_and_collection_tracks(
+    record: AuditIntakeRecord,
+    *,
+    as_of_date: date,
+) -> tuple[date | None, date | None, bool, list[AuditFinding]]:
+    """Evaluate PA 4-year SOL and FDCPA/FCEUA collection/suit tracks."""
+    accrual_date = record.statement_date or record.date_of_service
+    findings: list[AuditFinding] = []
+
+    if accrual_date is None:
+        return None, None, False, findings
+
+    sol_expiration = compute_pa_sol_expiration(accrual_date)
+    sol_expired_as_of_check = as_of_date > sol_expiration
+
+    if sol_expired_as_of_check:
+        findings.append(
+            AuditFinding(
+                code="PA_SOL_EXPIRED",
+                severity="VIOLATION_RISK",
+                statute_or_rule="42 Pa.C.S. § 5525(a) (PA 4-Year Contract SOL)",
+                summary=(
+                    f"Accrual {accrual_date.isoformat()} expired on {sol_expiration.isoformat()} "
+                    f"prior to audit date {as_of_date.isoformat()}."
+                ),
+                estimated_disputed_amount=record.total_patient_responsibility,
+            )
+        )
+
+    if record.collection_notice_date is not None:
+        days_since_notice = (as_of_date - record.collection_notice_date).days
+        if 0 <= days_since_notice <= 30:
+            findings.append(
+                AuditFinding(
+                    code="FDCPA_30D_VALIDATION_WINDOW",
+                    severity="INFO",
+                    statute_or_rule="15 U.S.C. § 1692g / 73 P.S. § 2270.4 (PA FCEUA)",
+                    summary=(
+                        f"Collection notice on {record.collection_notice_date.isoformat()} is within "
+                        f"30-day validation window ({days_since_notice} days elapsed)."
+                    ),
+                )
+            )
+        if record.collection_notice_date > sol_expiration:
+            findings.append(
+                AuditFinding(
+                    code="COLLECTION_POST_SOL_TRACK_AB",
+                    severity="VIOLATION_RISK",
+                    statute_or_rule="42 Pa.C.S. § 5525(a) & 73 P.S. § 2270.4 (PA FCEUA)",
+                    summary=(
+                        f"Collection notice dated {record.collection_notice_date.isoformat()} "
+                        f"occurred after PA SOL expiration ({sol_expiration.isoformat()})."
+                    ),
+                    estimated_disputed_amount=record.total_patient_responsibility,
+                )
+            )
+
+    if record.service_of_suit_date is not None and record.service_of_suit_date > sol_expiration:
+        findings.append(
+            AuditFinding(
+                code="SUIT_SERVED_POST_SOL",
+                severity="VIOLATION_RISK",
+                statute_or_rule="42 Pa.C.S. § 5525(a) & 15 U.S.C. § 1692e",
+                summary=(
+                    f"Service of suit on {record.service_of_suit_date.isoformat()} occurred after "
+                    f"PA SOL expiration ({sol_expiration.isoformat()})."
+                ),
+                estimated_disputed_amount=record.total_patient_responsibility,
+            )
+        )
+
+    return accrual_date, sol_expiration, sol_expired_as_of_check, findings
+
+
+def evaluate_ncci_edits(
+    line_items: Sequence[ClaimLineItem],
+    ncci_edits: Sequence[NCCIPairEdit],
+) -> list[AuditFinding]:
+    """Evaluate NCCI PTP code pairs across line items on a claim."""
+    findings: list[AuditFinding] = []
+    if not ncci_edits or len(line_items) < 2:
+        return findings
+
+    for col1_item in line_items:
+        for col2_item in line_items:
+            if col1_item.line_id == col2_item.line_id:
+                continue
+            for edit in ncci_edits:
+                if (
+                    col1_item.cpt_hcpcs_code == edit.column_1_code
+                    and col2_item.cpt_hcpcs_code == edit.column_2_code
+                    and edit.is_active_on(col2_item.service_date)
+                ):
+                    if edit.modifier_indicator == "9":
+                        continue
+                    if edit.modifier_indicator == "0":
+                        findings.append(
+                            AuditFinding(
+                                code="NCCI_PTP_INDICATOR_0",
+                                severity="VIOLATION_RISK",
+                                statute_or_rule="CMS NCCI PTP Policy (Modifier Indicator 0)",
+                                summary=(
+                                    f"Code {col2_item.cpt_hcpcs_code} is bundled with "
+                                    f"{col1_item.cpt_hcpcs_code} with indicator 0 (never bypassable)."
+                                ),
+                                line_id=col2_item.line_id,
+                                estimated_disputed_amount=col2_item.billed_amount,
+                            )
+                        )
+                    elif edit.modifier_indicator == "1" and not col2_item.has_ncci_override_modifier():
+                        findings.append(
+                            AuditFinding(
+                                code="NCCI_PTP_MISSING_MODIFIER",
+                                severity="VIOLATION_RISK",
+                                statute_or_rule="CMS NCCI PTP Policy (Modifier Indicator 1)",
+                                summary=(
+                                    f"Code {col2_item.cpt_hcpcs_code} bundled with "
+                                    f"{col1_item.cpt_hcpcs_code} lacks an NCCI-permissible modifier."
+                                ),
+                                line_id=col2_item.line_id,
+                                estimated_disputed_amount=col2_item.billed_amount,
+                            )
+                        )
+    return findings
+
+
+def evaluate_nsa_and_sb1071(
+    record: AuditIntakeRecord,
+    line: ClaimLineItem,
+) -> list[AuditFinding]:
+    """Evaluate No Surprises Act (45 CFR Part 149) and PA SB 1071 outpatient coinsurance cap."""
+    findings: list[AuditFinding] = []
+    ctx: ProviderContext | None = record.provider_context
+
+    if line.out_of_network and (line.emergency_indicator or line.place_of_service == "23"):
+        excess = max(Decimal("0.00"), line.patient_responsibility - line.allowed_amount)
+        findings.append(
+            AuditFinding(
+                code="NSA_OON_COST_SHARE_REVIEW",
+                severity="VIOLATION_RISK" if excess > Decimal("0.00") else "AUDIT_FLAG",
+                statute_or_rule="No Surprises Act (45 CFR Part 149)",
+                summary=(
+                    f"Out-of-network emergency line {line.cpt_hcpcs_code} has patient responsibility "
+                    f"${line.patient_responsibility:.2f} vs. allowed ${line.allowed_amount:.2f}."
+                ),
+                line_id=line.line_id,
+                estimated_disputed_amount=excess,
+            )
+        )
+    elif line.out_of_network and line.place_of_service in {"22", "24"}:
+        excess = max(Decimal("0.00"), line.patient_responsibility - line.allowed_amount)
+        findings.append(
+            AuditFinding(
+                code="NSA_OON_COST_SHARE_REVIEW",
+                severity="VIOLATION_RISK" if excess > Decimal("0.00") else "AUDIT_FLAG",
+                statute_or_rule="No Surprises Act (45 CFR Part 149)",
+                summary=(
+                    f"Out-of-network facility line {line.cpt_hcpcs_code} (POS {line.place_of_service}) "
+                    f"flagged for NSA cost-sharing and balance-billing verification."
+                ),
+                line_id=line.line_id,
+                estimated_disputed_amount=excess,
+            )
+        )
+
+    if line.place_of_service in PA_OUTPATIENT_POS_CODES and line.allowed_amount > Decimal("0.00"):
+        post_deductible_base = max(Decimal("0.00"), line.allowed_amount - line.deductible_applied)
+        max_coinsurance = (post_deductible_base * PA_SB1071_OUTPATIENT_COINSURANCE_CAP).quantize(
+            TWO_PLACES, rounding=ROUND_HALF_UP
+        )
+        if line.coinsurance_amount > max_coinsurance:
+            overage = (line.coinsurance_amount - max_coinsurance).quantize(
+                TWO_PLACES, rounding=ROUND_HALF_UP
+            )
+            findings.append(
+                AuditFinding(
+                    code="PA_SB1071_COINSURANCE_CAP",
+                    severity="VIOLATION_RISK",
+                    statute_or_rule="PA SB 1071 (Outpatient Coinsurance Cap)",
+                    summary=(
+                        f"Outpatient coinsurance ${line.coinsurance_amount:.2f} exceeds 20% cap "
+                        f"(${max_coinsurance:.2f}) on post-deductible base ${post_deductible_base:.2f}."
+                    ),
+                    line_id=line.line_id,
+                    estimated_disputed_amount=overage,
+                )
+            )
+
+    if ctx is not None and ctx.is_hospital_501r and (
+        ctx.eca_active or record.collection_notice_date is not None
+    ):
+        findings.append(
+            AuditFinding(
+                code="IRC_501R_ECA_REVIEW",
+                severity="AUDIT_FLAG",
+                statute_or_rule="IRC § 501(r) (FAP & ECA Moratorium)",
+                summary=(
+                    "501(r) hospital facility context with active ECA or collection notice; "
+                    "verify FAP screening and 120/240-day ECA notice compliance."
+                ),
+                line_id=line.line_id,
+                estimated_disputed_amount=Decimal("0.00"),
+            )
+        )
+
+    return findings
+
+
+class AuditEngine:
+    """Zero-dependency forensic claim auditor for PA and federal rules."""
+
+    def __init__(
+        self,
+        *,
+        gpci_table: Mapping[str, RatingAreaGPCI] | None = None,
+        mpfs_table: Mapping[str, MPFSRateEntry] | None = None,
+        ncci_edits: Sequence[NCCIPairEdit] | None = None,
+        default_rating_area: str = "RA3",
+    ) -> None:
+        self.gpci_table: dict[str, RatingAreaGPCI] = dict(gpci_table or DEFAULT_PA_PY2027_GPCI)
+        self.mpfs_table: dict[str, MPFSRateEntry] = {
+            k.strip().upper(): v for k, v in (mpfs_table or {}).items()
+        }
+        self.ncci_edits: list[NCCIPairEdit] = list(ncci_edits or [])
+        self.default_rating_area = default_rating_area.strip().upper()
+
+    def resolve_gpci(self, record: AuditIntakeRecord) -> RatingAreaGPCI:
+        ra_code = (
+            record.rating_area
+            or (record.provider_context.rating_area if record.provider_context else None)
+            or self.default_rating_area
+        ).strip().upper()
+        gpci = self.gpci_table.get(ra_code)
+        if gpci is None:
+            raise ValueError(f"Unknown PA rating area code: {ra_code!r}")
+        return gpci
+
+    def audit_record(
+        self,
+        record: AuditIntakeRecord,
+        *,
+        as_of_date: date | None = None,
+    ) -> ClaimAuditReport:
+        effective_as_of = as_of_date or date.today()
+        gpci = self.resolve_gpci(record)
+
+        accrual_date, sol_expiration, sol_expired_flag, findings = evaluate_sol_and_collection_tracks(
+            record,
+            as_of_date=effective_as_of,
+        )
+
+        # Claim-level IRC § 501(r) 120-day notice and 240-day FAP application window evaluation.
+        is_501r_hospital = bool(
+            record.provider_context is not None and record.provider_context.is_hospital_501r
+        )
+        if is_501r_hospital:
+            notice_window_end, application_window_end, window_findings = evaluate_501r_eca_windows(
+                record.statement_date,
+                as_of_date=effective_as_of,
+                collection_notice_date=record.collection_notice_date,
+                service_of_suit_date=record.service_of_suit_date,
+            )
+            findings.extend(window_findings)
+        else:
+            notice_window_end = None
+            application_window_end = None
+
+        findings.extend(evaluate_ncci_edits(record.line_items, self.ncci_edits))
+
+        total_fmv = Decimal("0.00")
+        for line in record.line_items:
+            findings.extend(evaluate_nsa_and_sb1071(record, line))
+
+            mpfs_entry = self.mpfs_table.get(line.cpt_hcpcs_code)
+            if mpfs_entry is not None:
+                is_fac = (
+                    record.provider_context.is_facility_rate
+                    if record.provider_context is not None
+                    else line.place_of_service in {"21", "22", "23", "24"}
+                )
+                line_fmv = mpfs_entry.calculate_fmv(gpci, is_facility=is_fac, units=line.units)
+                total_fmv += line_fmv
+
+                if line_fmv > Decimal("0.00") and line.billed_amount > (
+                    line_fmv * HIGH_MARKUP_RATIO
+                ):
+                    excess_fmv = (line.billed_amount - line_fmv).quantize(
+                        TWO_PLACES, rounding=ROUND_HALF_UP
+                    )
+                    findings.append(
+                        AuditFinding(
+                            code="MPFS_FMV_HIGH_MARKUP",
+                            severity="AUDIT_FLAG",
+                            statute_or_rule="Medicare Physician Fee Schedule (GPCI-Adjusted FMV)",
+                            summary=(
+                                f"Line {line.cpt_hcpcs_code} billed at ${line.billed_amount:.2f} "
+                                f"vs. GPCI-adjusted FMV ${line_fmv:.2f} ({gpci.rating_area})."
+                            ),
+                            line_id=line.line_id,
+                            estimated_disputed_amount=excess_fmv,
+                        )
+                    )
+
+        total_fmv = total_fmv.quantize(TWO_PLACES, rounding=ROUND_HALF_UP)
+        overcharge_vs_fmv = (record.total_billed - total_fmv).quantize(
+            TWO_PLACES, rounding=ROUND_HALF_UP
+        )
+
+        return ClaimAuditReport(
+            record_id=record.record_id,
+            patient_token=record.patient_token,
+            rating_area=gpci.rating_area,
+            accrual_date=accrual_date,
+            sol_expiration_date=sol_expiration,
+            sol_expired_as_of_check=sol_expired_flag,
+            irc_501r_notice_window_end=notice_window_end,
+            irc_501r_application_window_end=application_window_end,
+            total_billed=record.total_billed,
+            total_allowed=record.total_allowed,
+            total_patient_responsibility=record.total_patient_responsibility,
+            total_estimated_fmv=total_fmv,
+            estimated_overcharge_vs_fmv=overcharge_vs_fmv,
+            findings=tuple(findings),
+        )
+
+Verification & Edge Cases
+ * Guard condition (is_hospital_501r): When provider_context.is_hospital_501r is True, audit_record computes irc_501r_notice_window_end (statement_date + 120 days) and irc_501r_application_window_end (statement_date + 240 days) from record.statement_date. When is_hospital_501r is False or None, both window dates remain None and no IRC_501R_PRE_120D_ECA_WINDOW or IRC_501R_WITHIN_240D_FAP_WINDOW findings are emitted.
+ * Earliest action date selection: If both collection_notice_date and service_of_suit_date are present on a 501(r) hospital claim, evaluate_501r_eca_windows evaluates the earlier of the two (min(collection_notice_date, service_of_suit_date)) against notice_window_end.
+ * Exact 0.00 disputed amount on window flags: Because IRC_501R_PRE_120D_ECA_WINDOW and IRC_501R_WITHIN_240D_FAP_WINDOW address procedural timing and FAP eligibility windows rather than a specific dollar overcharge, both emit estimated_disputed_amount=Decimal("0.00") so downstream JSONL and executive summary aggregators (src/report.py) do not double-count disputed dollars across overlapping statutory tracks.

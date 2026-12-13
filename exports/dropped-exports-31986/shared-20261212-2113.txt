@@ -1,0 +1,185 @@
+tests/test_501r_eca_checks.py provides a comprehensive, zero-dependency unittest suite exercising evaluate_nsa_and_sb1071, evaluate_sol_and_collection_tracks, and AuditEngine.audit_record across Internal Revenue Code (IRC) Section 501(r) hospital context combinations and Extraordinary Collection Action (ECA) or collection notice conditions.
+IRC § 501(r) and ECA Logic in src/audit_engine.py
+Within src/audit_engine.py, evaluate_nsa_and_sb1071(record, line) inspects record.provider_context (is_hospital_501r and eca_active) alongside record.collection_notice_date for each evaluated ClaimLineItem and emits an AuditFinding with code="IRC_501R_ECA_REVIEW", severity="AUDIT_FLAG", and statute_or_rule="IRC § 501(r) (FAP & ECA Moratorium)" whenever:
+ * record.provider_context.is_hospital_501r is truthy (True), and
+ * Either record.provider_context.eca_active is truthy (True) or record.collection_notice_date is not None.
+Because evaluate_nsa_and_sb1071 runs per line item inside AuditEngine.audit_record, a record with N line items under a 501(r) hospital context with an active ECA or a collection_notice_date produces N IRC_501R_ECA_REVIEW findings (one per line item, carrying that line's line_id and estimated_disputed_amount=Decimal("0.00")). Conversely, when is_hospital_501r is False or None, no IRC_501R_ECA_REVIEW finding is emitted even if eca_active=True or collection_notice_date is set; and when is_hospital_501r=True while eca_active is False or None and collection_notice_date is None, no IRC_501R_ECA_REVIEW finding is emitted.
+Test Matrix & Edge Cases Covered
+ * Hospital 501(r)=True + eca_active=True with no collection_notice_date: Confirms active ECA alone triggers IRC_501R_ECA_REVIEW across all line items with severity == "AUDIT_FLAG" and estimated_disputed_amount == Decimal("0.00").
+ * Hospital 501(r)=True + eca_active=False (or None) with collection_notice_date set: Confirms presence of a collection_notice_date triggers IRC_501R_ECA_REVIEW even when eca_active is not explicitly marked True, and tests interaction with post-SOL collection flags (COLLECTION_POST_SOL_TRACK_AB) and the 30-day FDCPA validation window (FDCPA_30D_VALIDATION_WINDOW).
+ * Hospital 501(r)=True + eca_active=False (or None) + collection_notice_date=None: Confirms non-collection / non-ECA hospital claims do not emit IRC_501R_ECA_REVIEW.
+ * Non-501(r) (is_hospital_501r=False or None) with eca_active=True and/or collection_notice_date set: Confirms non-501(r) providers or facilities do not trigger IRC_501R_ECA_REVIEW, while still evaluating post-SOL collection rules when applicable.
+ * Multi-line attribution & PII token preservation: Verifies per-line line_id assignment across multi-line claims, exact Decimal zeroing on estimated_disputed_amount, and absence of raw patient PII in ClaimAuditReport output.
+Unit Test Suite (tests/test_501r_eca_checks.py)
+"""Unit tests for IRC 501(r) hospital context and ECA / collection notice checks."""
+
+from __future__ import annotations
+
+from datetime import date
+from decimal import Decimal
+import json
+from pathlib import Path
+import sys
+import unittest
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+SRC_DIR = REPO_ROOT / "src"
+
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from audit_engine import AuditEngine  # noqa: E402
+from schema import AuditIntakeRecord, PIIScrubber  # noqa: E402
+
+
+def _build_501r_payload(
+    *,
+    record_id: str,
+    is_hospital_501r: bool | None,
+    eca_active: bool | None,
+    collection_notice_date: str | None,
+    dos: str = "2026-08-10",
+    statement_date: str | None = "2026-08-25",
+    service_of_suit_date: str | None = None,
+    line_count: int = 2,
+) -> dict[str, object]:
+    """Construct a test claim payload with configurable 501(r), ECA, and collection dates."""
+    lines: list[dict[str, object]] = []
+    for idx in range(1, line_count + 1):
+        lines.append(
+            {
+                "line_id": f"L{idx}",
+                "cpt_hcpcs_code": "99284" if idx == 1 else "74177",
+                "modifiers": [],
+                "place_of_service": "23" if idx == 1 else "22",
+                "units": "1",
+                "service_date": dos,
+                "billed_amount": str(Decimal("850.00") * idx),
+                "allowed_amount": str(Decimal("320.00") * idx),
+                "plan_paid_amount": str(Decimal("256.00") * idx),
+                "deductible_applied": "0.00",
+                "coinsurance_amount": str(Decimal("64.00") * idx),
+                "copay_amount": "0.00",
+                "patient_responsibility": str(Decimal("64.00") * idx),
+                "out_of_network": False,
+                "emergency_indicator": idx == 1,
+            }
+        )
+
+    return {
+        "record_id": record_id,
+        "rating_area": "RA3",
+        "date_of_service": dos,
+        "statement_date": statement_date,
+        "collection_notice_date": collection_notice_date,
+        "service_of_suit_date": service_of_suit_date,
+        "patient": {
+            "patient_name": "Jordan Mercer",
+            "dob": "1987-03-18",
+            "ssn": "555-66-7788",
+            "mrn": "MRN-60211",
+            "member_id": "MEM-60211",
+            "address": "920 Walnut St, Allentown, PA 18101",
+        },
+        "provider_context": {
+            "provider_npi": "1234567893",
+            "facility_npi": "1987654321",
+            "rating_area": "RA3",
+            "is_facility_rate": True,
+            "is_hospital_501r": is_hospital_501r,
+            "eca_active": eca_active,
+        },
+        "line_items": lines,
+    }
+
+
+class TestIRC501rAndECAChecks(unittest.TestCase):
+    def setUp(self) -> None:
+        self.scrubber = PIIScrubber(salt="irc-501r-eca-unit-test-salt")
+        self.engine = AuditEngine()
+
+    def test_501r_hospital_with_active_eca_and_no_collection_date_flags_all_lines(self) -> None:
+        payload = _build_501r_payload(
+            record_id="CLM-501R-ECA-ACTIVE",
+            is_hospital_501r=True,
+            eca_active=True,
+            collection_notice_date=None,
+            line_count=2,
+        )
+        record = AuditIntakeRecord.from_raw_payload(payload, self.scrubber)
+        report = self.engine.audit_record(record, as_of_date=date(2026, 12, 12))
+
+        eca_findings = [f for f in report.findings if f.code == "IRC_501R_ECA_REVIEW"]
+        self.assertEqual(len(eca_findings), 2)
+        self.assertEqual([f.line_id for f in eca_findings], ["L1", "L2"])
+        for finding in eca_findings:
+            self.assertEqual(finding.severity, "AUDIT_FLAG")
+            self.assertEqual(finding.statute_or_rule, "IRC § 501(r) (FAP & ECA Moratorium)")
+            self.assertEqual(finding.estimated_disputed_amount, Decimal("0.00"))
+            self.assertIn("120/240-day ECA", finding.summary)
+
+        serialized = json.dumps(report.__dict__, default=str)
+        self.assertNotIn("Jordan Mercer", serialized)
+        self.assertNotIn("555-66-7788", serialized)
+        self.assertNotIn("920 Walnut St", serialized)
+
+    def test_501r_hospital_with_collection_notice_date_and_eca_false_flags_review(self) -> None:
+        payload = _build_501r_payload(
+            record_id="CLM-501R-NOTICE-NO-ECA-FLAG",
+            is_hospital_501r=True,
+            eca_active=False,
+            collection_notice_date="2026-11-25",
+            line_count=1,
+        )
+        record = AuditIntakeRecord.from_raw_payload(payload, self.scrubber)
+        report = self.engine.audit_record(record, as_of_date=date(2026, 12, 12))
+
+        codes = [f.code for f in report.findings]
+        self.assertIn("IRC_501R_ECA_REVIEW", codes)
+        self.assertIn("FDCPA_30D_VALIDATION_WINDOW", codes)
+
+        eca_findings = [f for f in report.findings if f.code == "IRC_501R_ECA_REVIEW"]
+        self.assertEqual(len(eca_findings), 1)
+        self.assertEqual(eca_findings[0].line_id, "L1")
+        self.assertEqual(eca_findings[0].estimated_disputed_amount, Decimal("0.00"))
+
+    def test_501r_hospital_without_eca_or_collection_notice_emits_no_501r_finding(self) -> None:
+        for eca_val in (False, None):
+            with self.subTest(eca_active=eca_val):
+                payload = _build_501r_payload(
+                    record_id=f"CLM-501R-QUIET-{eca_val}",
+                    is_hospital_501r=True,
+                    eca_active=eca_val,
+                    collection_notice_date=None,
+                    line_count=2,
+                )
+                record = AuditIntakeRecord.from_raw_payload(payload, self.scrubber)
+                report = self.engine.audit_record(record, as_of_date=date(2026, 12, 12))
+
+                eca_findings = [f for f in report.findings if f.code == "IRC_501R_ECA_REVIEW"]
+                self.assertEqual(eca_findings, [])
+
+    def test_non_501r_provider_with_eca_and_post_sol_notice_skips_501r_finding(self) -> None:
+        for flag_501r in (False, None):
+            with self.subTest(is_hospital_501r=flag_501r):
+                payload = _build_501r_payload(
+                    record_id=f"CLM-NON501R-{flag_501r}",
+                    is_hospital_501r=flag_501r,
+                    eca_active=True,
+                    collection_notice_date="2026-10-01",
+                    dos="2020-01-10",
+                    statement_date="2020-02-01",
+                    line_count=1,
+                )
+                record = AuditIntakeRecord.from_raw_payload(payload, self.scrubber)
+                report = self.engine.audit_record(record, as_of_date=date(2026, 12, 12))
+
+                codes = {f.code for f in report.findings}
+                self.assertNotIn("IRC_501R_ECA_REVIEW", codes)
+                self.assertIn("PA_SOL_EXPIRED", codes)
+                self.assertIn("COLLECTION_POST_SOL_TRACK_AB", codes)
+
+
+if __name__ == "__main__":
+    unittest.main()
+
