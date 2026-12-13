@@ -49,5 +49,25 @@ class MainActivity : Activity() {
                 }
             }
         }
+
+        val denialInput = findViewById<EditText>(R.id.denial_input)
+        val allowedInput = findViewById<EditText>(R.id.allowed_input)
+        val paidInput = findViewById<EditText>(R.id.paid_input)
+        val denialCodeInput = findViewById<EditText>(R.id.denial_code_input)
+        val ingestionResult = findViewById<TextView>(R.id.ingestion_result)
+
+        findViewById<Button>(R.id.ingestion_check_button).setOnClickListener {
+            val allowed = allowedInput.text.toString().toBigDecimalOrNull()
+                ?: java.math.BigDecimal.ZERO
+            val paid = paidInput.text.toString().toBigDecimalOrNull()
+                ?: java.math.BigDecimal.ZERO
+            val vague = IngestionChecks.isVagueDenialReason(denialInput.text.toString())
+            val zeroPayment = IngestionChecks.hasZeroPaymentAnomaly(
+                allowed, paid, denialCodeInput.text.toString()
+            )
+            ingestionResult.text = getString(
+                R.string.ingestion_result, vague.toString(), zeroPayment.toString()
+            )
+        }
     }
 }

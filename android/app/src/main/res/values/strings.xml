@@ -9,4 +9,10 @@
     <string name="gfe_check_button">Check $400 dispute threshold</string>
     <string name="gfe_result">Variance: $%1$s\nStatus: %2$s</string>
     <string name="gfe_invalid">Enter non-negative amounts.</string>
+    <string name="denial_hint">Denial reason</string>
+    <string name="allowed_hint">Allowed amount</string>
+    <string name="paid_hint">Paid amount</string>
+    <string name="denial_code_hint">Denial code (optional)</string>
+    <string name="ingestion_check_button">Run ingestion checks</string>
+    <string name="ingestion_result">Vague denial: %1$s\nUnexplained zero payment: %2$s</string>
 </resources>
