@@ -1,7 +1,7 @@
 {
   "manifest_version": "4.0.0-hardened-fortress",
   "project": "Keystone Health Forensic Audit Engine",
-  "generated_date": "2026-12-11",
+  "generated_date": "2026-12-13",
   "runtime": {
     "python_minimum": "3.12",
     "mode": "python3-stdlib-compatible",
@@ -18,6 +18,10 @@
     "data_pond": "src/data_pond.py",
     "integrity_checker": "src/integrity_checker.py",
     "dag_checker": "src/dag_check.py",
+    "hardening": "src/hardening.py",
+    "advocacy_letter_generator": "src/advocacy_v1_letter_gen.py",
+    "handover_validator": "validate_project_handover.py",
+    "repo_verify": "scripts/repo_verify.py",
     "deploy_script": "termux_deploy.sh"
   },
   "data_pond_zones": {
@@ -47,6 +51,12 @@
   "tests": [
     "tests/test_schema.py",
     "tests/test_sol_math.py",
-    "tests/test_or_engine_and_pond.py"
+    "tests/test_or_engine_and_pond.py",
+    "tests/test_hardening_stress.py",
+    "tests/test_payload_injection_helpers.py",
+    "tests/test_verify_keystone_agents.py",
+    "tests/test_advocacy_v1_letter_gen.py",
+    "tests/test_project_handover.py",
+    "tests/test_repo_verify.py"
   ]
 }
