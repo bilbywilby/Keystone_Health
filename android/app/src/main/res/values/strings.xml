@@ -4,4 +4,9 @@
     <string name="self_check_button">Run local self-check</string>
     <string name="privacy_notice">Runs offline. No network access, telemetry, or analytics. Identifiers are tokenized before storage.\n\nFindings are variance flags for review, not legal conclusions or legal advice.</string>
     <string name="self_check_result">Local SHA-256 self-check: %1$s\nNo data left the device.</string>
+    <string name="gfe_hint">Good Faith Estimate total</string>
+    <string name="billed_hint">Final billed total</string>
+    <string name="gfe_check_button">Check $400 dispute threshold</string>
+    <string name="gfe_result">Variance: $%1$s\nStatus: %2$s</string>
+    <string name="gfe_invalid">Enter non-negative amounts.</string>
 </resources>
