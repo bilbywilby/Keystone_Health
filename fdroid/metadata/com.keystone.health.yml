@@ -1,9 +1,9 @@
 # Template for fdroiddata: metadata/com.keystone.health.yml
 #
-# NOT SUBMITTABLE YET. This repository has no Android application module and no
-# release tag, so F-Droid has nothing to build. See fdroid/README.md for the
-# prerequisites. The `applicationId` in android/app/build.gradle.kts must be
-# com.keystone.health to match this filename.
+# NOT SUBMITTABLE YET: the android/ application module and the v0.1.0 source tag
+# exist, but no APK has been built and verified, and docs/PRIVACY.md is not yet
+# merged to main. See fdroid/README.md. The applicationId in
+# android/app/build.gradle.kts is com.keystone.health, matching this filename.
 
 Categories:
   - Money

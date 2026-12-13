@@ -10,14 +10,13 @@ and belong to the Termux package ecosystem, not the F-Droid app repository.
 
 ## Prerequisites before submitting
 
-1. An `android/` application module with `applicationId "com.keystone.health"`,
-   a launcher activity, `minSdk >= 26`, and an icon.
-2. A release tag (for example `v0.1.0`) pushed to the public repository.
-3. A `LICENSE` file at the repository root. `README.md` states MIT, but the file
-   is currently missing.
-4. `docs/PRIVACY.md` merged to `main` so the PrivacyPolicy URL resolves.
-5. A reproducible Gradle build; remove non-FOSS dependencies and pin the
-   Gradle/Kotlin versions.
+1. ~~An `android/` application module with `applicationId "com.keystone.health"`,
+   a launcher activity, `minSdk >= 26`, and an icon.~~ Done.
+2. ~~A release tag (for example `v0.1.0`) pushed to the public repository.~~ Done.
+3. ~~A `LICENSE` file at the repository root.~~ Done (MIT).
+4. `docs/PRIVACY.md` merged to `main` so the PrivacyPolicy URL resolves. **Pending.**
+5. A verified, reproducible Gradle build; remove non-FOSS dependencies and pin
+   the Gradle/Kotlin versions. **Pending** (no Android SDK in the dev sandbox).
 6. Verify the recipe in a local fdroiddata checkout:
 
    ```bash
