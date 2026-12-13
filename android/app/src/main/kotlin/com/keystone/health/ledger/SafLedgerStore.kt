@@ -31,22 +31,14 @@ class ContentResolverStreamOpener(
  * The [StreamOpener] constructor keeps the cap and error behavior testable on
  * the host JVM without a device.
  */
-class SafLedgerStore private constructor(
+class SafLedgerStore(
     private val opener: StreamOpener,
-    private val codec: ScrubbedLedgerCodec,
-    private val maxBytes: Long,
+    private val codec: ScrubbedLedgerCodec = ScrubbedLedgerCodec(),
+    private val maxBytes: Long = 2L * 1024L * 1024L,
 ) {
-    constructor(
-        contentResolver: ContentResolver,
-        codec: ScrubbedLedgerCodec = ScrubbedLedgerCodec(),
-        maxBytes: Long = 2L * 1024L * 1024L,
-    ) : this(ContentResolverStreamOpener(contentResolver), codec, maxBytes)
-
-    constructor(
-        opener: StreamOpener,
-        codec: ScrubbedLedgerCodec = ScrubbedLedgerCodec(),
-        maxBytes: Long = 2L * 1024L * 1024L,
-    ) : this(opener, codec, maxBytes)
+    constructor(contentResolver: ContentResolver) : this(
+        ContentResolverStreamOpener(contentResolver)
+    )
 
     fun exportToUri(
         uri: Uri,
