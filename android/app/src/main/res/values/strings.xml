@@ -15,4 +15,8 @@
     <string name="denial_code_hint">Denial code (optional)</string>
     <string name="ingestion_check_button">Run ingestion checks</string>
     <string name="ingestion_result">Vague denial: %1$s\nUnexplained zero payment: %2$s</string>
+    <string name="import_button">Import JSONL ledger</string>
+    <string name="export_button">Export report</string>
+    <string name="import_result">Imported: %1$d valid, %2$d invalid</string>
+    <string name="export_result">Report exported.</string>
 </resources>
