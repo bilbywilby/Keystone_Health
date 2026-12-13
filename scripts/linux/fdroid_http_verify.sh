@@ -9,10 +9,13 @@ if [ "$#" -lt 1 ]; then
     exit 1
 fi
 
-HOST_IP="$1"
+TARGET="$1"
 PORT="${2:-8080}"
 EXPECTED_FP="${3:-}"
-BASE_URL="http://${HOST_IP}:${PORT}"
+case "$TARGET" in
+    http://*|https://*) BASE_URL="${TARGET%/}" ;;
+    *) BASE_URL="http://${TARGET}:${PORT}" ;;
+esac
 
 for bin in curl python3; do
     if ! command -v "$bin" >/dev/null 2>&1; then
