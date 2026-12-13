@@ -105,7 +105,7 @@ sys.stdout.write(cc if isinstance(cc, str) else "")
         printf 'PROBE_MISSING_CACHE_CONTROL url=%s cache_control=""\n' "$target_url" >&2
         FAIL_COUNT=$((FAIL_COUNT + 1)); [ "$OVERALL_RC" -eq 0 ] && OVERALL_RC=2; continue
       fi
-      if [ -n "$EXPECT_CACHE_CONTROL" ] && ! printf '%s' "$CC_VAL" | grep -qF -- "$EXPECT_CACHE_CONTROL"; then
+      if [ -n "$EXPECT_CACHE_CONTROL" ] && ! printf '%s' "$CC_VAL" | grep -qiF -- "$EXPECT_CACHE_CONTROL"; then
         printf 'PROBE_CACHE_MISMATCH url=%s cache_control="%s" expected_substring="%s"\n' \
           "$target_url" "$CC_VAL" "$EXPECT_CACHE_CONTROL" >&2
         FAIL_COUNT=$((FAIL_COUNT + 1)); [ "$OVERALL_RC" -eq 0 ] && OVERALL_RC=2; continue

@@ -34,6 +34,7 @@ def classify(url: str, timeout: float = 10.0) -> tuple[int, dict[str, object]]:
         return 3, {
             "url": url,
             "outcome": "http_error",
+            "cache_control": None,
             "status": exc.code,
             "tls": is_tls,
         }
@@ -43,12 +44,14 @@ def classify(url: str, timeout: float = 10.0) -> tuple[int, dict[str, object]]:
             return 4, {
                 "url": url,
                 "outcome": "tls_cert_error",
+            "cache_control": None,
                 "detail": reason.verify_message or str(reason),
                 "tls": True,
             }
         return 1, {
             "url": url,
             "outcome": "unreachable",
+            "cache_control": None,
             "detail": str(reason),
             "tls": is_tls,
         }
@@ -60,7 +63,8 @@ def classify(url: str, timeout: float = 10.0) -> tuple[int, dict[str, object]]:
             "tls": True,
         }
     except (socket.timeout, TimeoutError):
-        return 1, {"url": url, "outcome": "timeout", "tls": is_tls}
+        return 1, {"url": url, "outcome": "timeout",
+            "cache_control": None, "tls": is_tls}
     except OSError as exc:
         return 1, {"url": url, "outcome": "unreachable", "detail": str(exc), "tls": is_tls}
 
