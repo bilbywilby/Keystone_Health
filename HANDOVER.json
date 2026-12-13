@@ -99,8 +99,11 @@
       "evidence": "Fresh clone under umask 077: unittest OK and MANIFEST.sha256 verified with 0600/0700 modes."
     },
     "vault_verifier_kotlin_test": {
-      "status": "pending",
-      "reason": "No JDK, Gradle, or kotlinc in the local Termux sandbox; .github/workflows/vault-verifier.yml runs :vault-verifier:test on JDK 17 with Gradle 8.10.2."
+      "status": "passed",
+      "run_id": "49111589844",
+      "commit": "b4d5bc103d61ad7ac37ddc2adb4cf8ed055eeb70",
+      "workflow": ".github/workflows/vault-verifier.yml",
+      "url": "https://github.com/bilbywilby/Keystone_Health/actions/runs/49111589844"
     }
   }
 }
