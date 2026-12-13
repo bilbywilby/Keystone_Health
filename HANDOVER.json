@@ -19,6 +19,10 @@
     "integrity_checker": "src/integrity_checker.py",
     "dag_checker": "src/dag_check.py",
     "hardening": "src/hardening.py",
+    "audit_types": "src/audit_types.py",
+    "audit_engine": "src/audit_engine.py",
+    "sb1071_ncci_rules": "src/sb1071_ncci_rules.py",
+    "pii_ledger": "src/pii_ledger.py",
     "advocacy_letter_generator": "src/advocacy_v1_letter_gen.py",
     "handover_validator": "validate_project_handover.py",
     "repo_verify": "scripts/repo_verify.py",
@@ -57,6 +61,10 @@
     "tests/test_verify_keystone_agents.py",
     "tests/test_advocacy_v1_letter_gen.py",
     "tests/test_project_handover.py",
-    "tests/test_repo_verify.py"
+    "tests/test_repo_verify.py",
+    "tests/test_audit_engine.py",
+    "tests/test_sb1071_ncci_rules.py",
+    "tests/test_ncci_ptp_parser.py",
+    "tests/test_pii_ledger.py"
   ]
 }
