@@ -97,6 +97,13 @@ class ClaimRecord:
     patient_responsibility: Decimal
     mpfs_base_rate: Decimal
     rating_area: str = "RA3"
+    county: str | None = None
+    is_facility: bool = False
+    work_rvu: Decimal | None = None
+    pe_rvu_non_facility: Decimal | None = None
+    pe_rvu_facility: Decimal | None = None
+    mp_rvu: Decimal | None = None
+    conversion_factor: Decimal = Decimal("32.3465")
     modifier: Decimal = Decimal("1.0")
     network_status: NetworkStatus = NetworkStatus.UNKNOWN
     is_emergency_service: bool = False
@@ -123,6 +130,7 @@ class AuditResult:
     variance_ratio: Decimal
     variance_pct: Decimal
     violations: list[AuditViolation] = field(default_factory=list)
+    rating_area: str = ""
 
 
 class AuditRule(Protocol):

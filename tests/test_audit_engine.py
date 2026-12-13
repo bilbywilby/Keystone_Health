@@ -22,6 +22,11 @@ from src.audit_engine import (
     get_pa_py2027_multiplier,
     money,
 )
+from src.mpfs_fmv import (
+    MPFSItem,
+    PARatingAreaRegistry,
+    calculate_fmv as calculate_mpfs_fmv,
+)
 
 
 def _make_record(**overrides: object) -> ClaimRecord:
@@ -312,6 +317,82 @@ class TestMPFSHeuristicRuleAndAuditEngine(unittest.TestCase):
                 "MPFS_FMV_VARIANCE",
             ],
         )
+
+
+class UnifiedGPCITests(unittest.TestCase):
+    """The RVU path shares the work/PE/MP GPCI triple with src.mpfs_fmv.py."""
+
+    def _rvu_record(self, **overrides: object) -> ClaimRecord:
+        values: dict[str, object] = {
+            "claim_id": "CLM-GPCI-001",
+            "service_date": dt.date(2026, 1, 1),
+            "audit_date": dt.date(2026, 6, 1),
+            "billed_amount": Decimal("120.00"),
+            "paid_amount": Decimal("80.00"),
+            "patient_responsibility": Decimal("20.00"),
+            "mpfs_base_rate": Decimal("100.00"),
+            "rating_area": "RA3",
+            "work_rvu": Decimal("1.92"),
+            "pe_rvu_non_facility": Decimal("1.30"),
+            "pe_rvu_facility": Decimal("0.76"),
+            "mp_rvu": Decimal("0.15"),
+            "conversion_factor": Decimal("30.00"),
+        }
+        values.update(overrides)
+        return _make_record(**values)
+
+    def _expected(self, rating_area: str, facility: bool = False) -> Decimal:
+        item = MPFSItem(
+            hcpcs_code="CLM-GPCI-001",
+            work_rvu=Decimal("1.92"),
+            non_facility_pe_rvu=Decimal("1.30"),
+            facility_pe_rvu=Decimal("0.76"),
+            mp_rvu=Decimal("0.15"),
+        )
+        return calculate_mpfs_fmv(
+            item,
+            PARatingAreaRegistry().get_multiplier(rating_area),
+            is_facility=facility,
+            conversion_factor=Decimal("30.00"),
+            fmv_multiplier=Decimal("1.0"),
+        ).fair_market_value
+
+    def test_rvu_path_matches_mpfs_calculator(self) -> None:
+        result = AuditEngine().audit(self._rvu_record())
+        self.assertEqual(result.rating_area, "RA3")
+        self.assertEqual(result.fmv_amount, self._expected("RA3"))
+        self.assertEqual(result.fmv_amount, Decimal("97.13"))
+
+    def test_facility_uses_facility_pe(self) -> None:
+        engine = AuditEngine()
+        non_facility = engine.audit(self._rvu_record(is_facility=False))
+        facility = engine.audit(self._rvu_record(is_facility=True))
+        self.assertLess(facility.fmv_amount, non_facility.fmv_amount)
+        self.assertEqual(facility.fmv_amount, self._expected("RA3", facility=True))
+
+    def test_county_resolves_to_rating_area(self) -> None:
+        result = AuditEngine().audit(
+            self._rvu_record(county="Lehigh County, PA", rating_area="RA3")
+        )
+        self.assertEqual(result.rating_area, "RA6")
+        self.assertEqual(result.fmv_amount, self._expected("RA6"))
+
+    def test_zero_rvu_components_are_valid(self) -> None:
+        result = AuditEngine().audit(
+            self._rvu_record(
+                work_rvu=Decimal("0"),
+                pe_rvu_non_facility=Decimal("0"),
+                pe_rvu_facility=Decimal("0"),
+                mp_rvu=Decimal("0"),
+            )
+        )
+        self.assertEqual(result.fmv_amount, Decimal("0.00"))
+        self.assertEqual(result.status, ClaimStatus.PASS)
+
+    def test_legacy_base_rate_path_is_unchanged(self) -> None:
+        result = AuditEngine().audit(_make_record())
+        self.assertEqual(result.rating_area, "RA3")
+        self.assertEqual(result.fmv_amount, Decimal("101.20"))
 
 
 if __name__ == "__main__":

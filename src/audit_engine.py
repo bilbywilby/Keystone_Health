@@ -48,6 +48,11 @@ from src.audit_types import (
     get_pa_py2027_multiplier,
     money,
 )
+from src.mpfs_fmv import (
+    MPFSItem,
+    PARatingAreaRegistry,
+    calculate_fmv as calculate_mpfs_fmv,
+)
 from src.sb1071_ncci_rules import (
     DEFAULT_PA_SB1071_MAX_COINSURANCE,
     NCCIPEPEdit,
@@ -74,9 +79,55 @@ __all__ = [
     "PASOLRule",
     "add_years_clamped",
     "calculate_fmv",
+    "calculate_record_fmv",
     "get_pa_py2027_multiplier",
     "money",
+    "resolve_record_rating_area",
 ]
+
+_PA_RATING_REGISTRY = PARatingAreaRegistry()
+
+
+def resolve_record_rating_area(record: ClaimRecord) -> str:
+    """Resolve a claim's county (preferred) or rating code to ``RA1``-``RA9``."""
+    raw = record.county if record.county else record.rating_area
+    try:
+        return _PA_RATING_REGISTRY.resolve_rating_area(raw)
+    except KeyError as exc:
+        raise ValueError(f"Unsupported PA PY2027 rating area: {raw}") from exc
+
+
+def calculate_record_fmv(
+    record: ClaimRecord, rating_area: str | None = None
+) -> Decimal:
+    """Compute FMV from RVU components when present, else the legacy scalar path."""
+    resolved_area = rating_area or resolve_record_rating_area(record)
+    if record.work_rvu is not None:
+        item = MPFSItem(
+            hcpcs_code=record.claim_id,
+            work_rvu=record.work_rvu,
+            non_facility_pe_rvu=record.pe_rvu_non_facility or Decimal("0"),
+            facility_pe_rvu=record.pe_rvu_facility or Decimal("0"),
+            mp_rvu=record.mp_rvu or Decimal("0"),
+        )
+        result = calculate_mpfs_fmv(
+            item,
+            _PA_RATING_REGISTRY.get_multiplier(resolved_area),
+            is_facility=record.is_facility,
+            conversion_factor=record.conversion_factor,
+            fmv_multiplier=record.modifier,
+        )
+        return result.fair_market_value
+
+    # Legacy path for base-rate-only fixtures: one scalar per rating area.
+    # Prefer supplying work/PE/MP RVU components, which use the shared
+    # work/PE/MP GPCI triple from src.mpfs_fmv.py.
+    multiplier = PA_PY2027_GPCI_MULTIPLIERS[resolved_area]
+    return money(
+        Decimal(str(record.mpfs_base_rate))
+        * multiplier
+        * Decimal(str(record.modifier))
+    )
 
 
 class PASOLRule:
@@ -202,8 +253,8 @@ class AuditEngine:
         ]
 
     def audit(self, record: ClaimRecord) -> AuditResult:
-        multiplier = get_pa_py2027_multiplier(record.rating_area)
-        fmv = calculate_fmv(record.mpfs_base_rate, multiplier, record.modifier)
+        rating_area = resolve_record_rating_area(record)
+        fmv = calculate_record_fmv(record, rating_area=rating_area)
         if fmv > Decimal("0.00"):
             ratio = (Decimal(record.billed_amount) / fmv).quantize(
                 Decimal("0.0001"), rounding=ROUND_HALF_UP
@@ -240,4 +291,5 @@ class AuditEngine:
             variance_ratio=ratio,
             variance_pct=variance_pct,
             violations=violations,
+            rating_area=rating_area,
         )
