@@ -44,4 +44,13 @@ object GfeThreshold {
         }
         return GfeVerdict(gfe, billed, variance, status)
     }
+
+    /** Deterministic, human-readable derivation of a verdict. */
+    fun reasoning(verdict: GfeVerdict): String {
+        return "variance = billed - estimate = " +
+            "${verdict.billedTotal.toPlainString()} - ${verdict.gfeTotal.toPlainString()} = " +
+            "${verdict.variance.toPlainString()}\n" +
+            "threshold = ${PPDR_THRESHOLD.toPlainString()}\n" +
+            "status = ${verdict.status.name}"
+    }
 }

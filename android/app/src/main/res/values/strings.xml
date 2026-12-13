@@ -21,4 +21,13 @@
     <string name="import_entries">Imported %1$d scrubbed ledger entries.</string>
     <string name="transfer_failed">Transfer failed: %1$s</string>
     <string name="export_result">Report exported.</string>
+    <string name="subtitle">Plain-language claim checks and public resources. Offline, with no account and no permissions.</string>
+    <string name="section_price">1. Price check</string>
+    <string name="section_price_help">Compare a final bill with your Good Faith Estimate. The federal $400 threshold is shown in exact cents, with the formula.</string>
+    <string name="section_denials">2. Denial checks</string>
+    <string name="section_denials_help">Look for a vague denial reason or an unexplained zero payment.</string>
+    <string name="section_files">3. Ledger files</string>
+    <string name="section_files_help">Import a scrubbed JSONL ledger, or export one to a file you choose. Android document picker only; no storage permission.</string>
+    <string name="section_resources">Knowledge and resources</string>
+    <string name="resources_text">WHAT THE $400 CHECK MEANS\nFor self-pay or uninsured care, federal rules allow patient-provider dispute resolution when the final bill is at least $400.00 above the Good Faith Estimate from the same provider. The app subtracts the estimate from the bill, compares the variance with $400.00 using exact decimal cents, and shows every step. Reference: 45 CFR 149.620.\n\nWHAT THE DENIAL CHECKS MEAN\nA denial reason is flagged when it is empty or generic, such as OTHER, N/A, or pending. A zero payment is flagged when an allowed amount exists, nothing was paid, and no denial code explains it.\n\nPRIVACY\nNo network access, no storage permissions, no backup. You choose files through the Android document picker. Imported data is validated before it is kept, and forbidden identifier fields are rejected.\n\nIMPORTANT\nThis app provides information, not legal advice. For help with a specific bill, contact a qualified advocate or attorney.</string>
 </resources>

@@ -50,7 +50,7 @@ class MainActivity : Activity() {
                         R.string.gfe_result,
                         verdict.variance.toPlainString(),
                         verdict.status.name,
-                    )
+                    ) + "\n\n" + GfeThreshold.reasoning(verdict)
                 } catch (exc: IllegalArgumentException) {
                     getString(R.string.gfe_invalid)
                 }

@@ -16,40 +16,58 @@
             android:layout_height="wrap_content"
             android:text="@string/app_name"
             android:textColor="@color/keystone_primary"
-            android:textSize="24sp"
+            android:textSize="26sp"
             android:textStyle="bold" />
 
         <TextView
-            android:id="@+id/audit_output"
+            android:id="@+id/subtitle"
+            style="@style/BodyText"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingTop="16dp"
-            android:textColor="@color/keystone_text"
-            android:textSize="16sp" />
+            android:text="@string/subtitle" />
+
+        <TextView
+            android:id="@+id/audit_output"
+            style="@style/BodyText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
 
         <Button
             android:id="@+id/self_check_button"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="12dp"
             android:text="@string/self_check_button" />
+
+        <!-- 1. Price check -->
+        <TextView
+            style="@style/SectionHeader"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/section_price" />
+
+        <TextView
+            style="@style/BodyText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/section_price_help" />
 
         <EditText
             android:id="@+id/gfe_input"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
+            android:layout_marginTop="8dp"
             android:hint="@string/gfe_hint"
-            android:inputType="numberDecimal"
-            android:importantForAutofill="no" />
+            android:importantForAutofill="no"
+            android:inputType="numberDecimal" />
 
         <EditText
             android:id="@+id/billed_input"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="@string/billed_hint"
-            android:inputType="numberDecimal"
-            android:importantForAutofill="no" />
+            android:importantForAutofill="no"
+            android:inputType="numberDecimal" />
 
         <Button
             android:id="@+id/gfe_check_button"
@@ -60,17 +78,28 @@
 
         <TextView
             android:id="@+id/gfe_result"
+            style="@style/BodyText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <!-- 2. Denial checks -->
+        <TextView
+            style="@style/SectionHeader"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingTop="12dp"
-            android:textColor="@color/keystone_text"
-            android:textSize="16sp" />
+            android:text="@string/section_denials" />
+
+        <TextView
+            style="@style/BodyText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/section_denials_help" />
 
         <EditText
             android:id="@+id/denial_input"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
+            android:layout_marginTop="8dp"
             android:hint="@string/denial_hint"
             android:importantForAutofill="no"
             android:inputType="text" />
@@ -108,17 +137,28 @@
 
         <TextView
             android:id="@+id/ingestion_result"
+            style="@style/BodyText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <!-- 3. Ledger files -->
+        <TextView
+            style="@style/SectionHeader"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingTop="12dp"
-            android:textColor="@color/keystone_text"
-            android:textSize="16sp" />
+            android:text="@string/section_files" />
+
+        <TextView
+            style="@style/BodyText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/section_files_help" />
 
         <Button
             android:id="@+id/import_button"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
+            android:layout_marginTop="8dp"
             android:text="@string/import_button" />
 
         <Button
@@ -130,11 +170,24 @@
 
         <TextView
             android:id="@+id/file_result"
+            style="@style/BodyText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content" />
+
+        <!-- Knowledge & resources -->
+        <TextView
+            style="@style/SectionHeader"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingTop="12dp"
-            android:textColor="@color/keystone_text"
-            android:textSize="16sp" />
+            android:text="@string/section_resources" />
+
+        <TextView
+            android:id="@+id/resources_text"
+            style="@style/BodyText"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingBottom="24dp"
+            android:text="@string/resources_text" />
 
     </LinearLayout>
 

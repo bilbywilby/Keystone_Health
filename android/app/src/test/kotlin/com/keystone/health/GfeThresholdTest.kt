@@ -3,6 +3,7 @@ package com.keystone.health
 import java.math.BigDecimal
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class GfeThresholdTest {
@@ -50,5 +51,15 @@ class GfeThresholdTest {
     fun zeroEstimateStillEvaluates() {
         val verdict = GfeThreshold.evaluate(BigDecimal.ZERO, BigDecimal("400.00"))
         assertEquals(GfeStatus.PPDR_ELIGIBLE_OVER_400, verdict.status)
+    }
+
+    @Test
+    fun reasoningShowsEveryStep() {
+        val reasoning = GfeThreshold.reasoning(
+            GfeThreshold.evaluate(BigDecimal("1200.00"), BigDecimal("1600.00"))
+        )
+        assertTrue(reasoning.contains("1600.00 - 1200.00 = 400.00"))
+        assertTrue(reasoning.contains("threshold = 400.00"))
+        assertTrue(reasoning.contains("PPDR_ELIGIBLE_OVER_400"))
     }
 }
