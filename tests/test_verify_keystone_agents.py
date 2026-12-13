@@ -138,12 +138,16 @@ class TestVerifyKeystoneAgents(unittest.TestCase):
         self.assertIn("name mismatch", res_mismatch.stdout + res_mismatch.stderr)
 
     def test_readonly_agent_forbidden_tools_fail(self) -> None:
-        for agent_name in ("keystone-compliance-researcher", "keystone-phi-security-reviewer"):
+        cases = {
+            "keystone-compliance-researcher": "Read, Grep, Glob, WebSearch, WebFetch, Bash",
+            "keystone-phi-security-reviewer": "Read, Grep, Glob, Write",
+        }
+        for agent_name, tools in cases.items():
             with self.subTest(agent=agent_name):
                 agent_path = self.repo / ".claude" / "agents" / f"{agent_name}.md"
                 _write_mode(
                     agent_path,
-                    _agent_md(agent_name, "Read, Grep, Glob, Bash", "opus"),
+                    _agent_md(agent_name, tools, "opus"),
                     0o600,
                 )
                 res = self._run_verifier()
