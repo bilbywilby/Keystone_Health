@@ -150,8 +150,9 @@ def main(argv: list[str] | None = None) -> int:
         for setting, key in (("nonfac", "nf"), ("fac", "fa")):
             pe = num(row[ix[key]])
             if None in (work, mp, cf, pe):
-                print(f"{code}-{mod or '--'} {setting}: n/a")
-                continue
+                sys.exit(
+                    f"{code}-{mod or '--'} {setting}: non-numeric RVU or conversion factor"
+                )
             raw = (work * gpci["pw"] + pe * gpci["pe"] + mp * gpci["mp"]) * cf
             paid = q(raw)
             print(
