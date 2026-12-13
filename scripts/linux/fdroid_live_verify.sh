@@ -35,6 +35,13 @@ if [ "$MODE" = "--skip-manual" ]; then
     echo "skipped (--skip-manual)"
 else
     [ -f "$CADDYFILE_PATH" ] || { echo "FAIL: missing $CADDYFILE_PATH" >&2; exit 1; }
+    if command -v caddy >/dev/null 2>&1; then
+        caddy validate --config "$CADDYFILE_PATH" >/dev/null 2>&1 \
+            || { echo "FAIL: caddy validate failed for $CADDYFILE_PATH" >&2; exit 1; }
+    fi
+    if command -v pgrep >/dev/null 2>&1 && ! pgrep -af caddy | grep -Fq "$CADDYFILE_PATH"; then
+        echo "WARN: no running caddy process references $CADDYFILE_PATH" >&2
+    fi
     backup="$(mktemp "${TMPDIR:-/tmp}/caddyfile.XXXXXX")"
     cp "$CADDYFILE_PATH" "$backup"
     CADDY_MUTATED=0
