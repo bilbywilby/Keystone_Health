@@ -37,7 +37,7 @@ Builds:
   - versionName: 0.1.0
     versionCode: 1
     # Release tag containing the CI-verified android/ build.
-    commit: v0.1.2
+    commit: v0.2.0-beta.1
     # REQUIRED: the Android application module must live here.
     subdir: android
     gradle:
@@ -48,5 +48,5 @@ Builds:
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
 UpdateCheckData: android/app/build.gradle.kts|versionCode\s*=\s*(\d+)|.|versionName\s*=\s*"([^"]+)"
-CurrentVersion: 0.1.2
-CurrentVersionCode: 3
+CurrentVersion: 0.2.0-beta.1
+CurrentVersionCode: 4
