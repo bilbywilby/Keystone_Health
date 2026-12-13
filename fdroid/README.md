@@ -38,3 +38,22 @@ and belong to the Termux package ecosystem, not the F-Droid app repository.
   (template; not submittable yet).
 - `fastlane/metadata/android/en-US/` - store listing text consumed by F-Droid
   (title, short/full description, changelog).
+
+## Fingerprint verification at first add
+
+The repository is served over cleartext HTTP on the LAN, so F-Droid shows an
+unencrypted-repository warning. That is expected; the signing fingerprint is the
+integrity anchor. Compare it mechanically rather than by eye:
+
+```bash
+norm() { tr -d '[:space:]:-,' <<< "$1" | tr '[:upper:]' '[:lower:]'; }
+pin="$(norm "$(cat /path/to/pinned_fingerprint.txt)")"
+client="$(norm '<paste from F-Droid>')"
+[ "${#pin}" -eq 64 ] && [ "$pin" = "$client" ] && echo MATCH || echo MISMATCH
+```
+
+If you also cross-check with `keytool`, pin the locale so the `SHA256:` label is
+not localized: `keytool -J-Duser.language=en -list -v -keystore <store>`.
+
+Keep the repository disabled until the pin matches. A mismatch points at key
+rotation, a spoofed index, or a stale pin; each needs a different next step.

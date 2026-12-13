@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Usage: fdroid_http_verify.sh <host|host:port|base-url> [port]
+# URLs must point at the repository root; a path suffix is preserved. Cleartext HTTP only.
 # Probe a served F-Droid repository before adding it to the Android client.
 set -euo pipefail
 umask 077

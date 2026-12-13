@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Usage: fdroid_index_cache_check.sh <host|host:port|base-url> [port]
+# URLs must point at the repository root; a path suffix is preserved. Cleartext HTTP only.
 # Verify F-Droid index endpoints return HTTP 200 with strict cache headers.
 set -euo pipefail
 umask 077
