@@ -120,11 +120,11 @@ sys.stdout.write(cc if isinstance(cc, str) else "")
       ;;
     124)
       printf 'PROBE_TIMEOUT url=%s limit=%ss\n' "$target_url" "$PROBE_TIMEOUT_SECONDS" >&2
-      FAIL_COUNT=$((FAIL_COUNT + 1)); [ "$OVERALL_RC" -eq 0 ] || [ "$OVERALL_RC" -eq 2 ] && OVERALL_RC=1
+      FAIL_COUNT=$((FAIL_COUNT + 1)); if [ "$OVERALL_RC" -eq 0 ]; then OVERALL_RC=1; fi
       ;;
     1)
       printf 'PROBE_UNREACHABLE url=%s rc=1\n' "$target_url" >&2
-      FAIL_COUNT=$((FAIL_COUNT + 1)); [ "$OVERALL_RC" -eq 0 ] || [ "$OVERALL_RC" -eq 2 ] && OVERALL_RC=1
+      FAIL_COUNT=$((FAIL_COUNT + 1)); if [ "$OVERALL_RC" -eq 0 ]; then OVERALL_RC=1; fi
       ;;
     3)
       printf 'PROBE_HTTP_ERROR url=%s rc=3\n' "$target_url" >&2

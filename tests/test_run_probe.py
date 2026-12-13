@@ -92,3 +92,125 @@ class RunProbeTaxonomyTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+# --- HTTP integration cases (adapted to the e8469c4 taxonomy) ---
+import functools
+import http.server
+import socket
+import threading
+
+
+def _free_port() -> int:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.bind(("127.0.0.1", 0))
+        return int(sock.getsockname()[1])
+
+
+class _ProbeHandler(http.server.BaseHTTPRequestHandler):
+    def do_GET(self) -> None:  # noqa: N802
+        routes = {
+            "/ok-cached": (200, b"ok-cached", {"Cache-Control": "public, max-age=300"}),
+            "/ok-no-cache": (200, b"ok-no-cache", {}),
+            "/http-404": (404, b"not-found", {}),
+            "/http-503": (503, b"unavailable", {}),
+        }
+        status, body, headers = routes.get(self.path, (400, b"unknown", {}))
+        self.send_response(status)
+        for key, value in headers.items():
+            self.send_header(key, value)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, format: str, *args: object) -> None:
+        return
+
+
+class RunProbeHttpIntegrationTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.server = http.server.ThreadingHTTPServer(
+            ("127.0.0.1", 0), functools.partial(_ProbeHandler)
+        )
+        cls.base_url = f"http://127.0.0.1:{cls.server.server_address[1]}"
+        cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
+        cls.thread.start()
+
+    @classmethod
+    def tearDownClass(cls) -> None:
+        cls.server.shutdown()
+        cls.server.server_close()
+        cls.thread.join(timeout=5.0)
+
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self._tmp.name)
+
+    def tearDown(self) -> None:
+        self._tmp.cleanup()
+
+    def _run(self, *args: str, **env: str) -> subprocess.CompletedProcess[str]:
+        merged = dict(os.environ, **env)
+        return subprocess.run(
+            ["bash", str(WRAPPER), *args],
+            capture_output=True,
+            text=True,
+            env=merged,
+            stdin=subprocess.DEVNULL,
+            timeout=30,
+        )
+
+    def test_ok_with_matching_cache_expectation(self) -> None:
+        res = self._run(
+            f"{self.base_url}/ok-cached",
+            REQUIRE_CACHE_CONTROL="1",
+            EXPECT_CACHE_CONTROL="max-age=300",
+        )
+        self.assertEqual(res.returncode, 0, msg=res.stderr)
+        self.assertIn("PROBE_OK", res.stdout)
+        self.assertIn("ok=1 failed=0 exit=0", res.stderr)
+
+    def test_missing_cache_control_is_2(self) -> None:
+        res = self._run(f"{self.base_url}/ok-no-cache", REQUIRE_CACHE_CONTROL="1")
+        self.assertEqual(res.returncode, 2, msg=res.stderr)
+        self.assertIn("PROBE_MISSING_CACHE_CONTROL", res.stderr)
+
+    def test_cache_mismatch_is_2(self) -> None:
+        res = self._run(
+            f"{self.base_url}/ok-cached",
+            REQUIRE_CACHE_CONTROL="1",
+            EXPECT_CACHE_CONTROL="max-age=999",
+        )
+        self.assertEqual(res.returncode, 2, msg=res.stderr)
+        self.assertIn("PROBE_CACHE_MISMATCH", res.stderr)
+
+    def test_http_error_is_3(self) -> None:
+        res = self._run(f"{self.base_url}/http-404")
+        self.assertEqual(res.returncode, 3, msg=res.stderr)
+        self.assertIn("PROBE_HTTP_ERROR", res.stderr)
+        self.assertIn("rc=3", res.stderr)
+
+    def test_mixed_cache_violation_and_unreachable_prefers_2(self) -> None:
+        url_file = self.dir / "mixed.txt"
+        url_file.write_text(
+            f"{self.base_url}/ok-no-cache\nhttp://127.0.0.1:{_free_port()}/down\n",
+            encoding="utf-8",
+        )
+        res = self._run("--file", str(url_file), REQUIRE_CACHE_CONTROL="1")
+        self.assertEqual(res.returncode, 2, msg=res.stderr)
+        self.assertIn("PROBE_MISSING_CACHE_CONTROL", res.stderr)
+        self.assertIn("PROBE_UNREACHABLE", res.stderr)
+        self.assertIn("total=2 ok=0 failed=2 exit=2", res.stderr)
+
+    def test_mixed_http_error_dominates_unreachable(self) -> None:
+        url_file = self.dir / "mixed2.txt"
+        url_file.write_text(
+            f"{self.base_url}/http-503\nhttp://127.0.0.1:{_free_port()}/down\n",
+            encoding="utf-8",
+        )
+        res = self._run("--file", str(url_file))
+        self.assertEqual(res.returncode, 3, msg=res.stderr)
+        self.assertIn("PROBE_HTTP_ERROR", res.stderr)
+        self.assertIn("PROBE_UNREACHABLE", res.stderr)
+        self.assertIn("exit=3", res.stderr)
