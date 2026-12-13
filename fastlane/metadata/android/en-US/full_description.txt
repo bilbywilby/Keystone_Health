@@ -1,0 +1,9 @@
+Keystone Health for Android provides the baseline application shell and local digest utility for Keystone Health.
+
+What this version includes:
+- LocalDigest helper for local digest calculation on device.
+- Minimal launcher activity and adaptive icon under package com.keystone.health.
+- Zero requested Android permissions and android:allowBackup="false".
+
+Privacy policy:
+https://github.com/bilbywilby/Keystone_Health/blob/main/docs/PRIVACY.md

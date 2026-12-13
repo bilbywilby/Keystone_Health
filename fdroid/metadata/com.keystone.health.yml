@@ -1,0 +1,52 @@
+# Keystone Health Audit (com.keystone.health)
+# Submission instructions live in the source repository: fdroid/README.md.
+
+Categories:
+  - Money
+  - Security
+
+License: MIT
+
+AuthorName: Keystone Health
+WebSite: https://github.com/bilbywilby/Keystone_Health
+SourceCode: https://github.com/bilbywilby/Keystone_Health
+IssueTracker: https://github.com/bilbywilby/Keystone_Health/issues
+Changelog: https://github.com/bilbywilby/Keystone_Health/releases
+PrivacyPolicy: https://github.com/bilbywilby/Keystone_Health/blob/main/docs/PRIVACY.md
+
+AutoName: Keystone Health Audit
+
+Summary: Baseline launcher and local digest helper; zero permissions
+
+Description: |-
+  Keystone Health for Android provides the baseline application shell and local digest utility for Keystone Health.
+  
+  What this version includes:
+  - LocalDigest helper for local digest calculation on device.
+  - Minimal launcher activity and adaptive icon under package com.keystone.health.
+  - Zero requested Android permissions and android:allowBackup="false".
+  
+  Privacy policy:
+  https://github.com/bilbywilby/Keystone_Health/blob/main/docs/PRIVACY.md
+
+
+RepoType: git
+Repo: https://github.com/bilbywilby/Keystone_Health.git
+
+Builds:
+  - versionName: 0.1.0
+    versionCode: 1
+    # Release tag containing the CI-verified android/ build.
+    commit: v0.2.0-beta.1
+    # REQUIRED: the Android application module must live here.
+    subdir: android
+    gradle:
+      - yes
+    # REQUIRED once Chaquopy or the Python engine is embedded:
+    # prebuild: ...
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+UpdateCheckData: android/app/build.gradle.kts|versionCode\s*=\s*(\d+)|.|versionName\s*=\s*"([^"]+)"
+CurrentVersion: 0.2.0-beta.1
+CurrentVersionCode: 4

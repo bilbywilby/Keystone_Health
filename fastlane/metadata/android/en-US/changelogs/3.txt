@@ -1,0 +1,2 @@
+- Bump release to 0.1.2 (versionCode 3).
+- Align the F-Droid recipe and Fastlane listing with the shipped launcher, LocalDigest, zero permissions, and allowBackup=false.

@@ -6,3 +6,11 @@ data/*.db*
 data/snapshots/
 .gradle/
 build/
+.antigem/
+backups/
+*.jks
+*.keystore
+keystore.*
+*.tar.gz
+*.sha256
+/repo/

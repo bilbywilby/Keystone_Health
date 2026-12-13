@@ -1,0 +1,1 @@
+Local digest helper for Keystone Health with zero permissions.

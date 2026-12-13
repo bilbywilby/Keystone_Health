@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.Keystone" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorPrimary">@color/keystone_primary</item>
+        <item name="android:colorAccent">@color/keystone_accent</item>
+        <item name="android:windowBackground">@color/keystone_surface</item>
+        <item name="android:statusBarColor">@color/keystone_primary</item>
+    </style>
+
+    <style name="SectionHeader">
+        <item name="android:textSize">20sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">@color/keystone_primary</item>
+        <item name="android:paddingTop">28dp</item>
+    </style>
+
+    <style name="BodyText">
+        <item name="android:textSize">15sp</item>
+        <item name="android:textColor">@color/keystone_text</item>
+        <item name="android:paddingTop">8dp</item>
+    </style>
+</resources>

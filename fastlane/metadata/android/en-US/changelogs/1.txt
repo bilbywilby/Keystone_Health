@@ -1,0 +1,6 @@
+Initial F-Droid build.
+
+- Offline claim and EOB audit with exact Decimal arithmetic.
+- Variance flags for MPFS fair-market-value benchmarks, No Surprises Act, PA SB 1071, NCCI PTP, 501(r), FCEUA, and Regulation F notices.
+- Salted HMAC-SHA256 identifier scrubbing and small-cell suppression.
+- No network access, telemetry, or analytics.

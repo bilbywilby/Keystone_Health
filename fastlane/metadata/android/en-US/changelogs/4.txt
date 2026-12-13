@@ -1,0 +1,4 @@
+- Beta: SAF ledger import/export wired in the launcher.
+- SafLedgerStore host tests cover byte caps, missing streams, I/O errors, CRLF, empty input, and PII rejection.
+- Dependency-free ledger session state machine.
+- Zero permissions and allowBackup=false; no AndroidX or coroutines added.

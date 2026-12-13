@@ -1,0 +1,23 @@
+{
+    admin off
+}
+
+:8080 {
+    root * /home/<user>/fdroid-repo/repo
+    file_server browse
+    encode gzip zstd
+
+    @apk path_regexp apk \.(apk|jar)$
+    header @apk Cache-Control "public, max-age=86400"
+
+    @index path /index-v2.json /index-v1.json /index-v1.jar /index.jar
+    header @index Cache-Control "no-cache, must-revalidate"
+
+    log {
+        output file /home/<user>/fdroid-repo/caddy-8080.log {
+            roll_size 10MB
+            roll_keep 5
+        }
+        format console
+    }
+}
