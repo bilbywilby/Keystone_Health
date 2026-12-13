@@ -26,7 +26,8 @@ failures=0
 
 for path in index-v2.json index-v1.json index-v1.jar index.jar; do
     : > "$tmp_hdr"
-    code="$(curl -sS -D "$tmp_hdr" -o /dev/null -w '%{http_code}' --connect-timeout 5 --max-time 10 "${BASE_URL}/${path}" || echo "000")"
+    code="$(curl -sS -D "$tmp_hdr" -o /dev/null -w '%{http_code}' --connect-timeout 5 --max-time 10 "${BASE_URL}/${path}")" || true
+    code="${code:-000}"
 
     if [ "$code" = "404" ]; then
         echo "[SKIP] ${BASE_URL}/${path} -> HTTP 404"
@@ -45,7 +46,7 @@ for path in index-v2.json index-v1.json index-v1.jar index.jar; do
     if printf '%s' "$cache_val" | grep -qiE 'no-store|no-cache|must-revalidate'; then
         echo "[OK]   ${BASE_URL}/${path} -> HTTP 200 | Cache-Control: ${cache_val}"
     else
-        echo "[WARN] ${BASE_URL}/${path} -> HTTP 200 | Cache-Control missing or non-strict: ${cache_val:-<none>}" >&2
+        echo "[FAIL] ${BASE_URL}/${path} -> HTTP 200 | Cache-Control missing or non-strict: ${cache_val:-<none>}" >&2
         failures=$((failures + 1))
     fi
 done
