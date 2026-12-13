@@ -42,6 +42,7 @@
     "disclosure_control": "src/disclosure_control.py",
     "rate_registry": "src/rate_registry.py",
     "cms_golden_calc": "scripts/cms_golden_calc.py",
+    "secret_scan": "scripts/secret_scan.py",
     "mart_export_integration": "src/mart_export_integration.py",
     "report_language_integration": "src/report_language_integration.py",
     "vault_verifier": "vault-verifier/src/main/kotlin/com/keystone/vault/VaultBundleVerifier.kt",
@@ -111,6 +112,7 @@
     "tests/test_disclosure_control.py",
     "tests/test_rate_registry.py",
     "tests/test_cms_mpfs_golden.py",
+    "tests/test_secret_scan.py",
     "tests/test_integrations.py",
     "vault-verifier/src/test/kotlin/com/keystone/vault/VaultBundleVerifierTest.kt"
   ],

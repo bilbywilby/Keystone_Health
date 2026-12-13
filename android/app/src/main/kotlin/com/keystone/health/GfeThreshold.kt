@@ -53,4 +53,8 @@ object GfeThreshold {
             "threshold = ${PPDR_THRESHOLD.toPlainString()}\n" +
             "status = ${verdict.status.name}"
     }
+
+    /** Convenience overload: evaluates then explains. */
+    fun reasoning(billed: BigDecimal, estimate: BigDecimal): String =
+        reasoning(evaluate(estimate, billed))
 }
