@@ -4,7 +4,6 @@ import android.app.Activity
 import android.os.Bundle
 import android.widget.Button
 import android.widget.TextView
-import java.security.MessageDigest
 
 /**
  * Zero-permission launcher screen.
@@ -22,10 +21,8 @@ class MainActivity : Activity() {
         output.text = getString(R.string.privacy_notice)
 
         findViewById<Button>(R.id.self_check_button).setOnClickListener {
-            val digest = MessageDigest.getInstance("SHA-256")
-                .digest("keystone-self-check".toByteArray(Charsets.UTF_8))
-                .joinToString("") { byte -> "%02x".format(byte) }
-            output.text = getString(R.string.self_check_result, digest.take(16))
+            val digest = LocalDigest.sha256Hex("keystone-self-check").take(16)
+            output.text = getString(R.string.self_check_result, digest)
         }
     }
 }
