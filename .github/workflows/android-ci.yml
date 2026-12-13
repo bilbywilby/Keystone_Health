@@ -34,15 +34,51 @@ jobs:
           if [ -f ./gradlew ]; then chmod +x ./gradlew; fi
 
       - name: Run offline host unit tests
+        id: run_tests
         working-directory: android
         shell: bash
         run: |
-          set -euo pipefail
-          # No wrapper is committed in this repository yet; use the
-          # pre-installed Gradle on the self-hosted runner when ./gradlew is absent.
-          if [ -x ./gradlew ]; then
-            GRADLE_CMD=./gradlew
-          else
-            GRADLE_CMD=gradle
-          fi
+          set +e
+          # No wrapper is committed yet; use the runner's Gradle when ./gradlew is absent.
+          if [ -x ./gradlew ]; then GRADLE_CMD=./gradlew; else GRADLE_CMD=gradle; fi
           "$GRADLE_CMD" --no-daemon --offline :app:testDebugUnitTest
+          TEST_EXIT=$?
+          echo "test_exit=${TEST_EXIT}" >> "${GITHUB_OUTPUT}"
+          exit 0
+
+      - name: Collect test reports
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf build/ci-reports
+          mkdir -p build/ci-reports/xml build/ci-reports/html
+          find . -path '*/build/test-results/testDebugUnitTest/*.xml' \
+            -exec cp -f {} build/ci-reports/xml/ \;
+          html_dir=$(find . -type d -path '*/build/reports/tests/testDebugUnitTest' -print -quit)
+          if [ -n "${html_dir}" ]; then
+            cp -a "${html_dir}/." build/ci-reports/html/
+          fi
+
+      - name: Upload JUnit XML test reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: junit-xml-test-reports-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/ci-reports/xml/*.xml
+          if-no-files-found: warn
+
+      - name: Upload HTML test reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: html-test-reports-${{ github.run_id }}-${{ github.run_attempt }}
+          path: build/ci-reports/html/**
+          if-no-files-found: warn
+
+      - name: Fail job if unit tests failed
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${{ steps.run_tests.outputs.test_exit }}" -eq 0

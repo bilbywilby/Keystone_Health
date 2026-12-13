@@ -1,8 +1,9 @@
 # Template for fdroiddata: metadata/com.keystone.health.yml
 #
-# NOT SUBMITTABLE YET: the android/ application module and the v0.1.0 source tag
-# exist, but no APK has been built and verified, and docs/PRIVACY.md is not yet
-# merged to main. See fdroid/README.md. The applicationId in
+# NOT SUBMITTABLE YET: the android/ application module, the v0.1.1 source tag,
+# and CI-verified debug/release builds exist, but docs/PRIVACY.md is not yet
+# merged to main and the release has not been reviewed against F-Droid's
+# reproducibility checks. See fdroid/README.md. The applicationId in
 # android/app/build.gradle.kts is com.keystone.health, matching this filename.
 
 Categories:
@@ -42,8 +43,8 @@ Repo: https://github.com/bilbywilby/Keystone_Health.git
 Builds:
   - versionName: 0.1.0
     versionCode: 1
-    # REQUIRED: replace with the pushed release tag once android/ exists.
-    commit: v0.1.0
+    # Release tag containing the CI-verified android/ build.
+    commit: v0.1.1
     # REQUIRED: the Android application module must live here.
     subdir: android
     gradle:
@@ -54,5 +55,5 @@ Builds:
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
 UpdateCheckData: android/app/build.gradle.kts|versionCode\s*=\s*(\d+)|.|versionName\s*=\s*"([^"]+)"
-CurrentVersion: 0.1.0
-CurrentVersionCode: 1
+CurrentVersion: 0.1.1
+CurrentVersionCode: 2

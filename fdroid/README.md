@@ -15,8 +15,9 @@ and belong to the Termux package ecosystem, not the F-Droid app repository.
 2. ~~A release tag (for example `v0.1.0`) pushed to the public repository.~~ Done.
 3. ~~A `LICENSE` file at the repository root.~~ Done (MIT).
 4. `docs/PRIVACY.md` merged to `main` so the PrivacyPolicy URL resolves. **Pending.**
-5. A verified, reproducible Gradle build; remove non-FOSS dependencies and pin
-   the Gradle/Kotlin versions. **Pending** (no Android SDK in the dev sandbox).
+5. ~~A verified, reproducible Gradle build.~~ Done for debug + unsigned release in
+   GitHub Actions (`android-app.yml`, `android-build.yml`), including a merged-APK
+   permission audit. F-Droid reproducibility review is still pending.
 6. Verify the recipe in a local fdroiddata checkout:
 
    ```bash
