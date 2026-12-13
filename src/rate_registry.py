@@ -320,6 +320,9 @@ class GpciEntry:
     effective_year: str
     verification_status: str = "unverified"
     source_ref: str = ""
+    mac: str | None = None
+    locality_number: str | None = None
+    work_gpci_floor_applied: bool | None = None
 
     def __post_init__(self) -> None:
         rating_area = _require_text(self.rating_area, "rating_area").upper()
@@ -342,10 +345,38 @@ class GpciEntry:
                 f"verification_status must be one of {sorted(VALID_GPCI_STATUSES)}"
             )
         object.__setattr__(self, "verification_status", status)
+        for name in ("mac", "locality_number"):
+            raw = getattr(self, name)
+            if raw is not None:
+                object.__setattr__(self, name, _require_text(raw, name))
+        if (
+            self.work_gpci_floor_applied is not None
+            and not isinstance(self.work_gpci_floor_applied, bool)
+        ):
+            raise RateRegistryError("work_gpci_floor_applied must be a bool or None")
+        if status == "verified":
+            # RA1-RA9 are ACA rating areas, not Medicare localities: a verified
+            # CMS GPCI value must name its MAC/locality and its work-GPCI basis.
+            if self.mac is None or self.locality_number is None:
+                raise RateRegistryError(
+                    "verified GPCI requires mac and locality_number "
+                    "(RA1-RA9 are ACA rating areas, not Medicare localities)"
+                )
+            if self.work_gpci_floor_applied is None:
+                raise RateRegistryError(
+                    "verified GPCI requires work_gpci_floor_applied to record "
+                    "whether the CMS work-GPCI floor was applied"
+                )
 
     @property
     def is_verified(self) -> bool:
         return self.verification_status == "verified"
+
+    @property
+    def medicare_locality_key(self) -> str | None:
+        if self.mac is None or self.locality_number is None:
+            return None
+        return f"{self.mac}:{self.locality_number}"
 
 
 @dataclass(frozen=True)

@@ -33,6 +33,28 @@ def _gpci_payload() -> list:
     return json.loads((FIXTURES / "pa_gpci.json").read_text(encoding="utf-8"))
 
 
+def _verified_registry() -> GpciRegistry:
+    """Fixture registry with a synthetic verified RA3 entry (unit-test locality)."""
+    entries = {
+        entry.rating_area: entry
+        for entry in GpciRegistry.from_list(_gpci_payload()).entries.values()
+    }
+    ra3 = entries["RA3"]
+    entries["RA3"] = GpciEntry(
+        rating_area="RA3",
+        gpci_work=ra3.gpci_work,
+        gpci_pe=ra3.gpci_pe,
+        gpci_mp=ra3.gpci_mp,
+        effective_year=ra3.effective_year,
+        verification_status="verified",
+        source_ref="unit-test locality",
+        mac="TEST-MAC",
+        locality_number="01",
+        work_gpci_floor_applied=False,
+    )
+    return GpciRegistry(entries=entries)
+
+
 class RateTableTests(unittest.TestCase):
     def setUp(self) -> None:
         self.table = RateTable.load(FIXTURES / "sample_rates.json")
@@ -132,16 +154,19 @@ class GpciRegistryTests(unittest.TestCase):
     def setUp(self) -> None:
         self.registry = GpciRegistry.from_list(_gpci_payload())
 
-    def test_verified_area_resolves(self) -> None:
-        entry = self.registry.get("ra3")
+    def test_verified_area_resolves_with_locality_provenance(self) -> None:
+        entry = _verified_registry().get("ra3")
         self.assertEqual(entry.rating_area, "RA3")
         self.assertTrue(entry.is_verified)
+        self.assertEqual(entry.medicare_locality_key, "TEST-MAC:01")
+        self.assertFalse(entry.work_gpci_floor_applied)
 
     def test_unverified_area_fails_loudly_unless_allowed(self) -> None:
         with self.assertRaises(UnverifiedGpciError):
-            self.registry.get("RA1")
+            self.registry.get("RA3")
         entry = self.registry.get("RA1", require_verified=False)
         self.assertEqual(entry.verification_status, "unverified")
+        self.assertIsNone(entry.medicare_locality_key)
 
     def test_invalid_entries(self) -> None:
         with self.assertRaises(RateRegistryError):
@@ -154,6 +179,21 @@ class GpciRegistryTests(unittest.TestCase):
             GpciRegistry.from_list([])
         with self.assertRaises(RateRegistryError):
             GpciRegistry.from_list([_gpci_payload()[2], _gpci_payload()[2]])
+
+    def test_verified_requires_locality_and_floor_provenance(self) -> None:
+        with self.assertRaises(RateRegistryError):
+            GpciEntry("RA3", Decimal("1.0"), Decimal("0.9"), Decimal("0.9"), "PY2027", "verified")
+        with self.assertRaises(RateRegistryError):
+            GpciEntry(
+                "RA3", Decimal("1.0"), Decimal("0.9"), Decimal("0.9"), "PY2027",
+                "verified", mac="TEST-MAC", locality_number="01",
+            )
+        with self.assertRaises(RateRegistryError):
+            GpciEntry(
+                "RA3", Decimal("1.0"), Decimal("0.9"), Decimal("0.9"), "PY2027",
+                "verified", mac="TEST-MAC", locality_number="01",
+                work_gpci_floor_applied="yes",  # type: ignore[arg-type]
+            )
 
 
 class VarianceTests(unittest.TestCase):
@@ -208,7 +248,8 @@ class VarianceTests(unittest.TestCase):
 class RateVarianceWiringTests(unittest.TestCase):
     def setUp(self) -> None:
         self.table = RateTable.load(FIXTURES / "sample_rates.json")
-        self.gpci = GpciRegistry.from_list(_gpci_payload())
+        self.gpci = _verified_registry()
+        self.unverified_gpci = GpciRegistry.from_list(_gpci_payload())
 
     def test_wires_rate_and_gpci_into_benchmark(self) -> None:
         result = evaluate_rate_variance(
@@ -240,6 +281,8 @@ class RateVarianceWiringTests(unittest.TestCase):
         entries["RA3"] = GpciEntry(
             "RA3", ra3.gpci_work, ra3.gpci_pe + Decimal("1.0"), ra3.gpci_mp,
             ra3.effective_year, "verified", ra3.source_ref,
+            mac=ra3.mac, locality_number=ra3.locality_number,
+            work_gpci_floor_applied=ra3.work_gpci_floor_applied,
         )
         bumped = evaluate_rate_variance(
             gpci_registry=GpciRegistry(entries=entries), rating_area="RA3", **common
@@ -275,14 +318,14 @@ class RateVarianceWiringTests(unittest.TestCase):
         with self.assertRaises(UnverifiedGpciError):
             evaluate_rate_variance(
                 rate_table=self.table,
-                gpci_registry=self.gpci,
+                gpci_registry=self.unverified_gpci,
                 code="99214",
                 actual_amount=Decimal("100.00"),
                 rating_area="RA1",
             )
         result = evaluate_rate_variance(
             rate_table=self.table,
-            gpci_registry=self.gpci,
+            gpci_registry=self.unverified_gpci,
             code="99214",
             actual_amount=Decimal("100.00"),
             rating_area="RA1",

@@ -5,7 +5,7 @@
     "gpci_pe": "0.885",
     "gpci_work": "1.000",
     "rating_area": "RA1",
-    "source_ref": "Fixture mirror of src.mpfs_fmv DEFAULT_PY2027_PA_GPCIS",
+    "source_ref": "Fixture mirror of src.mpfs_fmv DEFAULT_PY2027_PA_GPCIS; RA1-RA9 are ACA rating areas, not Medicare localities - county->locality crosswalk required",
     "verification_status": "unverified"
   },
   {
@@ -14,7 +14,7 @@
     "gpci_pe": "0.875",
     "gpci_work": "1.000",
     "rating_area": "RA2",
-    "source_ref": "Fixture mirror of src.mpfs_fmv DEFAULT_PY2027_PA_GPCIS",
+    "source_ref": "Fixture mirror of src.mpfs_fmv DEFAULT_PY2027_PA_GPCIS; RA1-RA9 are ACA rating areas, not Medicare localities - county->locality crosswalk required",
     "verification_status": "unverified"
   },
   {
@@ -23,8 +23,8 @@
     "gpci_pe": "0.905",
     "gpci_work": "1.000",
     "rating_area": "RA3",
-    "source_ref": "Fixture mirror of src.mpfs_fmv DEFAULT_PY2027_PA_GPCIS",
-    "verification_status": "verified"
+    "source_ref": "Fixture mirror of src.mpfs_fmv DEFAULT_PY2027_PA_GPCIS; RA1-RA9 are ACA rating areas, not Medicare localities - county->locality crosswalk required",
+    "verification_status": "unverified"
   },
   {
     "effective_year": "PY2027",
@@ -32,7 +32,7 @@
     "gpci_pe": "0.945",
     "gpci_work": "1.000",
     "rating_area": "RA4",
-    "source_ref": "Fixture mirror of src.mpfs_fmv DEFAULT_PY2027_PA_GPCIS",
+    "source_ref": "Fixture mirror of src.mpfs_fmv DEFAULT_PY2027_PA_GPCIS; RA1-RA9 are ACA rating areas, not Medicare localities - county->locality crosswalk required",
     "verification_status": "unverified"
   },
   {
@@ -41,7 +41,7 @@
     "gpci_pe": "0.890",
     "gpci_work": "1.000",
     "rating_area": "RA5",
-    "source_ref": "Fixture mirror of src.mpfs_fmv DEFAULT_PY2027_PA_GPCIS",
+    "source_ref": "Fixture mirror of src.mpfs_fmv DEFAULT_PY2027_PA_GPCIS; RA1-RA9 are ACA rating areas, not Medicare localities - county->locality crosswalk required",
     "verification_status": "unverified"
   },
   {
@@ -50,7 +50,7 @@
     "gpci_pe": "0.925",
     "gpci_work": "1.000",
     "rating_area": "RA6",
-    "source_ref": "Fixture mirror of src.mpfs_fmv DEFAULT_PY2027_PA_GPCIS",
+    "source_ref": "Fixture mirror of src.mpfs_fmv DEFAULT_PY2027_PA_GPCIS; RA1-RA9 are ACA rating areas, not Medicare localities - county->locality crosswalk required",
     "verification_status": "unverified"
   },
   {
@@ -59,7 +59,7 @@
     "gpci_pe": "0.950",
     "gpci_work": "1.000",
     "rating_area": "RA7",
-    "source_ref": "Fixture mirror of src.mpfs_fmv DEFAULT_PY2027_PA_GPCIS",
+    "source_ref": "Fixture mirror of src.mpfs_fmv DEFAULT_PY2027_PA_GPCIS; RA1-RA9 are ACA rating areas, not Medicare localities - county->locality crosswalk required",
     "verification_status": "unverified"
   },
   {
@@ -68,7 +68,7 @@
     "gpci_pe": "1.042",
     "gpci_work": "1.018",
     "rating_area": "RA8",
-    "source_ref": "Fixture mirror of src.mpfs_fmv DEFAULT_PY2027_PA_GPCIS",
+    "source_ref": "Fixture mirror of src.mpfs_fmv DEFAULT_PY2027_PA_GPCIS; RA1-RA9 are ACA rating areas, not Medicare localities - county->locality crosswalk required",
     "verification_status": "unverified"
   },
   {
@@ -77,7 +77,7 @@
     "gpci_pe": "0.935",
     "gpci_work": "1.000",
     "rating_area": "RA9",
-    "source_ref": "Fixture mirror of src.mpfs_fmv DEFAULT_PY2027_PA_GPCIS",
+    "source_ref": "Fixture mirror of src.mpfs_fmv DEFAULT_PY2027_PA_GPCIS; RA1-RA9 are ACA rating areas, not Medicare localities - county->locality crosswalk required",
     "verification_status": "unverified"
   }
 ]
