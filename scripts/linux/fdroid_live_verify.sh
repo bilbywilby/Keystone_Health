@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
-# Live verification sequence for a served F-Droid repository.
+# Live verification for a served F-Droid repository.
+#
+# Run this INSIDE WSL2 (it needs Caddy control for step 3). Then run the plain
+# probes from a second LAN device to prove the firewall/mirrored-network path.
+#
 # Usage: fdroid_live_verify.sh <lan-ip> [port] [--skip-manual]
+# Env:   CADDYFILE_PATH (default /etc/caddy/Caddyfile)
+#        CADDY_RELOAD_CMD (default "sudo systemctl reload caddy")
 set -euo pipefail
 umask 077
 
@@ -11,6 +17,8 @@ BASE="http://${HOST_IP}:${PORT}"
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROBE="$SCRIPT_DIR/fdroid_index_cache_check.sh"
 FULL="$SCRIPT_DIR/fdroid_http_verify.sh"
+CADDYFILE_PATH="${CADDYFILE_PATH:-/etc/caddy/Caddyfile}"
+CADDY_RELOAD_CMD="${CADDY_RELOAD_CMD:-sudo systemctl reload caddy}"
 
 echo "=== 1. Listener reachability ==="
 code="$(curl -sS -o /dev/null -w '%{http_code}' --connect-timeout 5 --max-time 10 "$BASE/" || true)"
@@ -22,23 +30,59 @@ set +e; bash "$PROBE" "$HOST_IP" "$PORT"; rc=$?; set -e
 echo "baseline exit=$rc"
 [ "$rc" -eq 0 ] || { echo "FAIL: expected 0" >&2; exit 1; }
 
-echo "=== 3. Header non-compliance (expect 2) ==="
+echo "=== 3. Header non-compliance (expect 2, then restore) ==="
 if [ "$MODE" = "--skip-manual" ]; then
     echo "skipped (--skip-manual)"
 else
-    echo "Drop the index no-store rule from the Caddyfile, reload Caddy, press Enter..."
-    read -r _
+    [ -f "$CADDYFILE_PATH" ] || { echo "FAIL: missing $CADDYFILE_PATH" >&2; exit 1; }
+    backup="$(mktemp "${TMPDIR:-/tmp}/caddyfile.XXXXXX")"
+    cp "$CADDYFILE_PATH" "$backup"
+    CADDY_MUTATED=0
+    restore_caddy() {
+        if [ "${CADDY_MUTATED:-0}" -eq 1 ]; then
+            cp "$backup" "$CADDYFILE_PATH"
+            eval "$CADDY_RELOAD_CMD" || true
+            CADDY_MUTATED=0
+        fi
+        rm -f "$backup"
+    }
+    trap restore_caddy EXIT INT TERM
+
+    echo "Edit $CADDYFILE_PATH to drop the index no-store rule and reload Caddy."
+    read -r -p "Press Enter once the weakened rule is live... " _
+    CADDY_MUTATED=1
     set +e; bash "$PROBE" "$HOST_IP" "$PORT"; rc=$?; set -e
     echo "header-test exit=$rc (expect 2)"
-    echo "Restore the Caddyfile and reload Caddy."
-    read -r -p "Press Enter after restoring... " _
+
+    echo "Restoring the original Caddyfile..."
+    restore_caddy
+    trap - EXIT INT TERM
+
+    restored=""
+    for _ in 1 2 3; do
+        restored="$(curl -sSI --connect-timeout 5 --max-time 10 "$BASE/index-v2.json" | tr -d '\r' | grep -i '^cache-control:' || true)"
+        printf '%s' "$restored" | grep -qiE 'no-store|no-cache|must-revalidate' && break
+        sleep 1
+    done
+    echo "restored ${restored:-Cache-Control: <none>}"
+    printf '%s' "$restored" | grep -qiE 'no-store|no-cache|must-revalidate' \
+        || { echo "FAIL: strict Cache-Control not restored" >&2; exit 1; }
 fi
 
 echo "=== 4. Unreachability (expect 1) ==="
-DEAD_PORT=$((PORT + 1))
-set +e; bash "$PROBE" 127.0.0.1 "$DEAD_PORT"; rc=$?; set -e
-echo "unreachable exit=$rc"
+DEAD_PORT="$(python3 - <<'PY'
+import socket
+s = socket.socket()
+s.bind(("127.0.0.1", 0))
+print(s.getsockname()[1])
+s.close()
+PY
+)"
+set +e; out="$(bash "$PROBE" 127.0.0.1 "$DEAD_PORT" 2>&1)"; rc=$?; set -e
+printf '%s\n' "$out" | tail -2
+echo "unreachable exit=$rc (port $DEAD_PORT)"
 [ "$rc" -eq 1 ] || { echo "FAIL: expected 1" >&2; exit 1; }
+printf '%s' "$out" | grep -q 'unreachable' || { echo "FAIL: missing unreachable diagnostic" >&2; exit 1; }
 
 echo "=== 5. Timing on full indexes ==="
 time bash "$FULL" "$HOST_IP" "$PORT"
