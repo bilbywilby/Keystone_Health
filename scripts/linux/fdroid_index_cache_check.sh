@@ -34,6 +34,12 @@ for path in index-v2.json index-v1.json index-v1.jar index.jar; do
         continue
     fi
 
+    if [ "$code" = "000" ]; then
+        echo "[FAIL] ${BASE_URL}/${path} -> HTTP 000 (unreachable)" >&2
+        failures=$((failures + 1))
+        continue
+    fi
+
     checked=$((checked + 1))
     cache_val="$(grep -i '^cache-control:' "$tmp_hdr" | sed -E 's/^[^:]+:[[:space:]]*//' | tr -d '\r' | head -n 1 || true)"
 
