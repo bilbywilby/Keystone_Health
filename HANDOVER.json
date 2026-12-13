@@ -41,6 +41,7 @@
     "legal_language": "src/legal_language.py",
     "disclosure_control": "src/disclosure_control.py",
     "rate_registry": "src/rate_registry.py",
+    "cms_golden_calc": "scripts/cms_golden_calc.py",
     "mart_export_integration": "src/mart_export_integration.py",
     "report_language_integration": "src/report_language_integration.py",
     "vault_verifier": "vault-verifier/src/main/kotlin/com/keystone/vault/VaultBundleVerifier.kt",
