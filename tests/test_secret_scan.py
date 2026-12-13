@@ -16,7 +16,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import secret_scan  # noqa: E402
 
 AWS_KEY = "AKIA" + "1234567890ABCDEF"
-PEM_HEADER = "-----BEGIN RSA PRIVATE KEY-----"
+PEM_HEADER = "-----BEGIN RSA PRIVATE KEY-----"  # nosecret
 ENTROPY_VALUE = "aB3xK9mQ2pL7vN4rT8wZ1cD5f"
 
 
