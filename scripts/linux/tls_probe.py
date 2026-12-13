@@ -28,6 +28,7 @@ def classify(url: str, timeout: float = 10.0) -> tuple[int, dict[str, object]]:
                 "outcome": "ok",
                 "status": getattr(response, "status", None),
                 "tls": is_tls,
+                "cache_control": response.headers.get("Cache-Control", ""),
             }
     except urllib.error.HTTPError as exc:
         return 2, {
