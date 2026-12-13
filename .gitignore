@@ -6,3 +6,4 @@ data/*.db*
 data/snapshots/
 .gradle/
 build/
+.antigem/
