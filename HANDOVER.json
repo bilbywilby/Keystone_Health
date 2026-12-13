@@ -40,6 +40,7 @@
     "debt_validation_letter": "src/debt_validation_letter.py",
     "legal_language": "src/legal_language.py",
     "disclosure_control": "src/disclosure_control.py",
+    "rate_registry": "src/rate_registry.py",
     "mart_export_integration": "src/mart_export_integration.py",
     "report_language_integration": "src/report_language_integration.py",
     "vault_verifier": "vault-verifier/src/main/kotlin/com/keystone/vault/VaultBundleVerifier.kt",
@@ -107,6 +108,7 @@
     "tests/test_debt_validation_letter.py",
     "tests/test_legal_language.py",
     "tests/test_disclosure_control.py",
+    "tests/test_rate_registry.py",
     "tests/test_integrations.py",
     "vault-verifier/src/test/kotlin/com/keystone/vault/VaultBundleVerifierTest.kt"
   ],

@@ -1,0 +1,47 @@
+{
+  "metadata": {
+    "generated_at": "2026-12-13T00:00:00Z",
+    "jurisdiction": "PA",
+    "rate_year": "PY2027",
+    "schema_version": "1.0",
+    "source_notes": "Fixture only; replace with the verified CMS MPFS PY2027 table."
+  },
+  "rates": {
+    "27447": {
+      "base_rate": "1500.00",
+      "effective_date": "2026-01-01",
+      "expiration_date": "2027-12-31",
+      "facility_rate": "1300.00",
+      "non_facility_rate": "1500.00",
+      "rvu_mp": "4.12",
+      "rvu_pe_facility": "22.45",
+      "rvu_pe_non_facility": "0.00",
+      "rvu_work": "20.72",
+      "source_ref": "CMS MPFS PY2027 fixture"
+    },
+    "74177": {
+      "base_rate": "120.00",
+      "effective_date": "2026-01-01",
+      "expiration_date": "2027-12-31",
+      "facility_rate": "90.00",
+      "non_facility_rate": "120.00",
+      "rvu_mp": "0.10",
+      "rvu_pe_facility": "0.50",
+      "rvu_pe_non_facility": "0.80",
+      "rvu_work": "1.50",
+      "source_ref": "CMS MPFS PY2027 fixture"
+    },
+    "99214": {
+      "base_rate": "92.00",
+      "effective_date": "2026-01-01",
+      "expiration_date": "2027-12-31",
+      "facility_rate": "70.00",
+      "non_facility_rate": "92.00",
+      "rvu_mp": "0.15",
+      "rvu_pe_facility": "0.76",
+      "rvu_pe_non_facility": "1.30",
+      "rvu_work": "1.92",
+      "source_ref": "CMS MPFS PY2027 fixture"
+    }
+  }
+}
