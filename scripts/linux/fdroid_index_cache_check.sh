@@ -60,7 +60,7 @@ for path in index-v2.json index-v1.json index-v1.jar index.jar; do
 done
 
 if [ "$checked" -eq 0 ] || [ "$unreachable" -gt 0 ]; then
-    echo "[FAIL] No index endpoint reachable at ${BASE_URL} (unreachable=${unreachable})" >&2
+    echo "[FAIL] Index endpoint unreachable at ${BASE_URL} (unreachable=${unreachable})" >&2
     exit 1
 fi
 
