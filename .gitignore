@@ -8,3 +8,9 @@ data/snapshots/
 build/
 .antigem/
 backups/
+*.jks
+*.keystore
+keystore.*
+*.tar.gz
+*.sha256
+repo/
