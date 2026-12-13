@@ -1,0 +1,217 @@
+tests/test_sb1071_nsa_multiline.py provides a zero-dependency unittest suite testing evaluate_nsa_and_sb1071 and AuditEngine.audit_record across multi-line claims for PA SB 1071 outpatient coinsurance caps and No Surprises Act (45 CFR Part 149) cost-sharing and balance-billing flags.
+Multi-Line Scenarios Tested
+ * PA SB 1071 outpatient coinsurance cap across mixed lines: Evaluates a claim containing an outpatient hospital line (POS 22) with coinsurance above 20% of allowed_amount - deductible_applied, an outpatient office line (POS 11) within the 20% cap, and an inpatient line (POS 21) excluded from the outpatient coinsurance cap check.
+ * Exact boundary & zero post-deductible base: Verifies that coinsurance equal to 0.20 * (allowed - deductible) emits no PA_SB1071_COINSURANCE_CAP finding, and handles zero or negative post-deductible bases without division or sign errors.
+ * No Surprises Act (45 CFR Part 149) across emergency and facility/OON lines: Tests multi-line claims mixing an out-of-network emergency line (emergency_indicator=True) where patient_responsibility > allowed_amount, an out-of-network facility line (POS 22) at or below allowed_amount (AUDIT_FLAG with $0.00 disputed excess), and an in-network line (out_of_network=False).
+Unit Test Suite (tests/test_sb1071_nsa_multiline.py)
+"""Unit tests for PA SB 1071 outpatient coinsurance caps and NSA checks across multi-line claims."""
+
+from __future__ import annotations
+
+from datetime import date
+from decimal import Decimal
+from pathlib import Path
+import sys
+import unittest
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+SRC_DIR = REPO_ROOT / "src"
+
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from audit_engine import AuditEngine  # noqa: E402
+from schema import AuditIntakeRecord, PIIScrubber  # noqa: E402
+
+
+def _multiline_payload(
+    *,
+    record_id: str,
+    line_items: list[dict[str, object]],
+    rating_area: str = "RA3",
+    dos: str = "2026-08-20",
+) -> dict[str, object]:
+    return {
+        "record_id": record_id,
+        "rating_area": rating_area,
+        "date_of_service": dos,
+        "statement_date": dos,
+        "collection_notice_date": None,
+        "service_of_suit_date": None,
+        "patient": {
+            "patient_name": "Dana Alvarez",
+            "dob": "1985-04-12",
+            "ssn": "222-33-4444",
+            "mrn": "MRN-40012",
+            "member_id": "MEM-40012",
+            "address": "500 Hamilton St, Allentown, PA 18101",
+        },
+        "provider_context": {
+            "provider_npi": "1234567893",
+            "facility_npi": "1987654321",
+            "rating_area": rating_area,
+            "is_facility_rate": True,
+            "is_hospital_501r": False,
+            "eca_active": False,
+        },
+        "line_items": line_items,
+    }
+
+
+class TestSB1071AndNSAMultiLine(unittest.TestCase):
+    def setUp(self) -> None:
+        self.scrubber = PIIScrubber(salt="sb1071-nsa-multiline-salt")
+        self.engine = AuditEngine()
+
+    def test_sb1071_outpatient_coinsurance_cap_across_multiple_lines(self) -> None:
+        payload = _multiline_payload(
+            record_id="CLM-SB1071-MULTI-001",
+            line_items=[
+                # L1: Outpatient POS 22; allowed 1200.00 - ded 200.00 = 1000.00 -> 20% cap = 200.00.
+                # Coinsurance 320.00 -> overage 120.00.
+                {
+                    "line_id": "L1",
+                    "cpt_hcpcs_code": "45378",
+                    "modifiers": [],
+                    "place_of_service": "22",
+                    "units": "1",
+                    "service_date": "2026-08-20",
+                    "billed_amount": "2800.00",
+                    "allowed_amount": "1200.00",
+                    "plan_paid_amount": "680.00",
+                    "deductible_applied": "200.00",
+                    "coinsurance_amount": "320.00",
+                    "copay_amount": "0.00",
+                    "patient_responsibility": "520.00",
+                    "out_of_network": False,
+                    "emergency_indicator": False,
+                },
+                # L2: Outpatient POS 11; allowed 250.00 - ded 50.00 = 200.00 -> 20% cap = 40.00.
+                # Coinsurance 40.00 -> exactly at cap, no violation.
+                {
+                    "line_id": "L2",
+                    "cpt_hcpcs_code": "99214",
+                    "modifiers": [],
+                    "place_of_service": "11",
+                    "units": "1",
+                    "service_date": "2026-08-20",
+                    "billed_amount": "290.00",
+                    "allowed_amount": "250.00",
+                    "plan_paid_amount": "160.00",
+                    "deductible_applied": "50.00",
+                    "coinsurance_amount": "40.00",
+                    "copay_amount": "0.00",
+                    "patient_responsibility": "90.00",
+                    "out_of_network": False,
+                    "emergency_indicator": False,
+                },
+                # L3: Inpatient POS 21 with high coinsurance -> not outpatient POS, so not flagged as SB 1071.
+                {
+                    "line_id": "L3",
+                    "cpt_hcpcs_code": "99232",
+                    "modifiers": [],
+                    "place_of_service": "21",
+                    "units": "1",
+                    "service_date": "2026-08-20",
+                    "billed_amount": "500.00",
+                    "allowed_amount": "300.00",
+                    "plan_paid_amount": "100.00",
+                    "deductible_applied": "0.00",
+                    "coinsurance_amount": "200.00",
+                    "copay_amount": "0.00",
+                    "patient_responsibility": "200.00",
+                    "out_of_network": False,
+                    "emergency_indicator": False,
+                },
+            ],
+        )
+
+        record = AuditIntakeRecord.from_raw_payload(payload, self.scrubber)
+        report = self.engine.audit_record(record, as_of_date=date(2026, 12, 12))
+
+        sb1071_findings = [f for f in report.findings if f.code == "PA_SB1071_COINSURANCE_CAP"]
+        self.assertEqual(len(sb1071_findings), 1)
+        self.assertEqual(sb1071_findings[0].line_id, "L1")
+        self.assertEqual(sb1071_findings[0].estimated_disputed_amount, Decimal("120.00"))
+
+    def test_nsa_cost_share_checks_across_multiple_line_items(self) -> None:
+        payload = _multiline_payload(
+            record_id="CLM-NSA-MULTI-002",
+            rating_area="RA8",
+            line_items=[
+                # L1: OON emergency (POS 23, emergency=True), pat_resp 950.00 vs allowed 600.00 -> 350.00 excess.
+                {
+                    "line_id": "L1",
+                    "cpt_hcpcs_code": "99285",
+                    "modifiers": [],
+                    "place_of_service": "23",
+                    "units": "1",
+                    "service_date": "2026-08-20",
+                    "billed_amount": "2100.00",
+                    "allowed_amount": "600.00",
+                    "plan_paid_amount": "480.00",
+                    "deductible_applied": "0.00",
+                    "coinsurance_amount": "120.00",
+                    "copay_amount": "0.00",
+                    "patient_responsibility": "950.00",
+                    "out_of_network": True,
+                    "emergency_indicator": True,
+                },
+                # L2: OON facility (POS 22, emergency=False), pat_resp 150.00 vs allowed 400.00 -> AUDIT_FLAG, 0.00 excess.
+                {
+                    "line_id": "L2",
+                    "cpt_hcpcs_code": "74177",
+                    "modifiers": [],
+                    "place_of_service": "22",
+                    "units": "1",
+                    "service_date": "2026-08-20",
+                    "billed_amount": "900.00",
+                    "allowed_amount": "400.00",
+                    "plan_paid_amount": "250.00",
+                    "deductible_applied": "0.00",
+                    "coinsurance_amount": "150.00",
+                    "copay_amount": "0.00",
+                    "patient_responsibility": "150.00",
+                    "out_of_network": True,
+                    "emergency_indicator": False,
+                },
+                # L3: In-network line -> no NSA flag.
+                {
+                    "line_id": "L3",
+                    "cpt_hcpcs_code": "36415",
+                    "modifiers": [],
+                    "place_of_service": "22",
+                    "units": "1",
+                    "service_date": "2026-08-20",
+                    "billed_amount": "45.00",
+                    "allowed_amount": "20.00",
+                    "plan_paid_amount": "20.00",
+                    "deductible_applied": "0.00",
+                    "coinsurance_amount": "0.00",
+                    "copay_amount": "0.00",
+                    "patient_responsibility": "0.00",
+                    "out_of_network": False,
+                    "emergency_indicator": False,
+                },
+            ],
+        )
+
+        record = AuditIntakeRecord.from_raw_payload(payload, self.scrubber)
+        report = self.engine.audit_record(record, as_of_date=date(2026, 12, 12))
+
+        nsa_findings = [f for f in report.findings if f.code == "NSA_OON_COST_SHARE_REVIEW"]
+        self.assertEqual(len(nsa_findings), 2)
+
+        by_line = {f.line_id: f for f in nsa_findings}
+        self.assertEqual(by_line["L1"].severity, "VIOLATION_RISK")
+        self.assertEqual(by_line["L1"].estimated_disputed_amount, Decimal("350.00"))
+
+        self.assertEqual(by_line["L2"].severity, "AUDIT_FLAG")
+        self.assertEqual(by_line["L2"].estimated_disputed_amount, Decimal("0.00"))
+
+        self.assertNotIn("L3", by_line)
+
+
+if __name__ == "__main__":
+    unittest.main()
+

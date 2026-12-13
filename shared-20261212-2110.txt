@@ -1,0 +1,241 @@
+tests/test_mpfs_gpci.py provides a zero-dependency unittest suite testing MPFSRateEntry.from_mapping, MPFSRateEntry.calculate_fmv, DEFAULT_PA_PY2027_GPCI (RA1–RA9), AuditEngine.resolve_gpci, and AuditEngine.audit_record FMV and high-markup evaluation.
+Scenarios Covered
+ * PA PY2027 rating areas (RA1–RA9) & GPCI resolution: Verifies RA1 through RA9 exist in DEFAULT_PA_PY2027_GPCI, checks RatingAreaGPCI.composite_multiplier rounding, tests AuditEngine.resolve_gpci precedence (claim rating_area, provider_context.rating_area, default_rating_area, and lowercase normalization), and checks ValueError on unknown rating areas.
+ * MPFS RVU schedule loading (MPFSRateEntry.from_mapping): Validates loading entries from dict or CSV-parsed row mappings with exact Decimal RVU and conversion factor values, default conversion factor fallback, and error handling when code is missing or invalid.
+ * Facility vs. non-facility GPCI-adjusted FMV & 3x markup threshold: Verifies calculate_fmv across units and is_facility flags, confirms total_estimated_fmv and estimated_overcharge_vs_fmv on ClaimAuditReport, and checks boundary behavior around MPFS_FMV_HIGH_MARKUP (HIGH_MARKUP_RATIO = Decimal("3.00")).
+Unit Test Suite (tests/test_mpfs_gpci.py)
+"""Unit tests for MPFS RVU schedule loading and PA PY2027 GPCI multipliers."""
+
+from __future__ import annotations
+
+import csv
+from datetime import date
+from decimal import Decimal
+import io
+from pathlib import Path
+import sys
+import unittest
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+SRC_DIR = REPO_ROOT / "src"
+
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from audit_engine import (  # noqa: E402
+    DEFAULT_PA_PY2027_GPCI,
+    HIGH_MARKUP_RATIO,
+    AuditEngine,
+    MPFSRateEntry,
+    RatingAreaGPCI,
+)
+from schema import AuditIntakeRecord, PIIScrubber  # noqa: E402
+
+
+def _load_mpfs_from_csv_text(csv_text: str) -> dict[str, MPFSRateEntry]:
+    """Parse a CSV string of MPFS rows into a code-keyed MPFSRateEntry map."""
+    reader = csv.DictReader(io.StringIO(csv_text))
+    table: dict[str, MPFSRateEntry] = {}
+    for row in reader:
+        entry = MPFSRateEntry.from_mapping(row)
+        table[entry.code] = entry
+    return table
+
+
+def _claim_payload(
+    *,
+    record_id: str,
+    code: str,
+    billed: str,
+    units: str = "1",
+    rating_area: str | None = "RA3",
+    ctx_rating_area: str | None = None,
+    is_facility_rate: bool = False,
+) -> dict[str, object]:
+    payload: dict[str, object] = {
+        "record_id": record_id,
+        "date_of_service": "2026-06-14",
+        "statement_date": "2026-06-20",
+        "collection_notice_date": None,
+        "service_of_suit_date": None,
+        "patient": {"patient_name": "Pat Morgan", "mrn": "MRN-3001"},
+        "provider_context": {
+            "rating_area": ctx_rating_area,
+            "is_facility_rate": is_facility_rate,
+        },
+        "line_items": [
+            {
+                "line_id": "L1",
+                "cpt_hcpcs_code": code,
+                "modifiers": [],
+                "place_of_service": "22" if is_facility_rate else "11",
+                "units": units,
+                "service_date": "2026-06-14",
+                "billed_amount": billed,
+            }
+        ],
+    }
+    if rating_area is not None:
+        payload["rating_area"] = rating_area
+    return payload
+
+
+class TestMPFSAndGPCI(unittest.TestCase):
+    def setUp(self) -> None:
+        self.scrubber = PIIScrubber(salt="mpfs-gpci-test-salt")
+
+    def test_default_pa_py2027_gpci_covers_ra1_through_ra9(self) -> None:
+        expected_codes = [f"RA{i}" for i in range(1, 10)]
+        self.assertEqual(sorted(DEFAULT_PA_PY2027_GPCI.keys()), expected_codes)
+
+        for code in expected_codes:
+            gpci = DEFAULT_PA_PY2027_GPCI[code]
+            self.assertIsInstance(gpci, RatingAreaGPCI)
+            self.assertEqual(gpci.rating_area, code)
+            self.assertGreater(gpci.composite_multiplier, Decimal("0.9000"))
+            self.assertLess(gpci.composite_multiplier, Decimal("1.2000"))
+
+        ra3 = DEFAULT_PA_PY2027_GPCI["RA3"]
+        self.assertEqual(ra3.composite_multiplier, Decimal("0.9880"))
+
+    def test_audit_engine_resolve_gpci_precedence_and_errors(self) -> None:
+        engine = AuditEngine(default_rating_area="ra2")
+
+        # Claim-level rating_area overrides provider_context and default_rating_area.
+        rec_claim_ra = AuditIntakeRecord.from_raw_payload(
+            _claim_payload(
+                record_id="CLM-RA-1",
+                code="99213",
+                billed="150.00",
+                rating_area="ra8",
+                ctx_rating_area="RA1",
+            ),
+            self.scrubber,
+        )
+        self.assertEqual(engine.resolve_gpci(rec_claim_ra).rating_area, "RA8")
+
+        # Falls back to provider_context.rating_area when top-level rating_area is absent.
+        rec_ctx_ra = AuditIntakeRecord.from_raw_payload(
+            _claim_payload(
+                record_id="CLM-RA-2",
+                code="99213",
+                billed="150.00",
+                rating_area=None,
+                ctx_rating_area="ra4",
+            ),
+            self.scrubber,
+        )
+        self.assertEqual(engine.resolve_gpci(rec_ctx_ra).rating_area, "RA4")
+
+        # Falls back to engine default_rating_area when neither is specified.
+        rec_default_ra = AuditIntakeRecord.from_raw_payload(
+            _claim_payload(
+                record_id="CLM-RA-3",
+                code="99213",
+                billed="150.00",
+                rating_area=None,
+                ctx_rating_area=None,
+            ),
+            self.scrubber,
+        )
+        self.assertEqual(engine.resolve_gpci(rec_default_ra).rating_area, "RA2")
+
+        # Unknown rating area raises ValueError.
+        rec_invalid_ra = AuditIntakeRecord.from_raw_payload(
+            _claim_payload(
+                record_id="CLM-RA-BAD",
+                code="99213",
+                billed="150.00",
+                rating_area="RA99",
+            ),
+            self.scrubber,
+        )
+        with self.assertRaises(ValueError):
+            engine.resolve_gpci(rec_invalid_ra)
+
+    def test_load_mpfs_schedule_from_csv_and_validate_inputs(self) -> None:
+        csv_data = "\n".join(
+            [
+                "code,work_rvu,non_fac_pe_rvu,fac_pe_rvu,mp_rvu,conversion_factor",
+                "99214,1.92,1.51,1.15,0.16,32.3465",
+                "45378,3.69,2.80,2.80,0.29,32.3465",
+            ]
+        )
+        table = _load_mpfs_from_csv_text(csv_data)
+        self.assertEqual(sorted(table.keys()), ["45378", "99214"])
+        self.assertEqual(table["99214"].work_rvu, Decimal("1.92"))
+        self.assertEqual(table["99214"].fac_pe_rvu, Decimal("1.15"))
+
+        # Default conversion_factor when omitted from mapping.
+        default_cf_entry = MPFSRateEntry.from_mapping(
+            {
+                "cpt_hcpcs_code": "99213",
+                "work_rvu": "1.30",
+                "non_fac_pe_rvu": "1.12",
+                "fac_pe_rvu": "0.80",
+                "mp_rvu": "0.10",
+            }
+        )
+        self.assertEqual(default_cf_entry.conversion_factor, Decimal("32.3465"))
+
+        with self.assertRaises(ValueError):
+            MPFSRateEntry.from_mapping({"work_rvu": "1.00"})
+
+    def test_gpci_fmv_calculation_and_high_markup_threshold(self) -> None:
+        entry = MPFSRateEntry(
+            code="45378",
+            work_rvu=Decimal("3.69"),
+            non_fac_pe_rvu=Decimal("2.80"),
+            fac_pe_rvu=Decimal("2.10"),
+            mp_rvu=Decimal("0.29"),
+            conversion_factor=Decimal("32.3465"),
+        )
+        ra3 = DEFAULT_PA_PY2027_GPCI["RA3"]
+        fmv_fac_1u = entry.calculate_fmv(ra3, is_facility=True, units=Decimal("1"))
+        fmv_fac_2u = entry.calculate_fmv(ra3, is_facility=True, units=Decimal("2"))
+        self.assertEqual(fmv_fac_2u, fmv_fac_1u * Decimal("2"))
+
+        engine = AuditEngine(mpfs_table={"45378": entry})
+
+        # Billed at exactly 3x FMV does not exceed strict '>' threshold.
+        cap_exact = (fmv_fac_1u * HIGH_MARKUP_RATIO).quantize(Decimal("0.01"))
+        rec_at_cap = AuditIntakeRecord.from_raw_payload(
+            _claim_payload(
+                record_id="CLM-FMV-AT-CAP",
+                code="45378",
+                billed=format(cap_exact, "f"),
+                rating_area="RA3",
+                is_facility_rate=True,
+            ),
+            self.scrubber,
+        )
+        rep_at_cap = engine.audit_record(rec_at_cap, as_of_date=date(2026, 12, 12))
+        self.assertEqual(
+            [f for f in rep_at_cap.findings if f.code == "MPFS_FMV_HIGH_MARKUP"],
+            [],
+        )
+
+        # Billed above 3x FMV emits MPFS_FMV_HIGH_MARKUP with expected disputed excess.
+        billed_high = (fmv_fac_1u * Decimal("4")).quantize(Decimal("0.01"))
+        rec_high = AuditIntakeRecord.from_raw_payload(
+            _claim_payload(
+                record_id="CLM-FMV-HIGH",
+                code="45378",
+                billed=format(billed_high, "f"),
+                rating_area="RA3",
+                is_facility_rate=True,
+            ),
+            self.scrubber,
+        )
+        rep_high = engine.audit_record(rec_high, as_of_date=date(2026, 12, 12))
+        self.assertEqual(rep_high.total_estimated_fmv, fmv_fac_1u)
+        self.assertEqual(rep_high.estimated_overcharge_vs_fmv, billed_high - fmv_fac_1u)
+
+        markup_findings = [f for f in rep_high.findings if f.code == "MPFS_FMV_HIGH_MARKUP"]
+        self.assertEqual(len(markup_findings), 1)
+        self.assertEqual(markup_findings[0].estimated_disputed_amount, billed_high - fmv_fac_1u)
+
+
+if __name__ == "__main__":
+    unittest.main()
+

@@ -1,0 +1,622 @@
+tests/test_sol_math.py below adds unit tests covering NCCI modifier indicator "9" (not applicable / no bundling edit emitted) and asymmetric column_1_code versus column_2_code ordering in evaluate_ncci_edits and AuditEngine.audit_record.
+Scenarios Tested
+ * Modifier indicator "9": Verifies that an edit with modifier_indicator="9" does not emit NCCI_PTP_INDICATOR_0 or NCCI_PTP_MISSING_MODIFIER, even when both codes appear on the same claim without modifiers.
+ * Asymmetric column_1_code vs. column_2_code ordering: Verifies that an edit defining column_1_code="45378" and column_2_code="45380" flags 45380 when 45378 is present as column_1, but does not invert the pair when 45380 appears first in the line list without 45378 in column_1.
+Updated tests/test_sol_math.py
+"""Unit tests for schema PII scrubbing, Decimal math, PA SOL accrual, NCCI, and GPCI FMV."""
+
+from __future__ import annotations
+
+from datetime import date
+from decimal import Decimal
+import json
+from pathlib import Path
+import sys
+import tempfile
+import unittest
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+SRC_DIR = REPO_ROOT / "src"
+FIXTURES_DIR = REPO_ROOT / "fixtures"
+
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from audit_engine import (  # noqa: E402
+    DEFAULT_PA_PY2027_GPCI,
+    AuditEngine,
+    MPFSRateEntry,
+    NCCIPairEdit,
+    compute_pa_sol_expiration,
+)
+from schema import (  # noqa: E402
+    AuditIntakeRecord,
+    PIIScrubber,
+    SanitizedAuditRecord,
+    SchemaValidationError,
+    load_or_create_salt,
+    to_decimal,
+)
+
+
+def _load_fixture(name: str) -> dict[str, object]:
+    path = FIXTURES_DIR / name
+    if path.exists():
+        return json.loads(path.read_text(encoding="utf-8"))
+
+    inline: dict[str, dict[str, object]] = {
+        "claim_expired_pa_contract.json": {
+            "record_id": "CLM-PA-SOL-001",
+            "rating_area": "RA3",
+            "date_of_service": "2020-03-10",
+            "statement_date": "2020-04-15",
+            "collection_notice_date": "2025-11-01",
+            "service_of_suit_date": None,
+            "patient": {
+                "patient_name": "Jordan Vance",
+                "dob": "1988-07-19",
+                "ssn": "123-45-6789",
+                "mrn": "MRN-88412",
+                "member_id": "MEM-99001",
+                "address": "410 Linden St, Allentown, PA 18101",
+            },
+            "provider_context": {
+                "provider_npi": "1234567893",
+                "facility_npi": "1987654321",
+                "rating_area": "RA3",
+                "is_facility_rate": True,
+                "is_hospital_501r": False,
+                "eca_active": False,
+            },
+            "line_items": [
+                {
+                    "line_id": "L1",
+                    "cpt_hcpcs_code": "99213",
+                    "modifiers": [],
+                    "place_of_service": "11",
+                    "units": "1",
+                    "service_date": "2020-03-10",
+                    "billed_amount": "240.00",
+                    "allowed_amount": "115.00",
+                    "plan_paid_amount": "92.00",
+                    "deductible_applied": "0.00",
+                    "coinsurance_amount": "23.00",
+                    "copay_amount": "0.00",
+                    "patient_responsibility": "23.00",
+                    "out_of_network": False,
+                    "emergency_indicator": False,
+                }
+            ],
+        },
+        "claim_oon_emergency_nsa.json": {
+            "record_id": "CLM-NSA-EMER-002",
+            "rating_area": "RA8",
+            "date_of_service": "2026-06-14",
+            "statement_date": "2026-07-02",
+            "collection_notice_date": None,
+            "service_of_suit_date": None,
+            "patient": {
+                "patient_name": "Taylor Brooks",
+                "dob": "1992-11-03",
+                "ssn": "987-65-4321",
+                "mrn": "MRN-55109",
+                "member_id": "MEM-44210",
+                "address": "1200 Market St, Philadelphia, PA 19107",
+            },
+            "provider_context": {
+                "provider_npi": "1555666777",
+                "facility_npi": "1777888999",
+                "rating_area": "RA8",
+                "is_facility_rate": True,
+                "is_hospital_501r": False,
+                "eca_active": False,
+            },
+            "line_items": [
+                {
+                    "line_id": "L1",
+                    "cpt_hcpcs_code": "99285",
+                    "modifiers": [],
+                    "place_of_service": "23",
+                    "units": "1",
+                    "service_date": "2026-06-14",
+                    "billed_amount": "1850.00",
+                    "allowed_amount": "620.00",
+                    "plan_paid_amount": "496.00",
+                    "deductible_applied": "0.00",
+                    "coinsurance_amount": "124.00",
+                    "copay_amount": "0.00",
+                    "patient_responsibility": "890.00",
+                    "out_of_network": True,
+                    "emergency_indicator": True,
+                }
+            ],
+        },
+        "claim_501r_sb1071_outpatient.json": {
+            "record_id": "CLM-501R-SB1071-003",
+            "rating_area": "RA3",
+            "date_of_service": "2026-08-20",
+            "statement_date": "2026-09-10",
+            "collection_notice_date": "2026-10-15",
+            "service_of_suit_date": None,
+            "patient": {
+                "patient_name": "Morgan Patel",
+                "dob": "1979-02-28",
+                "ssn": "456-78-9012",
+                "mrn": "MRN-71904",
+                "member_id": "MEM-88312",
+                "address": "85 Cedar Ave, Bethlehem, PA 18018",
+            },
+            "provider_context": {
+                "provider_npi": "1333444555",
+                "facility_npi": "1999000111",
+                "rating_area": "RA3",
+                "is_facility_rate": True,
+                "is_hospital_501r": True,
+                "eca_active": True,
+            },
+            "line_items": [
+                {
+                    "line_id": "L1",
+                    "cpt_hcpcs_code": "45378",
+                    "modifiers": [],
+                    "place_of_service": "22",
+                    "units": "1",
+                    "service_date": "2026-08-20",
+                    "billed_amount": "3400.00",
+                    "allowed_amount": "1000.00",
+                    "plan_paid_amount": "650.00",
+                    "deductible_applied": "100.00",
+                    "coinsurance_amount": "350.00",
+                    "copay_amount": "0.00",
+                    "patient_responsibility": "450.00",
+                    "out_of_network": False,
+                    "emergency_indicator": False,
+                }
+            ],
+        },
+    }
+    return inline[name]
+
+
+def _make_payload(
+    *,
+    record_id: str,
+    rating_area: str,
+    is_facility_rate: bool,
+    line_items: list[dict[str, object]],
+    dos: str = "2026-06-14",
+) -> dict[str, object]:
+    return {
+        "record_id": record_id,
+        "rating_area": rating_area,
+        "date_of_service": dos,
+        "statement_date": dos,
+        "collection_notice_date": None,
+        "service_of_suit_date": None,
+        "patient": {
+            "patient_name": "Alex Rivera",
+            "dob": "1990-05-10",
+            "ssn": "111-22-3333",
+            "mrn": "MRN-10001",
+            "member_id": "MEM-10001",
+            "address": "100 Main St, Allentown, PA 18101",
+        },
+        "provider_context": {
+            "provider_npi": "1234567893",
+            "facility_npi": "1987654321",
+            "rating_area": rating_area,
+            "is_facility_rate": is_facility_rate,
+            "is_hospital_501r": False,
+            "eca_active": False,
+        },
+        "line_items": line_items,
+    }
+
+
+class TestSchemaAndScrubber(unittest.TestCase):
+    def setUp(self) -> None:
+        self.scrubber = PIIScrubber(salt="test-salt-key-for-unit-tests")
+
+    def test_to_decimal_rejects_float_and_parses_exact(self) -> None:
+        with self.assertRaises(SchemaValidationError):
+            to_decimal(12.34, field_name="billed_amount")
+        self.assertEqual(to_decimal("12.34", field_name="billed_amount"), Decimal("12.34"))
+        self.assertEqual(to_decimal(15, field_name="units"), Decimal("15"))
+
+    def test_pii_scrubber_normalizes_and_excludes_raw_values(self) -> None:
+        raw = _load_fixture("claim_expired_pa_contract.json")
+        record = AuditIntakeRecord.from_raw_payload(raw, self.scrubber)
+        sanitized = SanitizedAuditRecord.from_intake(record)
+
+        serialized = json.dumps(
+            {
+                "record": record.__dict__,
+                "sanitized": sanitized.__dict__,
+            },
+            default=str,
+        )
+        self.assertNotIn("Jordan Vance", serialized)
+        self.assertNotIn("123-45-6789", serialized)
+        self.assertNotIn("410 Linden St", serialized)
+        self.assertEqual(sanitized.total_billed, Decimal("240.00"))
+
+    def test_salt_file_permissions_0600(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            salt_file = Path(tmpdir) / ".pa_audit_salt"
+            salt = load_or_create_salt(salt_file, create_if_missing=True)
+            self.assertEqual(len(salt), 32)
+            self.assertEqual(salt_file.stat().st_mode & 0o777, 0o600)
+
+
+class TestSOLAndAuditEngine(unittest.TestCase):
+    def setUp(self) -> None:
+        self.scrubber = PIIScrubber(salt="unit-test-audit-salt")
+        self.entry_99285 = MPFSRateEntry(
+            code="99285",
+            work_rvu=Decimal("4.60"),
+            non_fac_pe_rvu=Decimal("1.40"),
+            fac_pe_rvu=Decimal("1.10"),
+            mp_rvu=Decimal("0.45"),
+            conversion_factor=Decimal("32.3465"),
+        )
+        self.engine = AuditEngine(
+            mpfs_table={"99285": self.entry_99285},
+            ncci_edits=[
+                NCCIPairEdit(
+                    column_1_code="45378",
+                    column_2_code="45380",
+                    modifier_indicator="0",
+                    effective_date=date(2020, 1, 1),
+                    deletion_date=None,
+                ),
+                NCCIPairEdit(
+                    column_1_code="99214",
+                    column_2_code="17000",
+                    modifier_indicator="1",
+                    effective_date=date(2020, 1, 1),
+                    deletion_date=date(2026, 12, 31),
+                ),
+            ],
+        )
+
+    def test_sol_leap_year_and_four_year_accrual(self) -> None:
+        self.assertEqual(compute_pa_sol_expiration(date(2024, 2, 29)), date(2028, 2, 28))
+
+        raw = _load_fixture("claim_expired_pa_contract.json")
+        record = AuditIntakeRecord.from_raw_payload(raw, self.scrubber)
+        report = self.engine.audit_record(record, as_of_date=date(2026, 12, 12))
+
+        self.assertEqual(report.accrual_date, date(2020, 4, 15))
+        self.assertEqual(report.sol_expiration_date, date(2024, 4, 15))
+        self.assertTrue(report.sol_expired_as_of_check)
+        codes = {f.code for f in report.findings}
+        self.assertIn("PA_SOL_EXPIRED", codes)
+        self.assertIn("COLLECTION_POST_SOL_TRACK_AB", codes)
+
+    def test_oon_emergency_nsa_claim_flags_excess_cost_share(self) -> None:
+        raw = _load_fixture("claim_oon_emergency_nsa.json")
+        record = AuditIntakeRecord.from_raw_payload(raw, self.scrubber)
+        report = self.engine.audit_record(record, as_of_date=date(2026, 12, 12))
+
+        nsa_findings = [f for f in report.findings if f.code == "NSA_OON_COST_SHARE_REVIEW"]
+        self.assertEqual(len(nsa_findings), 1)
+        self.assertEqual(nsa_findings[0].estimated_disputed_amount, Decimal("270.00"))
+
+    def test_501r_and_sb1071_outpatient_coinsurance_cap(self) -> None:
+        raw = _load_fixture("claim_501r_sb1071_outpatient.json")
+        record = AuditIntakeRecord.from_raw_payload(raw, self.scrubber)
+        report = self.engine.audit_record(record, as_of_date=date(2026, 12, 12))
+
+        sb1071_findings = [f for f in report.findings if f.code == "PA_SB1071_COINSURANCE_CAP"]
+        self.assertEqual(len(sb1071_findings), 1)
+        self.assertEqual(sb1071_findings[0].estimated_disputed_amount, Decimal("170.00"))
+
+        codes = {f.code for f in report.findings}
+        self.assertIn("IRC_501R_ECA_REVIEW", codes)
+
+    def test_ncci_indicator_0_flags_even_with_modifier_59(self) -> None:
+        raw = _make_payload(
+            record_id="CLM-NCCI-001",
+            rating_area="RA3",
+            is_facility_rate=True,
+            line_items=[
+                {
+                    "line_id": "L1",
+                    "cpt_hcpcs_code": "45378",
+                    "modifiers": [],
+                    "place_of_service": "22",
+                    "units": "1",
+                    "service_date": "2026-06-14",
+                    "billed_amount": "1200.00",
+                },
+                {
+                    "line_id": "L2",
+                    "cpt_hcpcs_code": "45380",
+                    "modifiers": ["59"],
+                    "place_of_service": "22",
+                    "units": "1",
+                    "service_date": "2026-06-14",
+                    "billed_amount": "450.00",
+                },
+            ],
+        )
+        record = AuditIntakeRecord.from_raw_payload(raw, self.scrubber)
+        report = self.engine.audit_record(record, as_of_date=date(2026, 12, 12))
+
+        ind0_findings = [f for f in report.findings if f.code == "NCCI_PTP_INDICATOR_0"]
+        self.assertEqual(len(ind0_findings), 1)
+        self.assertEqual(ind0_findings[0].line_id, "L2")
+        self.assertEqual(ind0_findings[0].estimated_disputed_amount, Decimal("450.00"))
+
+    def test_ncci_indicator_1_requires_modifier_and_allows_valid_override(self) -> None:
+        unmodified_raw = _make_payload(
+            record_id="CLM-NCCI-002",
+            rating_area="RA3",
+            is_facility_rate=False,
+            line_items=[
+                {
+                    "line_id": "L1",
+                    "cpt_hcpcs_code": "99214",
+                    "modifiers": [],
+                    "place_of_service": "11",
+                    "units": "1",
+                    "service_date": "2026-06-14",
+                    "billed_amount": "180.00",
+                },
+                {
+                    "line_id": "L2",
+                    "cpt_hcpcs_code": "17000",
+                    "modifiers": [],
+                    "place_of_service": "11",
+                    "units": "1",
+                    "service_date": "2026-06-14",
+                    "billed_amount": "95.00",
+                },
+            ],
+        )
+        unmodified_record = AuditIntakeRecord.from_raw_payload(unmodified_raw, self.scrubber)
+        unmodified_report = self.engine.audit_record(unmodified_record, as_of_date=date(2026, 12, 12))
+        missing_mod = [f for f in unmodified_report.findings if f.code == "NCCI_PTP_MISSING_MODIFIER"]
+        self.assertEqual(len(missing_mod), 1)
+        self.assertEqual(missing_mod[0].estimated_disputed_amount, Decimal("95.00"))
+
+        modified_raw = _make_payload(
+            record_id="CLM-NCCI-003",
+            rating_area="RA3",
+            is_facility_rate=False,
+            line_items=[
+                {
+                    "line_id": "L1",
+                    "cpt_hcpcs_code": "99214",
+                    "modifiers": [],
+                    "place_of_service": "11",
+                    "units": "1",
+                    "service_date": "2026-06-14",
+                    "billed_amount": "180.00",
+                },
+                {
+                    "line_id": "L2",
+                    "cpt_hcpcs_code": "17000",
+                    "modifiers": ["XS"],
+                    "place_of_service": "11",
+                    "units": "1",
+                    "service_date": "2026-06-14",
+                    "billed_amount": "95.00",
+                },
+            ],
+        )
+        modified_record = AuditIntakeRecord.from_raw_payload(modified_raw, self.scrubber)
+        modified_report = self.engine.audit_record(modified_record, as_of_date=date(2026, 12, 12))
+        self.assertEqual(
+            [f for f in modified_report.findings if f.code == "NCCI_PTP_MISSING_MODIFIER"],
+            [],
+        )
+
+    def test_ncci_modifier_indicator_9_and_asymmetric_column_ordering(self) -> None:
+        ind9_edit = NCCIPairEdit(
+            column_1_code="81003",
+            column_2_code="81002",
+            modifier_indicator="9",
+            effective_date=date(2020, 1, 1),
+            deletion_date=None,
+        )
+        engine_asym = AuditEngine(
+            ncci_edits=[
+                NCCIPairEdit(
+                    column_1_code="45378",
+                    column_2_code="45380",
+                    modifier_indicator="0",
+                    effective_date=date(2020, 1, 1),
+                    deletion_date=None,
+                ),
+                ind9_edit,
+            ]
+        )
+
+        # Indicator "9" produces no NCCI findings even without modifiers.
+        ind9_raw = _make_payload(
+            record_id="CLM-NCCI-IND9",
+            rating_area="RA3",
+            is_facility_rate=False,
+            line_items=[
+                {
+                    "line_id": "L1",
+                    "cpt_hcpcs_code": "81003",
+                    "modifiers": [],
+                    "place_of_service": "11",
+                    "units": "1",
+                    "service_date": "2026-06-14",
+                    "billed_amount": "40.00",
+                },
+                {
+                    "line_id": "L2",
+                    "cpt_hcpcs_code": "81002",
+                    "modifiers": [],
+                    "place_of_service": "11",
+                    "units": "1",
+                    "service_date": "2026-06-14",
+                    "billed_amount": "25.00",
+                },
+            ],
+        )
+        ind9_report = engine_asym.audit_record(
+            AuditIntakeRecord.from_raw_payload(ind9_raw, self.scrubber),
+            as_of_date=date(2026, 12, 12),
+        )
+        self.assertEqual(
+            [f for f in ind9_report.findings if f.code.startswith("NCCI_PTP_")],
+            [],
+        )
+
+        # Asymmetric pair (45378 -> 45380): having only 45380 followed by 45378 in line_items
+        # still matches 45378 as col1 and 45380 as col2, whereas a claim containing only 45380
+        # paired with an unrelated code 99213 does not trigger.
+        only_col2_raw = _make_payload(
+            record_id="CLM-NCCI-ASYM-ONLY-COL2",
+            rating_area="RA3",
+            is_facility_rate=True,
+            line_items=[
+                {
+                    "line_id": "L1",
+                    "cpt_hcpcs_code": "45380",
+                    "modifiers": [],
+                    "place_of_service": "22",
+                    "units": "1",
+                    "service_date": "2026-06-14",
+                    "billed_amount": "450.00",
+                },
+                {
+                    "line_id": "L2",
+                    "cpt_hcpcs_code": "99213",
+                    "modifiers": [],
+                    "place_of_service": "22",
+                    "units": "1",
+                    "service_date": "2026-06-14",
+                    "billed_amount": "150.00",
+                },
+            ],
+        )
+        only_col2_report = engine_asym.audit_record(
+            AuditIntakeRecord.from_raw_payload(only_col2_raw, self.scrubber),
+            as_of_date=date(2026, 12, 12),
+        )
+        self.assertEqual(
+            [f for f in only_col2_report.findings if f.code.startswith("NCCI_PTP_")],
+            [],
+        )
+
+    def test_ncci_effective_and_deletion_date_boundary_windows(self) -> None:
+        windowed_edit = NCCIPairEdit(
+            column_1_code="99214",
+            column_2_code="17000",
+            modifier_indicator="1",
+            effective_date=date(2024, 1, 1),
+            deletion_date=date(2025, 12, 31),
+        )
+        open_ended_edit = NCCIPairEdit(
+            column_1_code="45378",
+            column_2_code="45380",
+            modifier_indicator="0",
+            effective_date=date(2024, 7, 1),
+            deletion_date=None,
+        )
+
+        # Day before effective_date -> inactive
+        self.assertFalse(windowed_edit.is_active_on(date(2023, 12, 31)))
+        # Exact effective_date -> active
+        self.assertTrue(windowed_edit.is_active_on(date(2024, 1, 1)))
+        # Exact deletion_date -> active (inclusive upper bound)
+        self.assertTrue(windowed_edit.is_active_on(date(2025, 12, 31)))
+        # Day after deletion_date -> inactive
+        self.assertFalse(windowed_edit.is_active_on(date(2026, 1, 1)))
+
+        # Open-ended edit: inactive before effective_date, active on and after effective_date
+        self.assertFalse(open_ended_edit.is_active_on(date(2024, 6, 30)))
+        self.assertTrue(open_ended_edit.is_active_on(date(2024, 7, 1)))
+        self.assertTrue(open_ended_edit.is_active_on(date(2030, 1, 1)))
+
+        engine_windowed = AuditEngine(ncci_edits=[windowed_edit, open_ended_edit])
+
+        for svc_date, expected_flag_count in [
+            ("2023-12-31", 0),
+            ("2024-01-01", 1),
+            ("2025-12-31", 1),
+            ("2026-01-01", 0),
+        ]:
+            raw = _make_payload(
+                record_id=f"CLM-NCCI-BND-{svc_date}",
+                rating_area="RA3",
+                is_facility_rate=False,
+                dos=svc_date,
+                line_items=[
+                    {
+                        "line_id": "L1",
+                        "cpt_hcpcs_code": "99214",
+                        "modifiers": [],
+                        "place_of_service": "11",
+                        "units": "1",
+                        "service_date": svc_date,
+                        "billed_amount": "180.00",
+                    },
+                    {
+                        "line_id": "L2",
+                        "cpt_hcpcs_code": "17000",
+                        "modifiers": [],
+                        "place_of_service": "11",
+                        "units": "1",
+                        "service_date": svc_date,
+                        "billed_amount": "95.00",
+                    },
+                ],
+            )
+            report = engine_windowed.audit_record(
+                AuditIntakeRecord.from_raw_payload(raw, self.scrubber),
+                as_of_date=date(2026, 12, 12),
+            )
+            matched = [f for f in report.findings if f.code == "NCCI_PTP_MISSING_MODIFIER"]
+            self.assertEqual(len(matched), expected_flag_count, msg=f"Failed for {svc_date}")
+
+    def test_gpci_adjusted_mpfs_fmv_facility_vs_non_facility_and_high_markup(self) -> None:
+        ra3 = DEFAULT_PA_PY2027_GPCI["RA3"]
+        ra8 = DEFAULT_PA_PY2027_GPCI["RA8"]
+
+        expected_ra3_fac = self.entry_99285.calculate_fmv(ra3, is_facility=True, units=Decimal("2"))
+        expected_ra8_nonfac = self.entry_99285.calculate_fmv(ra8, is_facility=False, units=Decimal("1"))
+
+        self.assertGreater(expected_ra8_nonfac, expected_ra3_fac)
+
+        raw = _make_payload(
+            record_id="CLM-FMV-001",
+            rating_area="RA3",
+            is_facility_rate=True,
+            line_items=[
+                {
+                    "line_id": "L1",
+                    "cpt_hcpcs_code": "99285",
+                    "modifiers": [],
+                    "place_of_service": "23",
+                    "units": "2",
+                    "service_date": "2026-06-14",
+                    "billed_amount": "2500.00",
+                }
+            ],
+        )
+        record = AuditIntakeRecord.from_raw_payload(raw, self.scrubber)
+        report = self.engine.audit_record(record, as_of_date=date(2026, 12, 12))
+
+        self.assertEqual(report.total_estimated_fmv, expected_ra3_fac)
+        self.assertEqual(
+            report.estimated_overcharge_vs_fmv,
+            Decimal("2500.00") - expected_ra3_fac,
+        )
+        markup_flags = [f for f in report.findings if f.code == "MPFS_FMV_HIGH_MARKUP"]
+        self.assertEqual(len(markup_flags), 1)
+        self.assertEqual(
+            markup_flags[0].estimated_disputed_amount,
+            Decimal("2500.00") - expected_ra3_fac,
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
+

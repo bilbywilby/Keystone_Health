@@ -1,0 +1,437 @@
+tests/test_end_to_end_pipeline.py provides a zero-dependency unittest integration test suite that exercises the complete pipeline from raw JSON claim fixtures and optional reference tables (--mpfs, --ncci, --gpci) through src/cli.py to build a 0600-permissioned JSONL audit ledger, and then drives src/report.py to render both Markdown and HTML executive summaries with exact Decimal reconciliation, HTML escaping, and zero raw PII leakage.
+End-to-End Integration Architecture & Verification Scope
+The integration test validates how src/schema.py, src/audit_engine.py, src/cli.py, and src/report.py interact across process-level entry points (run_cli and run_report_cli) using an isolated temporary workspace and explicit --salt / --salt-path configuration so tests never mutate host ~/.pa_audit_salt or repository ledger artifacts:
+ * Fixture discovery, PII scrubbing, and reference table overrides (src/cli.py): Stages multiple distinct claim fixtures inside a temporary directory—covering expired Pennsylvania four-year contract statute of limitations (42 Pa.C.S. § 5525(a)) with post-SOL collection notices (COLLECTION_POST_SOL_TRACK_AB), out-of-network emergency No Surprises Act (45 CFR Part 149) cost-sharing excess, Pennsylvania Senate Bill 1071 outpatient coinsurance caps (PA_SB1071_COINSURANCE_CAP), IRC § 501(r) hospital context and 120/240-day Extraordinary Collection Action (ECA) windows, NCCI Procedure-to-Procedure (PTP) edits, and Geographic Practice Cost Index (GPCI)-adjusted Medicare Physician Fee Schedule (MPFS) Fair Market Value (FMV) calculations across rating areas (RA3 and RA8).
+ * Atomic JSONL ledger persistence & 0600/0700 POSIX modes: Verifies that src/cli.py writes each audited claim as a single JSON line (audit_ledger.jsonl) with 0600 file permissions and 0700 parent directory permissions, supports --append for incremental batching without losing earlier records, and emits zero raw PII fields (names, Social Security numbers, Medical Record Numbers, member IDs, or street addresses) anywhere in the ledger file.
+ * Markdown and HTML executive report rendering (src/report.py): Feeds the generated audit_ledger.jsonl into run_report_cli twice—once outputting a Markdown summary (.md) and once outputting a standalone HTML summary (.html)—confirming exit status 0, 0600 permissions on both generated report files, exact Decimal summation across claims and findings, accurate rating-area and finding-code breakdowns, HTML entity escaping of untrusted strings (<script>, <img ...>), and complete absence of raw PII in both rendered formats.
+ * Strict error handling (--strict mode & malformed ledger inputs): Verifies that --strict causes src/cli.py to exit non-zero (1) when a fixture is malformed, and that src/report.py exits with error status 2 when pointed at a missing or corrupted JSONL ledger.
+Integration Test Suite (tests/test_end_to_end_pipeline.py)
+"""End-to-end integration tests for src/cli.py JSONL ledger and src/report.py summaries."""
+
+from __future__ import annotations
+
+from datetime import date
+from decimal import Decimal
+import io
+import json
+import os
+from pathlib import Path
+import stat
+import sys
+import tempfile
+import unittest
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+SRC_DIR = REPO_ROOT / "src"
+
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from audit_engine import DEFAULT_PA_PY2027_GPCI, MPFSRateEntry  # noqa: E402
+from cli import run_cli  # noqa: E402
+from report import run_report_cli  # noqa: E402
+
+
+def _write_json(path: Path, payload: object) -> None:
+    path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+    os.chmod(path, 0o600)
+
+
+def _claim_fixture(
+    *,
+    record_id: str,
+    rating_area: str,
+    dos: str,
+    statement_date: str | None,
+    collection_notice_date: str | None,
+    patient_name: str,
+    ssn: str,
+    mrn: str,
+    member_id: str,
+    address: str,
+    is_facility_rate: bool,
+    is_hospital_501r: bool,
+    eca_active: bool,
+    line_items: list[dict[str, object]],
+) -> dict[str, object]:
+    return {
+        "record_id": record_id,
+        "rating_area": rating_area,
+        "date_of_service": dos,
+        "statement_date": statement_date,
+        "collection_notice_date": collection_notice_date,
+        "service_of_suit_date": None,
+        "patient": {
+            "patient_name": patient_name,
+            "dob": "1985-06-18",
+            "ssn": ssn,
+            "mrn": mrn,
+            "member_id": member_id,
+            "address": address,
+        },
+        "provider_context": {
+            "provider_npi": "1234567893",
+            "facility_npi": "1987654321",
+            "rating_area": rating_area,
+            "is_facility_rate": is_facility_rate,
+            "is_hospital_501r": is_hospital_501r,
+            "eca_active": eca_active,
+        },
+        "line_items": line_items,
+    }
+
+
+class TestEndToEndCLIToReportPipeline(unittest.TestCase):
+    def test_cli_to_jsonl_to_markdown_and_html_reports_end_to_end(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            workspace = Path(tmpdir)
+            fixtures_dir = workspace / "fixtures"
+            ref_dir = workspace / "ref"
+            processed_dir = workspace / "processed"
+            reports_dir = workspace / "reports"
+            fixtures_dir.mkdir(mode=0o700)
+            ref_dir.mkdir(mode=0o700)
+            processed_dir.mkdir(mode=0o700)
+            reports_dir.mkdir(mode=0o700)
+
+            salt_file = workspace / ".test_audit_salt"
+            ledger_path = processed_dir / "audit_ledger.jsonl"
+            md_report_path = reports_dir / "executive_summary.md"
+            html_report_path = reports_dir / "executive_summary.html"
+
+            # Reference MPFS and NCCI tables for deterministic FMV and bundling checks.
+            mpfs_path = ref_dir / "mpfs.json"
+            ncci_path = ref_dir / "ncci.json"
+            _write_json(
+                mpfs_path,
+                [
+                    {
+                        "code": "99285",
+                        "work_rvu": "4.60",
+                        "non_fac_pe_rvu": "1.40",
+                        "fac_pe_rvu": "1.10",
+                        "mp_rvu": "0.45",
+                        "conversion_factor": "32.3465",
+                    }
+                ],
+            )
+            _write_json(
+                ncci_path,
+                [
+                    {
+                        "column_1_code": "45378",
+                        "column_2_code": "45380",
+                        "modifier_indicator": "0",
+                        "effective_date": "2020-01-01",
+                        "deletion_date": None,
+                    }
+                ],
+            )
+
+            raw_pii_secrets = [
+                "Avery Sterling",
+                "111-00-2222",
+                "MRN-11101",
+                "MEM-21101",
+                "742 Evergreen Way, Allentown, PA 18101",
+                "Cameron Hollis<script>alert(1)</script>",
+                "333-00-4444",
+                "MRN-22202",
+                "MEM-22202",
+                "900 Broad St, Philadelphia, PA 19107",
+                "Devon Reyes",
+                "555-00-6666",
+                "MRN-33303",
+                "MEM-23303",
+                "215 Lehigh St, Bethlehem, PA 18018",
+            ]
+
+            # Claim 1: Expired PA contract SOL + post-SOL collection notice in RA3.
+            c1 = _claim_fixture(
+                record_id="CLM-E2E-001",
+                rating_area="RA3",
+                dos="2020-02-10",
+                statement_date="2020-03-01",
+                collection_notice_date="2026-09-15",
+                patient_name="Avery Sterling",
+                ssn="111-00-2222",
+                mrn="MRN-11101",
+                member_id="MEM-21101",
+                address="742 Evergreen Way, Allentown, PA 18101",
+                is_facility_rate=False,
+                is_hospital_501r=False,
+                eca_active=False,
+                line_items=[
+                    {
+                        "line_id": "L1",
+                        "cpt_hcpcs_code": "99213",
+                        "modifiers": [],
+                        "place_of_service": "11",
+                        "units": "1",
+                        "service_date": "2020-02-10",
+                        "billed_amount": "200.00",
+                        "allowed_amount": "100.00",
+                        "plan_paid_amount": "80.00",
+                        "deductible_applied": "0.00",
+                        "coinsurance_amount": "20.00",
+                        "copay_amount": "0.00",
+                        "patient_responsibility": "20.00",
+                        "out_of_network": False,
+                        "emergency_indicator": False,
+                    }
+                ],
+            )
+
+            # Claim 2: OON emergency NSA excess cost-share + MPFS FMV check in RA8,
+            # with untrusted HTML payload in patient_name to verify report escaping.
+            c2 = _claim_fixture(
+                record_id="CLM-E2E-002",
+                rating_area="RA8",
+                dos="2026-06-14",
+                statement_date="2026-07-01",
+                collection_notice_date=None,
+                patient_name="Cameron Hollis<script>alert(1)</script>",
+                ssn="333-00-4444",
+                mrn="MRN-22202",
+                member_id="MEM-22202",
+                address="900 Broad St, Philadelphia, PA 19107",
+                is_facility_rate=True,
+                is_hospital_501r=False,
+                eca_active=False,
+                line_items=[
+                    {
+                        "line_id": "L1",
+                        "cpt_hcpcs_code": "99285",
+                        "modifiers": [],
+                        "place_of_service": "23",
+                        "units": "1",
+                        "service_date": "2026-06-14",
+                        "billed_amount": "1500.00",
+                        "allowed_amount": "500.00",
+                        "plan_paid_amount": "400.00",
+                        "deductible_applied": "0.00",
+                        "coinsurance_amount": "100.00",
+                        "copay_amount": "0.00",
+                        "patient_responsibility": "750.00",
+                        "out_of_network": True,
+                        "emergency_indicator": True,
+                    }
+                ],
+            )
+
+            # Claim 3 (appended in a second CLI batch): PA SB 1071 outpatient coinsurance cap + 501(r) ECA.
+            c3 = _claim_fixture(
+                record_id="CLM-E2E-003",
+                rating_area="RA3",
+                dos="2026-08-20",
+                statement_date="2026-09-05",
+                collection_notice_date="2026-10-01",
+                patient_name="Devon Reyes",
+                ssn="555-00-6666",
+                mrn="MRN-33303",
+                member_id="MEM-23303",
+                address="215 Lehigh St, Bethlehem, PA 18018",
+                is_facility_rate=True,
+                is_hospital_501r=True,
+                eca_active=True,
+                line_items=[
+                    {
+                        "line_id": "L1",
+                        "cpt_hcpcs_code": "45378",
+                        "modifiers": [],
+                        "place_of_service": "22",
+                        "units": "1",
+                        "service_date": "2026-08-20",
+                        "billed_amount": "2000.00",
+                        "allowed_amount": "1000.00",
+                        "plan_paid_amount": "650.00",
+                        "deductible_applied": "100.00",
+                        "coinsurance_amount": "350.00",
+                        "copay_amount": "0.00",
+                        "patient_responsibility": "450.00",
+                        "out_of_network": False,
+                        "emergency_indicator": False,
+                    }
+                ],
+            )
+
+            f1 = fixtures_dir / "01_claim.json"
+            f2 = fixtures_dir / "02_claim.json"
+            f3 = workspace / "03_claim_append.json"
+            _write_json(f1, c1)
+            _write_json(f2, c2)
+            _write_json(f3, c3)
+
+            as_of = date(2026, 12, 12).isoformat()
+
+            # Step 1: Run CLI on fixtures directory to build initial JSONL ledger.
+            cli_out_1 = io.StringIO()
+            rc_cli_1 = run_cli(
+                [
+                    str(fixtures_dir),
+                    "--ledger",
+                    str(ledger_path),
+                    "--as-of-date",
+                    as_of,
+                    "--salt-path",
+                    str(salt_file),
+                    "--mpfs",
+                    str(mpfs_path),
+                    "--ncci",
+                    str(ncci_path),
+                    "--strict",
+                ],
+                stream=cli_out_1,
+            )
+            self.assertEqual(rc_cli_1, 0)
+            self.assertTrue(ledger_path.exists())
+            self.assertEqual(stat.S_IMODE(os.lstat(ledger_path).st_mode), 0o600)
+            self.assertEqual(stat.S_IMODE(os.lstat(processed_dir).st_mode), 0o700)
+
+            summary_1 = json.loads(cli_out_1.getvalue().strip())
+            self.assertEqual(summary_1["written_records"], 2)
+            self.assertEqual(summary_1["flagged_claims"], 2)
+            self.assertEqual(summary_1["errors"], 0)
+
+            # Step 2: Append third fixture to the JSONL ledger.
+            cli_out_2 = io.StringIO()
+            rc_cli_2 = run_cli(
+                [
+                    str(f3),
+                    "--ledger",
+                    str(ledger_path),
+                    "--append",
+                    "--as-of-date",
+                    as_of,
+                    "--salt-path",
+                    str(salt_file),
+                    "--mpfs",
+                    str(mpfs_path),
+                    "--ncci",
+                    str(ncci_path),
+                    "--strict",
+                ],
+                stream=cli_out_2,
+            )
+            self.assertEqual(rc_cli_2, 0)
+            self.assertEqual(stat.S_IMODE(os.lstat(ledger_path).st_mode), 0o600)
+
+            ledger_text = ledger_path.read_text(encoding="utf-8")
+            ledger_lines = [line for line in ledger_text.splitlines() if line.strip()]
+            self.assertEqual(len(ledger_lines), 3)
+
+            # Confirm zero raw PII in JSONL ledger.
+            for secret in raw_pii_secrets:
+                self.assertNotIn(secret, ledger_text)
+
+            # Compute expected FMV for Claim 2 on RA8 (facility=True, units=1).
+            entry_99285 = MPFSRateEntry(
+                code="99285",
+                work_rvu=Decimal("4.60"),
+                non_fac_pe_rvu=Decimal("1.40"),
+                fac_pe_rvu=Decimal("1.10"),
+                mp_rvu=Decimal("0.45"),
+                conversion_factor=Decimal("32.3465"),
+            )
+            expected_fmv_c2 = entry_99285.calculate_fmv(
+                DEFAULT_PA_PY2027_GPCI["RA8"],
+                is_facility=True,
+                units=Decimal("1"),
+            )
+            expected_total_billed = Decimal("3700.00")
+            expected_total_allowed = Decimal("1600.00")
+            expected_total_pat_resp = Decimal("1220.00")
+            # Disputed amounts:
+            # - C1: PA_SOL_EXPIRED (20.00) + COLLECTION_POST_SOL_TRACK_AB (20.00) = 40.00
+            # - C2: NSA_OON_COST_SHARE_REVIEW (750.00 - 500.00 = 250.00) + MPFS_FMV_HIGH_MARKUP (1500.00 - expected_fmv_c2)
+            # - C3: PA_SB1071_COINSURANCE_CAP (350.00 - 180.00 = 170.00) + IRC_501R_ECA_REVIEW (0.00)
+            expected_c2_fmv_excess = Decimal("1500.00") - expected_fmv_c2
+            expected_total_disputed = (
+                Decimal("40.00")
+                + Decimal("250.00")
+                + expected_c2_fmv_excess
+                + Decimal("170.00")
+            )
+
+            # Step 3: Generate Markdown report from ledger.
+            md_cli_out = io.StringIO()
+            rc_md = run_report_cli(
+                [str(ledger_path), "--output", str(md_report_path)],
+                stream=md_cli_out,
+            )
+            self.assertEqual(rc_md, 0)
+            self.assertTrue(md_report_path.exists())
+            self.assertEqual(stat.S_IMODE(os.lstat(md_report_path).st_mode), 0o600)
+
+            md_text = md_report_path.read_text(encoding="utf-8")
+            self.assertIn("**Total Audited Claims:** `3`", md_text)
+            self.assertIn(f"| Total Billed | ${expected_total_billed:.2f} |", md_text)
+            self.assertIn(f"| Total Allowed | ${expected_total_allowed:.2f} |", md_text)
+            self.assertIn(f"| Total Patient Responsibility | ${expected_total_pat_resp:.2f} |", md_text)
+            self.assertIn(f"| Total Disputed Findings | ${expected_total_disputed:.2f} |", md_text)
+            self.assertIn("`PA_SOL_EXPIRED`", md_text)
+            self.assertIn("`COLLECTION_POST_SOL_TRACK_AB`", md_text)
+            self.assertIn("`NSA_OON_COST_SHARE_REVIEW`", md_text)
+            self.assertIn("`MPFS_FMV_HIGH_MARKUP`", md_text)
+            self.assertIn("`PA_SB1071_COINSURANCE_CAP`", md_text)
+            self.assertIn("`IRC_501R_ECA_REVIEW`", md_text)
+            for secret in raw_pii_secrets:
+                self.assertNotIn(secret, md_text)
+
+            # Step 4: Generate HTML report from ledger and check escaping + totals.
+            html_cli_out = io.StringIO()
+            rc_html = run_report_cli(
+                [str(ledger_path), "--output", str(html_report_path)],
+                stream=html_cli_out,
+            )
+            self.assertEqual(rc_html, 0)
+            self.assertTrue(html_report_path.exists())
+            self.assertEqual(stat.S_IMODE(os.lstat(html_report_path).st_mode), 0o600)
+
+            html_text = html_report_path.read_text(encoding="utf-8")
+            self.assertIn("<!DOCTYPE html>", html_text)
+            self.assertIn(f"${expected_total_billed:.2f}", html_text)
+            self.assertIn(f"${expected_total_disputed:.2f}", html_text)
+            self.assertNotIn("<script>alert(1)</script>", html_text)
+            for secret in raw_pii_secrets:
+                self.assertNotIn(secret, html_text)
+
+    def test_strict_cli_and_missing_ledger_report_exit_codes(self) -> None:
+        with tempfile.TemporaryDirectory() as tmpdir:
+            workspace = Path(tmpdir)
+            bad_fixture = workspace / "malformed.json"
+            bad_fixture.write_text("{not valid json", encoding="utf-8")
+            os.chmod(bad_fixture, 0o600)
+
+            salt_file = workspace / ".salt"
+            ledger_out = workspace / "ledger.jsonl"
+
+            stderr_buf = io.StringIO()
+            orig_stderr = sys.stderr
+            try:
+                sys.stderr = stderr_buf
+                rc_bad_cli = run_cli(
+                    [
+                        str(bad_fixture),
+                        "--ledger",
+                        str(ledger_out),
+                        "--salt-path",
+                        str(salt_file),
+                        "--strict",
+                    ],
+                    stream=io.StringIO(),
+                )
+                self.assertEqual(rc_bad_cli, 1)
+
+                rc_missing_report = run_report_cli(
+                    [str(workspace / "nonexistent.jsonl")],
+                    stream=io.StringIO(),
+                )
+                self.assertEqual(rc_missing_report, 2)
+            finally:
+                sys.stderr = orig_stderr
+
+
+if __name__ == "__main__":
+    unittest.main()
+

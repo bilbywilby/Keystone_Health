@@ -1,0 +1,211 @@
+IRC § 501(r) 120-Day & 240-Day ECA Window Helper and Unit Tests
+Under Internal Revenue Code (IRC) Section 501(r) (26 CFR § 1.501(r)-6), a 501(r) hospital facility cannot initiate Extraordinary Collection Actions (ECA) before completing required Financial Assistance Policy (FAP) notification and application windows measured from the first post-discharge billing statement date:
+ * 120-day notification window (+120 days from statement_date): Hospital facility must provide written FAP notice, a plain-language FAP summary, and information on how to get assistance before initiating ECAs, and wait at least 120 days from the first post-discharge billing statement before taking an ECA.
+ * 240-day application period (+240 days from statement_date): Hospital facility must accept and process FAP applications for at least 240 days after the first post-discharge billing statement date.
+The helper evaluate_501r_eca_windows(statement_date, *, as_of_date, collection_notice_date=None, service_of_suit_date=None) computes both exact boundary dates (statement_date + timedelta(days=120) and statement_date + timedelta(days=240)) and emits structured AuditFinding flags when collection notices or suit service occur before the 120-day window closes or within the 240-day FAP application window.
+Helper Function (evaluate_501r_eca_windows)
+"""Helper for IRC § 501(r) 120-day notice and 240-day FAP application ECA windows."""
+
+from __future__ import annotations
+
+from datetime import date, timedelta
+
+try:
+    from .audit_engine import AuditFinding
+except ImportError:  # pragma: no cover - standalone test fallback
+    from audit_engine import AuditFinding  # type: ignore[no-redef]
+
+IRC_501R_NOTICE_WINDOW_DAYS = 120
+IRC_501R_APPLICATION_WINDOW_DAYS = 240
+
+
+def evaluate_501r_eca_windows(
+    first_statement_date: date | None,
+    *,
+    as_of_date: date,
+    collection_notice_date: date | None = None,
+    service_of_suit_date: date | None = None,
+) -> tuple[date | None, date | None, list[AuditFinding]]:
+    """Compute IRC § 501(r) 120-day and 240-day dates and flag premature ECA activity."""
+    if first_statement_date is None:
+        return None, None, []
+
+    notice_window_end = first_statement_date + timedelta(days=IRC_501R_NOTICE_WINDOW_DAYS)
+    application_window_end = first_statement_date + timedelta(days=IRC_501R_APPLICATION_WINDOW_DAYS)
+    findings: list[AuditFinding] = []
+
+    earliest_action_date = None
+    candidate_dates = [d for d in (collection_notice_date, service_of_suit_date) if d is not None]
+    if candidate_dates:
+        earliest_action_date = min(candidate_dates)
+
+    if earliest_action_date is not None and earliest_action_date < notice_window_end:
+        findings.append(
+            AuditFinding(
+                code="IRC_501R_PRE_120D_ECA_WINDOW",
+                severity="VIOLATION_RISK",
+                statute_or_rule="IRC § 501(r) / 26 CFR § 1.501(r)-6 (120-Day Notice Window)",
+                summary=(
+                    f"Collection/suit date {earliest_action_date.isoformat()} precedes end of "
+                    f"120-day post-statement window ({notice_window_end.isoformat()}) from "
+                    f"statement date {first_statement_date.isoformat()}."
+                ),
+            )
+        )
+
+    if as_of_date <= application_window_end:
+        findings.append(
+            AuditFinding(
+                code="IRC_501R_WITHIN_240D_FAP_WINDOW",
+                severity="INFO",
+                statute_or_rule="IRC § 501(r) / 26 CFR § 1.501(r)-6 (240-Day Application Period)",
+                summary=(
+                    f"As of {as_of_date.isoformat()}, claim remains within the 240-day FAP "
+                    f"application window ending {application_window_end.isoformat()}."
+                ),
+            )
+        )
+
+    return notice_window_end, application_window_end, findings
+
+Unit Test Suite (tests/test_501r_eca_windows.py)
+"""Unit tests for IRC § 501(r) 120-day and 240-day ECA notice window calculations."""
+
+from __future__ import annotations
+
+from datetime import date, timedelta
+from pathlib import Path
+import sys
+import unittest
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+SRC_DIR = REPO_ROOT / "src"
+
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from audit_engine import AuditFinding  # noqa: E402
+
+
+IRC_501R_NOTICE_WINDOW_DAYS = 120
+IRC_501R_APPLICATION_WINDOW_DAYS = 240
+
+
+def evaluate_501r_eca_windows(
+    first_statement_date: date | None,
+    *,
+    as_of_date: date,
+    collection_notice_date: date | None = None,
+    service_of_suit_date: date | None = None,
+) -> tuple[date | None, date | None, list[AuditFinding]]:
+    """Compute IRC § 501(r) 120-day and 240-day dates and flag premature ECA activity."""
+    if first_statement_date is None:
+        return None, None, []
+
+    notice_window_end = first_statement_date + timedelta(days=IRC_501R_NOTICE_WINDOW_DAYS)
+    application_window_end = first_statement_date + timedelta(days=IRC_501R_APPLICATION_WINDOW_DAYS)
+    findings: list[AuditFinding] = []
+
+    candidate_dates = [d for d in (collection_notice_date, service_of_suit_date) if d is not None]
+    earliest_action_date = min(candidate_dates) if candidate_dates else None
+
+    if earliest_action_date is not None and earliest_action_date < notice_window_end:
+        findings.append(
+            AuditFinding(
+                code="IRC_501R_PRE_120D_ECA_WINDOW",
+                severity="VIOLATION_RISK",
+                statute_or_rule="IRC § 501(r) / 26 CFR § 1.501(r)-6 (120-Day Notice Window)",
+                summary=(
+                    f"Collection/suit date {earliest_action_date.isoformat()} precedes end of "
+                    f"120-day post-statement window ({notice_window_end.isoformat()}) from "
+                    f"statement date {first_statement_date.isoformat()}."
+                ),
+            )
+        )
+
+    if as_of_date <= application_window_end:
+        findings.append(
+            AuditFinding(
+                code="IRC_501R_WITHIN_240D_FAP_WINDOW",
+                severity="INFO",
+                statute_or_rule="IRC § 501(r) / 26 CFR § 1.501(r)-6 (240-Day Application Period)",
+                summary=(
+                    f"As of {as_of_date.isoformat()}, claim remains within the 240-day FAP "
+                    f"application window ending {application_window_end.isoformat()}."
+                ),
+            )
+        )
+
+    return notice_window_end, application_window_end, findings
+
+
+class TestIRC501rECAWindows(unittest.TestCase):
+    def test_120_day_and_240_day_dates_from_statement_date(self) -> None:
+        stmt = date(2026, 1, 10)
+        d120, d240, findings = evaluate_501r_eca_windows(
+            stmt,
+            as_of_date=date(2026, 12, 12),
+            collection_notice_date=None,
+        )
+        self.assertEqual(d120, stmt + timedelta(days=120))
+        self.assertEqual(d240, stmt + timedelta(days=240))
+        # Past 240 days as of 2026-12-12 and no collection/suit date -> no findings.
+        self.assertEqual(findings, [])
+
+    def test_pre_120_day_collection_or_suit_triggers_violation_risk(self) -> None:
+        stmt = date(2026, 5, 1)
+        d120 = stmt + timedelta(days=120)
+
+        # Collection notice one day before 120-day window end -> flagged.
+        _, _, early_findings = evaluate_501r_eca_windows(
+            stmt,
+            as_of_date=date(2026, 10, 1),
+            collection_notice_date=d120 - timedelta(days=1),
+        )
+        self.assertIn("IRC_501R_PRE_120D_ECA_WINDOW", [f.code for f in early_findings])
+
+        # Collection notice on exact d120 date -> not before notice_window_end.
+        _, _, on_d120_findings = evaluate_501r_eca_windows(
+            stmt,
+            as_of_date=date(2026, 10, 1),
+            collection_notice_date=d120,
+        )
+        self.assertNotIn("IRC_501R_PRE_120D_ECA_WINDOW", [f.code for f in on_d120_findings])
+
+        # Service of suit before d120 -> flagged even if collection_notice_date is None.
+        _, _, suit_findings = evaluate_501r_eca_windows(
+            stmt,
+            as_of_date=date(2026, 10, 1),
+            collection_notice_date=None,
+            service_of_suit_date=stmt + timedelta(days=60),
+        )
+        self.assertIn("IRC_501R_PRE_120D_ECA_WINDOW", [f.code for f in suit_findings])
+
+    def test_240_day_fap_application_window_boundary(self) -> None:
+        stmt = date(2026, 4, 1)
+        d240 = stmt + timedelta(days=240)
+
+        # On exact 240th day -> still within 240-day FAP window.
+        _, _, inside_findings = evaluate_501r_eca_windows(stmt, as_of_date=d240)
+        self.assertIn("IRC_501R_WITHIN_240D_FAP_WINDOW", [f.code for f in inside_findings])
+
+        # One day after 240th day -> outside 240-day FAP window.
+        _, _, outside_findings = evaluate_501r_eca_windows(
+            stmt, as_of_date=d240 + timedelta(days=1)
+        )
+        self.assertNotIn("IRC_501R_WITHIN_240D_FAP_WINDOW", [f.code for f in outside_findings])
+
+    def test_none_statement_date_returns_nones_and_empty_findings(self) -> None:
+        d120, d240, findings = evaluate_501r_eca_windows(
+            None,
+            as_of_date=date(2026, 12, 12),
+            collection_notice_date=date(2026, 11, 1),
+        )
+        self.assertIsNone(d120)
+        self.assertIsNone(d240)
+        self.assertEqual(findings, [])
+
+
+if __name__ == "__main__":
+    unittest.main()
+

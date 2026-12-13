@@ -1,0 +1,230 @@
+tests/test_ncci_tsv_parser.py provides a zero-dependency unittest suite for parsing CMS NCCI Procedure-to-Procedure (PTP) tab-delimited rows where optional deletion dates shift subsequent fields, and converting parsed rows into NCCIPairEdit records for AuditEngine.
+Parsing Behavior Tested
+ * Optional deletion date misalignment: Rows without a deletion date contain col1, col2, eff_date, ccmi, and rationale, whereas rows with a deletion date insert del_date before ccmi. Scanning remaining fields after col1 and col2 for the modifier indicator ("0", "1", or "9") avoids treating a yyyymmdd deletion date as the modifier indicator or shifting the rationale.
+ * Modifier indicators "0", "1", and "9": Verifies parsing and AuditEngine evaluation for indicator "0" (no modifier override), indicator "1" (modifier required), and indicator "9" (not applicable / no bundling edit emitted).
+ * Date normalization & malformed/header rows: Normalizes yyyymmdd effective and optional deletion dates into datetime.date instances (leaving blank or * deletion markers as None), skips header or incomplete rows cleanly, and validates active date windows.
+Unit Test Suite (tests/test_ncci_tsv_parser.py)
+"""Unit tests for parsing CMS NCCI PTP tab-delimited rows with optional deletion dates."""
+
+from __future__ import annotations
+
+import csv
+from datetime import date
+from decimal import Decimal
+import io
+from pathlib import Path
+import sys
+import unittest
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+SRC_DIR = REPO_ROOT / "src"
+
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from audit_engine import AuditEngine, NCCIPairEdit  # noqa: E402
+from schema import AuditIntakeRecord, PIIScrubber  # noqa: E402
+
+
+def _parse_yyyymmdd(raw: str) -> date | None:
+    cleaned = raw.strip()
+    if not cleaned or cleaned in {"*", "00000000", "99999999"}:
+        return None
+    if len(cleaned) == 10 and "-" in cleaned:
+        return date.fromisoformat(cleaned)
+    if len(cleaned) != 8 or not cleaned.isdigit():
+        raise ValueError(f"Invalid NCCI date value: {raw!r}")
+    return date(int(cleaned[:4]), int(cleaned[4:6]), int(cleaned[6:8]))
+
+
+def parse_ncci_tsv_row(row: list[str]) -> NCCIPairEdit | None:
+    """Parse a CMS NCCI PTP tab-delimited row into an NCCIPairEdit, handling optional deletion date."""
+    if len(row) < 4:
+        return None
+    col1 = row[0].strip().upper()
+    col2 = row[1].strip().upper()
+    if not col1 or not col2 or col1 in {"COLUMN 1", "COL1", "HCPCS"}:
+        return None
+
+    remaining = [field.strip() for field in row[2:]]
+    if not remaining:
+        return None
+
+    eff_date = _parse_yyyymmdd(remaining[0])
+    if eff_date is None:
+        return None
+
+    ccmi_index: int | None = None
+    ccmi: str | None = None
+    for idx in range(1, len(remaining)):
+        if remaining[idx] in {"0", "1", "9"}:
+            ccmi_index = idx
+            ccmi = remaining[idx]
+            break
+
+    if ccmi is None or ccmi_index is None:
+        return None
+
+    del_date: date | None = None
+    if ccmi_index > 1:
+        del_candidates = [part for part in remaining[1:ccmi_index] if part]
+        if len(del_candidates) > 1:
+            raise ValueError(f"Ambiguous deletion date fields before CCMI: {del_candidates!r}")
+        if del_candidates:
+            del_date = _parse_yyyymmdd(del_candidates[0])
+
+    return NCCIPairEdit(
+        column_1_code=col1,
+        column_2_code=col2,
+        modifier_indicator=ccmi,
+        effective_date=eff_date,
+        deletion_date=del_date,
+    )
+
+
+def parse_ncci_tsv_stream(tsv_text: str) -> list[NCCIPairEdit]:
+    """Parse tab-delimited NCCI PTP text into NCCIPairEdit objects."""
+    reader = csv.reader(io.StringIO(tsv_text), delimiter="\t")
+    edits: list[NCCIPairEdit] = []
+    for row in reader:
+        parsed = parse_ncci_tsv_row(row)
+        if parsed is not None:
+            edits.append(parsed)
+    return edits
+
+
+class TestNCCITabDelimitedParser(unittest.TestCase):
+    def test_parses_rows_without_and_with_optional_deletion_date(self) -> None:
+        tsv_sample = "\n".join(
+            [
+                "Column 1\tColumn 2\tEffective Date\tDeletion Date\tModifier Indicator",
+                "45378\t45380\t20210101\t\t0\tStandards of medical care",
+                "99214\t17000\t20220101\t20251231\t1\tDistinct procedural service",
+                "81003\t81002\t20200101\t\t9\tNot applicable",
+            ]
+        )
+
+        edits = parse_ncci_tsv_stream(tsv_sample)
+        self.assertEqual(len(edits), 3)
+
+        # Row without deletion date -> indicator "0", deletion_date=None
+        self.assertEqual(edits[0].column_1_code, "45378")
+        self.assertEqual(edits[0].column_2_code, "45380")
+        self.assertEqual(edits[0].effective_date, date(2021, 1, 1))
+        self.assertIsNone(edits[0].deletion_date)
+        self.assertEqual(edits[0].modifier_indicator, "0")
+
+        # Row with deletion date -> indicator "1", deletion_date=2025-12-31
+        self.assertEqual(edits[1].column_1_code, "99214")
+        self.assertEqual(edits[1].column_2_code, "17000")
+        self.assertEqual(edits[1].effective_date, date(2022, 1, 1))
+        self.assertEqual(edits[1].deletion_date, date(2025, 12, 31))
+        self.assertEqual(edits[1].modifier_indicator, "1")
+
+        # Row with indicator "9"
+        self.assertEqual(edits[2].column_1_code, "81003")
+        self.assertEqual(edits[2].column_2_code, "81002")
+        self.assertIsNone(edits[2].deletion_date)
+        self.assertEqual(edits[2].modifier_indicator, "9")
+
+    def test_skips_header_and_malformed_rows(self) -> None:
+        self.assertIsNone(parse_ncci_tsv_row(["Column 1", "Column 2", "Effective Date", "CCMI"]))
+        self.assertIsNone(parse_ncci_tsv_row(["45378", "45380"]))
+        self.assertIsNone(parse_ncci_tsv_row(["45378", "45380", "20210101", "NO_INDICATOR"]))
+
+    def test_parsed_tsv_edits_drive_audit_engine_indicators_0_1_and_9(self) -> None:
+        tsv_sample = "\n".join(
+            [
+                "45378\t45380\t20210101\t\t0",
+                "99214\t17000\t20220101\t20251231\t1",
+                "81003\t81002\t20200101\t\t9",
+            ]
+        )
+        edits = parse_ncci_tsv_stream(tsv_sample)
+        engine = AuditEngine(ncci_edits=edits)
+        scrubber = PIIScrubber(salt="ncci-tsv-test-salt")
+
+        payload = {
+            "record_id": "CLM-TSV-001",
+            "rating_area": "RA3",
+            "date_of_service": "2024-06-01",
+            "statement_date": "2024-06-15",
+            "collection_notice_date": None,
+            "service_of_suit_date": None,
+            "patient": {"patient_name": "Sam Lee", "mrn": "MRN-9001"},
+            "provider_context": {"rating_area": "RA3", "is_facility_rate": True},
+            "line_items": [
+                {
+                    "line_id": "L1",
+                    "cpt_hcpcs_code": "45378",
+                    "modifiers": [],
+                    "place_of_service": "22",
+                    "units": "1",
+                    "service_date": "2024-06-01",
+                    "billed_amount": "1000.00",
+                },
+                {
+                    "line_id": "L2",
+                    "cpt_hcpcs_code": "45380",
+                    "modifiers": ["59"],
+                    "place_of_service": "22",
+                    "units": "1",
+                    "service_date": "2024-06-01",
+                    "billed_amount": "400.00",
+                },
+                {
+                    "line_id": "L3",
+                    "cpt_hcpcs_code": "99214",
+                    "modifiers": [],
+                    "place_of_service": "22",
+                    "units": "1",
+                    "service_date": "2024-06-01",
+                    "billed_amount": "180.00",
+                },
+                {
+                    "line_id": "L4",
+                    "cpt_hcpcs_code": "17000",
+                    "modifiers": [],
+                    "place_of_service": "22",
+                    "units": "1",
+                    "service_date": "2024-06-01",
+                    "billed_amount": "90.00",
+                },
+                {
+                    "line_id": "L5",
+                    "cpt_hcpcs_code": "81003",
+                    "modifiers": [],
+                    "place_of_service": "22",
+                    "units": "1",
+                    "service_date": "2024-06-01",
+                    "billed_amount": "35.00",
+                },
+                {
+                    "line_id": "L6",
+                    "cpt_hcpcs_code": "81002",
+                    "modifiers": [],
+                    "place_of_service": "22",
+                    "units": "1",
+                    "service_date": "2024-06-01",
+                    "billed_amount": "20.00",
+                },
+            ],
+        }
+
+        record = AuditIntakeRecord.from_raw_payload(payload, scrubber)
+        report = engine.audit_record(record, as_of_date=date(2026, 12, 12))
+
+        by_code = {f.code: f for f in report.findings}
+        self.assertIn("NCCI_PTP_INDICATOR_0", by_code)
+        self.assertEqual(by_code["NCCI_PTP_INDICATOR_0"].estimated_disputed_amount, Decimal("400.00"))
+        self.assertIn("NCCI_PTP_MISSING_MODIFIER", by_code)
+        self.assertEqual(by_code["NCCI_PTP_MISSING_MODIFIER"].estimated_disputed_amount, Decimal("90.00"))
+        self.assertEqual(
+            [f for f in report.findings if f.line_id in {"L5", "L6"}],
+            [],
+        )
+
+
+if __name__ == "__main__":
+    unittest.main()
+

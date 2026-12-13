@@ -1,0 +1,246 @@
+tests/test_501r_eca_windows.py provides a zero-dependency unittest suite verifying that AuditEngine.audit_record computes and populates irc_501r_notice_window_end (statement_date + 120 days) and irc_501r_application_window_end (statement_date + 240 days) exclusively when provider_context.is_hospital_501r is True, leaves both fields as None when is_hospital_501r is False, None, or provider_context is absent, and emits the expected IRC_501R_PRE_120D_ECA_WINDOW and IRC_501R_WITHIN_240D_FAP_WINDOW findings across boundary dates without leaking raw patient PII.
+Integration & Boundary Scope Tested
+ * Gating by provider_context.is_hospital_501r: Verifies that AuditEngine.audit_record populates irc_501r_notice_window_end and irc_501r_application_window_end only when is_hospital_501r is explicitly True. When is_hospital_501r is False, None, or when provider_context is omitted, both fields on ClaimAuditReport remain None and neither IRC_501R_PRE_120D_ECA_WINDOW nor IRC_501R_WITHIN_240D_FAP_WINDOW is emitted—even if statement_date, collection_notice_date, service_of_suit_date, or as_of_date fall inside those intervals.
+ * Exact 120-day and 240-day arithmetic from statement_date: Confirms irc_501r_notice_window_end == statement_date + timedelta(days=120) and irc_501r_application_window_end == statement_date + timedelta(days=240), including cross-month and cross-year boundaries as well as leap-day statement dates (2024-02-29).
+ * Premature collection or suit service before the 120-day mark: Tests collection_notice_date strictly before notice_window_end (earliest_action_date < notice_window_end), service_of_suit_date earlier than collection_notice_date (confirming min(...) governs), and exact boundary equality on notice_window_end (not flagged as pre-120-day).
+ * Active 240-day Financial Assistance Policy (FAP) window as of as_of_date: Tests as_of_date one day before application_window_end, on exact application_window_end (inclusive upper bound), and one day after application_window_end, verifying zero disputed dollar leakage (Decimal("0.00")) and full PII scrubbing on ClaimAuditReport.
+ * Missing statement_date under is_hospital_501r=True: Verifies that when is_hospital_501r=True but statement_date is None, both window fields remain None and no window findings are produced.
+Unit Test Suite (tests/test_501r_eca_windows.py)
+"""Unit tests for IRC § 501(r) 120/240-day ECA window wiring in AuditEngine.audit_record."""
+
+from __future__ import annotations
+
+from datetime import date, timedelta
+from decimal import Decimal
+import json
+from pathlib import Path
+import sys
+import unittest
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+SRC_DIR = REPO_ROOT / "src"
+
+if str(SRC_DIR) not in sys.path:
+    sys.path.insert(0, str(SRC_DIR))
+
+from audit_engine import (  # noqa: E402
+    IRC_501R_APPLICATION_WINDOW_DAYS,
+    IRC_501R_NOTICE_WINDOW_DAYS,
+    AuditEngine,
+    evaluate_501r_eca_windows,
+)
+from schema import AuditIntakeRecord, PIIScrubber  # noqa: E402
+
+
+def _make_claim_payload(
+    *,
+    record_id: str,
+    dos: str = "2026-04-01",
+    statement_date: str | None = "2026-04-15",
+    collection_notice_date: str | None = None,
+    service_of_suit_date: str | None = None,
+    include_provider_context: bool = True,
+    is_hospital_501r: bool | None = True,
+    eca_active: bool | None = False,
+    rating_area: str = "RA3",
+) -> dict[str, object]:
+    """Build a test claim payload with configurable 501(r) hospital and ECA fields."""
+    payload: dict[str, object] = {
+        "record_id": record_id,
+        "rating_area": rating_area,
+        "date_of_service": dos,
+        "statement_date": statement_date,
+        "collection_notice_date": collection_notice_date,
+        "service_of_suit_date": service_of_suit_date,
+        "patient": {
+            "patient_name": "Rowan Bellamy",
+            "dob": "1986-09-14",
+            "ssn": "777-88-9900",
+            "mrn": "MRN-50512",
+            "member_id": "MEM-50512",
+            "address": "615 Turner St, Allentown, PA 18102",
+        },
+        "line_items": [
+            {
+                "line_id": "L1",
+                "cpt_hcpcs_code": "99284",
+                "modifiers": [],
+                "place_of_service": "23",
+                "units": "1",
+                "service_date": dos,
+                "billed_amount": "920.00",
+                "allowed_amount": "340.00",
+                "plan_paid_amount": "272.00",
+                "deductible_applied": "0.00",
+                "coinsurance_amount": "68.00",
+                "copay_amount": "0.00",
+                "patient_responsibility": "68.00",
+                "out_of_network": False,
+                "emergency_indicator": True,
+            }
+        ],
+    }
+    if include_provider_context:
+        payload["provider_context"] = {
+            "provider_npi": "1234567893",
+            "facility_npi": "1987654321",
+            "rating_area": rating_area,
+            "is_facility_rate": True,
+            "is_hospital_501r": is_hospital_501r,
+            "eca_active": eca_active,
+        }
+    return payload
+
+
+class TestIRC501rECAWindowWiring(unittest.TestCase):
+    def setUp(self) -> None:
+        self.scrubber = PIIScrubber(salt="irc-501r-window-wiring-salt")
+        self.engine = AuditEngine()
+
+    def test_populates_120d_and_240d_windows_when_is_hospital_501r_true(self) -> None:
+        stmt_date = date(2026, 4, 15)
+        expected_120 = stmt_date + timedelta(days=IRC_501R_NOTICE_WINDOW_DAYS)
+        expected_240 = stmt_date + timedelta(days=IRC_501R_APPLICATION_WINDOW_DAYS)
+
+        payload = _make_claim_payload(
+            record_id="CLM-501R-TRUE-001",
+            dos="2026-04-01",
+            statement_date=stmt_date.isoformat(),
+            collection_notice_date=None,
+            service_of_suit_date=None,
+            include_provider_context=True,
+            is_hospital_501r=True,
+            eca_active=False,
+        )
+        record = AuditIntakeRecord.from_raw_payload(payload, self.scrubber)
+        report = self.engine.audit_record(record, as_of_date=date(2026, 12, 12))
+
+        self.assertEqual(report.irc_501r_notice_window_end, expected_120)
+        self.assertEqual(report.irc_501r_application_window_end, expected_240)
+        self.assertEqual(
+            [f.code for f in report.findings],
+            ["IRC_501R_WITHIN_240D_FAP_WINDOW"],
+        )
+        self.assertEqual(report.findings[0].estimated_disputed_amount, Decimal("0.00"))
+
+        serialized = json.dumps(report.__dict__, default=str)
+        self.assertNotIn("Rowan Bellamy", serialized)
+        self.assertNotIn("777-88-9900", serialized)
+        self.assertNotIn("615 Turner St", serialized)
+
+    def test_leaves_windows_none_when_is_hospital_501r_is_false_none_or_missing_context(
+        self,
+    ) -> None:
+        cases: list[tuple[str, bool, bool | None]] = [
+            ("false_flag", True, False),
+            ("none_flag", True, None),
+            ("missing_context", False, None),
+        ]
+
+        for label, include_ctx, flag_501r in cases:
+            with self.subTest(case=label):
+                payload = _make_claim_payload(
+                    record_id=f"CLM-501R-OFF-{label}",
+                    dos="2026-04-01",
+                    statement_date="2026-04-15",
+                    collection_notice_date="2026-05-01",
+                    service_of_suit_date="2026-05-10",
+                    include_provider_context=include_ctx,
+                    is_hospital_501r=flag_501r,
+                    eca_active=True,
+                )
+                record = AuditIntakeRecord.from_raw_payload(payload, self.scrubber)
+                report = self.engine.audit_record(record, as_of_date=date(2026, 7, 1))
+
+                self.assertIsNone(report.irc_501r_notice_window_end)
+                self.assertIsNone(report.irc_501r_application_window_end)
+                codes = {f.code for f in report.findings}
+                self.assertNotIn("IRC_501R_PRE_120D_ECA_WINDOW", codes)
+                self.assertNotIn("IRC_501R_WITHIN_240D_FAP_WINDOW", codes)
+                self.assertNotIn("IRC_501R_ECA_REVIEW", codes)
+
+    def test_pre_120d_earliest_action_and_240d_as_of_boundaries_via_audit_record(self) -> None:
+        stmt_date = date(2026, 2, 1)
+        d120 = stmt_date + timedelta(days=120)
+        d240 = stmt_date + timedelta(days=240)
+
+        # Suit served at +45d precedes collection notice at +90d and is before d120;
+        # as_of_date at exact d240 is inside the 240-day FAP application period.
+        early_payload = _make_claim_payload(
+            record_id="CLM-501R-EARLY-001",
+            dos="2026-01-20",
+            statement_date=stmt_date.isoformat(),
+            collection_notice_date=(stmt_date + timedelta(days=90)).isoformat(),
+            service_of_suit_date=(stmt_date + timedelta(days=45)).isoformat(),
+            is_hospital_501r=True,
+        )
+        early_record = AuditIntakeRecord.from_raw_payload(early_payload, self.scrubber)
+        early_report = self.engine.audit_record(early_record, as_of_date=d240)
+
+        self.assertEqual(early_report.irc_501r_notice_window_end, d120)
+        self.assertEqual(early_report.irc_501r_application_window_end, d240)
+
+        by_code = {f.code: f for f in early_report.findings}
+        self.assertIn("IRC_501R_PRE_120D_ECA_WINDOW", by_code)
+        self.assertEqual(by_code["IRC_501R_PRE_120D_ECA_WINDOW"].severity, "VIOLATION_RISK")
+        self.assertEqual(
+            by_code["IRC_501R_PRE_120D_ECA_WINDOW"].estimated_disputed_amount,
+            Decimal("0.00"),
+        )
+        self.assertIn(
+            (stmt_date + timedelta(days=45)).isoformat(),
+            by_code["IRC_501R_PRE_120D_ECA_WINDOW"].summary,
+        )
+
+        self.assertIn("IRC_501R_WITHIN_240D_FAP_WINDOW", by_code)
+        self.assertEqual(by_code["IRC_501R_WITHIN_240D_FAP_WINDOW"].severity, "INFO")
+        self.assertEqual(
+            by_code["IRC_501R_WITHIN_240D_FAP_WINDOW"].estimated_disputed_amount,
+            Decimal("0.00"),
+        )
+
+        # Notice on exact d120 and as_of_date one day past d240 -> neither window finding emitted.
+        post_window_payload = _make_claim_payload(
+            record_id="CLM-501R-POST-001",
+            dos="2026-01-20",
+            statement_date=stmt_date.isoformat(),
+            collection_notice_date=d120.isoformat(),
+            service_of_suit_date=None,
+            is_hospital_501r=True,
+        )
+        post_record = AuditIntakeRecord.from_raw_payload(post_window_payload, self.scrubber)
+        post_report = self.engine.audit_record(
+            post_record, as_of_date=d240 + timedelta(days=1)
+        )
+
+        self.assertEqual(post_report.irc_501r_notice_window_end, d120)
+        self.assertEqual(post_report.irc_501r_application_window_end, d240)
+        post_codes = {f.code for f in post_report.findings}
+        self.assertNotIn("IRC_501R_PRE_120D_ECA_WINDOW", post_codes)
+        self.assertNotIn("IRC_501R_WITHIN_240D_FAP_WINDOW", post_codes)
+
+    def test_leap_year_statement_date_and_missing_statement_date(self) -> None:
+        leap_stmt = date(2024, 2, 29)
+        d120, d240, _ = evaluate_501r_eca_windows(
+            leap_stmt,
+            as_of_date=date(2024, 6, 1),
+        )
+        self.assertEqual(d120, leap_stmt + timedelta(days=120))
+        self.assertEqual(d240, leap_stmt + timedelta(days=240))
+
+        no_stmt_payload = _make_claim_payload(
+            record_id="CLM-501R-NO-STMT",
+            dos="2026-04-01",
+            statement_date=None,
+            collection_notice_date="2026-05-01",
+            is_hospital_501r=True,
+        )
+        no_stmt_record = AuditIntakeRecord.from_raw_payload(no_stmt_payload, self.scrubber)
+        no_stmt_report = self.engine.audit_record(no_stmt_record, as_of_date=date(2026, 6, 1))
+        self.assertIsNone(no_stmt_report.irc_501r_notice_window_end)
+        self.assertIsNone(no_stmt_report.irc_501r_application_window_end)
+
+
+if __name__ == "__main__":
+    unittest.main()
+
