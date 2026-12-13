@@ -1,0 +1,9 @@
+Keystone Health Audit is an offline forensic audit tool for Pennsylvania medical debt and claim records.
+
+It evaluates claim and EOB data against deterministic rules: Medicare Physician Fee Schedule fair-market-value benchmarks with geographic practice cost indices, No Surprises Act protections, Pennsylvania SB 1071 outpatient coinsurance caps, NCCI procedure-to-procedure edits, nonprofit hospital 501(r) collection rules, first-party FCEUA conduct, and Regulation F validation notices.
+
+Privacy is the design constraint. The app runs entirely on your device: there is no network access, no telemetry, and no analytics. Identifiers are tokenized with a salted HMAC-SHA256 scrubber before records reach ledgers or reports, and aggregate releases use small-cell suppression.
+
+Every finding is a variance flag for review, not a legal conclusion. The app does not provide legal advice. Consult a qualified professional before acting on an audit result.
+
+Keystone Health Audit is free and open source (MIT). Source code: https://github.com/bilbywilby/Keystone_Health

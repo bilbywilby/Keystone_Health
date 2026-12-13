@@ -1,0 +1,58 @@
+# Template for fdroiddata: metadata/com.keystone.health.yml
+#
+# NOT SUBMITTABLE YET. This repository has no Android application module and no
+# release tag, so F-Droid has nothing to build. See fdroid/README.md for the
+# prerequisites. The `applicationId` in android/app/build.gradle.kts must be
+# com.keystone.health to match this filename.
+
+Categories:
+  - Money
+  - Security
+
+License: MIT
+
+AuthorName: Keystone Health
+WebSite: https://github.com/bilbywilby/Keystone_Health
+SourceCode: https://github.com/bilbywilby/Keystone_Health
+IssueTracker: https://github.com/bilbywilby/Keystone_Health/issues
+Changelog: https://github.com/bilbywilby/Keystone_Health/releases
+PrivacyPolicy: https://github.com/bilbywilby/Keystone_Health/blob/main/docs/PRIVACY.md
+
+AutoName: Keystone Health Audit
+
+Description: |-
+  Offline forensic audit of Pennsylvania medical debt and claim records.
+
+  Evaluates claims and EOBs against deterministic rules: MPFS fair-market-value
+  benchmarks with PA geographic practice cost indices, No Surprises Act
+  protections, PA SB 1071 outpatient coinsurance caps, NCCI PTP edits, 501(r)
+  collection rules, FCEUA first-party conduct, and Regulation F validation
+  notices.
+
+  Runs entirely on-device with no network access, telemetry, or analytics.
+  Identifiers are tokenized with a salted HMAC-SHA256 scrubber, and aggregate
+  releases use small-cell suppression.
+
+  Findings are variance flags for review, not legal conclusions. This app does
+  not provide legal advice.
+
+RepoType: git
+Repo: https://github.com/bilbywilby/Keystone_Health.git
+
+Builds:
+  - versionName: 0.1.0
+    versionCode: 1
+    # REQUIRED: replace with the pushed release tag once android/ exists.
+    commit: v0.1.0
+    # REQUIRED: the Android application module must live here.
+    subdir: android
+    gradle:
+      - yes
+    # REQUIRED once Chaquopy or the Python engine is embedded:
+    # prebuild: ...
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+UpdateCheckData: android/app/build.gradle.kts|versionCode\s*=\s*(\d+)|.|versionName\s*=\s*"([^"]+)"
+CurrentVersion: 0.1.0
+CurrentVersionCode: 1
