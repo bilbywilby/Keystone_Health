@@ -109,6 +109,7 @@
     "tests/test_legal_language.py",
     "tests/test_disclosure_control.py",
     "tests/test_rate_registry.py",
+    "tests/test_cms_mpfs_golden.py",
     "tests/test_integrations.py",
     "vault-verifier/src/test/kotlin/com/keystone/vault/VaultBundleVerifierTest.kt"
   ],
