@@ -92,6 +92,17 @@ def _run_cmd(args: list[str], cwd: Path | None = None, timeout: int = 20) -> tup
 
 def run_brand_asset_audit(state: MenuState) -> CheckResult:
     now = time.strftime("%H:%M:%S")
+    if state.audit_script.is_symlink():
+        return CheckResult(
+            name="Brand Asset Audit",
+            status="MISSING",
+            summary=f"Script is a symlink, refused: {state.audit_script}",
+            details=(
+                f"Refusing to run the audit through a symlink: {state.audit_script}",
+                f"EZ_BRAND_DIR: {state.ez_brand_dir}",
+            ),
+            checked_at=now,
+        )
     if not state.audit_script.is_file():
         return CheckResult(
             name="Brand Asset Audit",

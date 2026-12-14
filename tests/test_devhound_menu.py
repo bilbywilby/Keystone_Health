@@ -220,5 +220,103 @@ class FossDevHoundMenuTests(unittest.TestCase):
         self.assertIn("Brand Asset Audit [FAIL]", out_fail)
 
 
+    def _completed(self, stdout: str, rc: int = 0) -> subprocess.CompletedProcess:
+        return subprocess.CompletedProcess(
+            args=["bash", str(self.audit_script)], returncode=rc, stdout=stdout, stderr=""
+        )
+
+    def test_json_strict_matrix_keeps_exit_code_and_ok_in_sync(self) -> None:
+        cases = (
+            ("[OK] a.jpg\n", 0),
+            ("[STALE] a.jpg\n", 0),
+            ("[MISSING] a.jpg\n", 0),
+            ("[FAIL] a.jpg\n", 1),
+            ("plain output, no markers\n", 2),
+        )
+        for stdout, script_rc in cases:
+            for strict in (False, True):
+                with self.subTest(stdout=stdout.strip(), script_rc=script_rc, strict=strict):
+                    argv = ["--json"] + (["--strict"] if strict else [])
+                    with patch.object(
+                        self.menu.subprocess, "run", return_value=self._completed(stdout, script_rc)
+                    ):
+                        code, out, _ = self._run_cli(argv, is_tty=True)
+                    payload = json.loads(out)
+                    audit = payload["checks"]["brand_asset_audit"]
+
+                    expected = 0
+                    if script_rc != 0 or "[MISSING]" in stdout:
+                        expected = 1
+                    elif "[STALE]" in stdout and strict:
+                        expected = 1
+
+                    self.assertEqual(code, expected)
+                    self.assertEqual(payload["exit_code"], expected)
+                    self.assertEqual(payload["ok"], expected == 0)
+                    self.assertEqual(audit["ok"], payload["ok"])
+                    self.assertEqual(payload["strict"], strict)
+
+    def test_timeout_is_reported_as_fail_and_exits_one(self) -> None:
+        timeout = subprocess.TimeoutExpired(cmd=["bash", str(self.audit_script)], timeout=20)
+        with patch.object(self.menu.subprocess, "run", side_effect=timeout):
+            code, out, _ = self._run_cli(["--json"], is_tty=True)
+
+        payload = json.loads(out)
+        audit = payload["checks"]["brand_asset_audit"]
+        self.assertEqual(code, 1)
+        self.assertEqual(payload["exit_code"], 1)
+        self.assertFalse(payload["ok"])
+        self.assertEqual(audit["status"], "FAIL")
+        self.assertIn("timed out", "\n".join(audit["details"]))
+
+    def test_malformed_output_with_zero_exit_is_ok(self) -> None:
+        with patch.object(
+            self.menu.subprocess, "run", return_value=self._completed("garbage without markers\n", 0)
+        ):
+            code, out, _ = self._run_cli(["--json"], is_tty=True)
+
+        payload = json.loads(out)
+        self.assertEqual(code, 0)
+        self.assertEqual(payload["checks"]["brand_asset_audit"]["status"], "OK")
+
+    def test_symlinked_audit_script_is_refused(self) -> None:
+        link = self.home / "bin" / "linked-audit.sh"
+        os.symlink(self.audit_script, link)
+        with patch.dict(os.environ, {"DEVHOUND_AUDIT_SCRIPT": str(link)}, clear=False):
+            code, out, _ = self._run_cli(["--json"], is_tty=True)
+
+        payload = json.loads(out)
+        audit = payload["checks"]["brand_asset_audit"]
+        self.assertEqual(code, 1)
+        self.assertEqual(payload["exit_code"], 1)
+        self.assertEqual(audit["status"], "MISSING")
+        self.assertIn("symlink", audit["summary"])
+
+    def test_json_strict_missing_script_exits_one(self) -> None:
+        missing = self.home / "bin" / "absent-strict.sh"
+        with patch.dict(os.environ, {"DEVHOUND_AUDIT_SCRIPT": str(missing)}, clear=False):
+            code, out, _ = self._run_cli(["--json", "--strict"], is_tty=True)
+
+        payload = json.loads(out)
+        self.assertEqual(code, 1)
+        self.assertEqual(payload["exit_code"], 1)
+        self.assertFalse(payload["ok"])
+        self.assertEqual(payload["checks"]["brand_asset_audit"]["status"], "MISSING")
+
+    def test_non_tty_strict_matrix(self) -> None:
+        with patch.object(
+            self.menu.subprocess, "run", return_value=self._completed("[OK] x\n", 0)
+        ):
+            self.assertEqual(self._run_cli(["--strict"], is_tty=False)[0], 0)
+        with patch.object(
+            self.menu.subprocess, "run", return_value=self._completed("[STALE] x\n", 0)
+        ):
+            self.assertEqual(self._run_cli(["--strict"], is_tty=False)[0], 1)
+        with patch.object(
+            self.menu.subprocess, "run", return_value=self._completed("[FAIL] x\n", 1)
+        ):
+            self.assertEqual(self._run_cli(["--strict"], is_tty=False)[0], 1)
+
+
 if __name__ == "__main__":
     unittest.main()
