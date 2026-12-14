@@ -14,3 +14,4 @@ keystore.*
 *.tar.gz
 *.sha256
 /repo/
+downloads/
