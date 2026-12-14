@@ -19,7 +19,8 @@ case "${APP_ID}${DEPOT_ID}" in
   *[!0-9]*) echo "Steam AppID/DepotID must be numeric" >&2; exit 2 ;;
 esac
 
-STAGE_DIR="${TMPDIR:-/tmp}/release_pipeline/${TAG}"
+STAGE_ROOT="${RELEASE_STAGE_ROOT:-${TMPDIR:-/tmp}/release_pipeline}"
+STAGE_DIR="${STAGE_ROOT}/${TAG}"
 STEAM_OUT="${STAGE_DIR}/steam_output"
 mkdir -p "${STEAM_OUT}"
 chmod 0700 "${STAGE_DIR}" "${STEAM_OUT}"
