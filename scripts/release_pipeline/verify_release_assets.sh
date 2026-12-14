@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# Fixture tests for fetch_and_unpack.sh: manifest verification, APK, Git
+# Fixture tests for fetch_and_verify.sh: manifest verification, APK, Git
 # bundle, tar.zst, tamper detection and destination guards.
 set -euo pipefail
 umask 077
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-UNPACK="${SCRIPT_DIR}/fetch_and_unpack.sh"
+UNPACK="${SCRIPT_DIR}/fetch_and_verify.sh"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
 WORK="${TMPDIR:-/tmp}/release_asset_fixtures"
 ASSETS="${WORK}/assets"

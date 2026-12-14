@@ -1,0 +1,296 @@
+name: Release Pipeline
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing version tag to process'
+        required: true
+        type: string
+      publish_live:
+        description: 'Publish live after environment approval'
+        required: true
+        type: choice
+        options:
+          - 'false'
+          - 'true'
+        default: 'false'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ inputs.tag || github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  RELEASE_TAG: ${{ inputs.tag || github.ref_name }}
+  RELEASE_STAGE_ROOT: ${{ runner.temp }}/release_pipeline
+
+jobs:
+  verify-and-stage:
+    name: Build, stage and verify
+    runs-on: ubuntu-latest
+    outputs:
+      release_tag: ${{ steps.tag.outputs.release_tag }}
+      live_eligible: ${{ steps.gate.outputs.live_eligible }}
+      signed: ${{ steps.sign.outputs.signed }}
+    steps:
+      - name: Checkout with full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Resolve and validate tag
+        id: tag
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if [ "${EVENT_NAME}" = "push" ]; then
+            if [ "${REF_TYPE}" != "tag" ]; then
+              echo "push event is not a tag" >&2
+              exit 1
+            fi
+            TAG="${REF_NAME}"
+          else
+            TAG="${INPUT_TAG}"
+          fi
+          printf '%s' "${TAG}" | grep -Eq '^v[0-9][A-Za-z0-9._-]*$' || {
+            echo "invalid release tag: ${TAG}" >&2
+            exit 1
+          }
+          git rev-parse -q --verify "refs/tags/${TAG}" >/dev/null || {
+            echo "tag not found in history: ${TAG}" >&2
+            exit 1
+          }
+          echo "release_tag=${TAG}" >> "${GITHUB_OUTPUT}"
+
+      - name: Evaluate live gate
+        id: gate
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PUBLISH_LIVE: ${{ inputs.publish_live }}
+        run: |
+          set -euo pipefail
+          if [ "${EVENT_NAME}" = "push" ] || [ "${PUBLISH_LIVE}" = "true" ]; then
+            echo "live_eligible=true" >> "${GITHUB_OUTPUT}"
+          else
+            echo "live_eligible=false" >> "${GITHUB_OUTPUT}"
+          fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Build unsigned release APK
+        run: |
+          set -euo pipefail
+          cd android
+          gradle :app:assembleRelease --no-daemon --stacktrace
+          ls -la app/build/outputs/apk/release/
+
+      - name: Sign APK when keystore secrets are configured
+        id: sign
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+          UNSIGNED="android/app/build/outputs/apk/release/app-release-unsigned.apk"
+          OUT="${RELEASE_STAGE_ROOT}/keystone-health-${RELEASE_TAG}.apk"
+          mkdir -p "${RELEASE_STAGE_ROOT}"
+          chmod 0700 "${RELEASE_STAGE_ROOT}"
+          if [ -z "${KEYSTORE_BASE64:-}" ]; then
+            cp "${UNSIGNED}" "${OUT}"
+            chmod 0600 "${OUT}"
+            echo "signed=false" >> "${GITHUB_OUTPUT}"
+            echo "No keystore secrets: staged an unsigned APK for verification only."
+            exit 0
+          fi
+          KEYSTORE="${RUNNER_TEMP}/release.keystore"
+          printf '%s' "${KEYSTORE_BASE64}" | base64 -d > "${KEYSTORE}"
+          chmod 0600 "${KEYSTORE}"
+          APKSIGNER="$(find "${ANDROID_SDK_ROOT}/build-tools" -name apksigner -type f | sort | tail -n 1)"
+          "${APKSIGNER}" sign \
+            --ks "${KEYSTORE}" \
+            --ks-pass env:KEYSTORE_PASSWORD \
+            --ks-key-alias "${KEY_ALIAS}" \
+            --key-pass env:KEY_PASSWORD \
+            --out "${OUT}" \
+            "${UNSIGNED}"
+          "${APKSIGNER}" verify --print-certs "${OUT}"
+          echo "signed=true" >> "${GITHUB_OUTPUT}"
+
+      - name: Stage artifact, Git bundle and manifest
+        run: |
+          set -euo pipefail
+          scripts/release_pipeline/stage_release_assets.sh \
+            "$PWD" \
+            "${RELEASE_TAG}" \
+            "${RELEASE_STAGE_ROOT}/keystone-health-${RELEASE_TAG}.apk"
+
+      - name: Orchestrator dry-run
+        run: |
+          set -euo pipefail
+          scripts/release_pipeline/release_orchestrator.sh \
+            --tag "${RELEASE_TAG}" \
+            --artifact "${RELEASE_STAGE_ROOT}/keystone-health-${RELEASE_TAG}.apk" \
+            --dry-run
+
+      - name: Fetch/verify dry-run
+        run: |
+          set -euo pipefail
+          scripts/release_pipeline/fetch_and_verify.sh \
+            --tag "${RELEASE_TAG}" \
+            --artifact "${RELEASE_STAGE_ROOT}/${RELEASE_TAG}/assets/keystone-health-${RELEASE_TAG}.apk" \
+            --dest "${RELEASE_STAGE_ROOT}/${RELEASE_TAG}/dry_run_unpacked" \
+            --targets github \
+            --dry-run
+
+      - name: Upload verified release set
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ steps.tag.outputs.release_tag }}
+          path: ${{ runner.temp }}/release_pipeline/${{ steps.tag.outputs.release_tag }}/
+          if-no-files-found: error
+
+  publish-github:
+    name: Publish GitHub Release
+    needs: verify-and-stage
+    if: >-
+      needs.verify-and-stage.outputs.live_eligible == 'true' &&
+      needs.verify-and-stage.outputs.signed == 'true'
+    runs-on: ubuntu-latest
+    environment: release-live
+    permissions:
+      contents: write
+    steps:
+      - name: Download verified release set
+        uses: actions/download-artifact@v4
+        with:
+          name: release-${{ needs.verify-and-stage.outputs.release_tag }}
+          path: ${{ runner.temp }}/release_pipeline/${{ needs.verify-and-stage.outputs.release_tag }}
+
+      - name: Re-verify manifest and bundle
+        env:
+          RELEASE_TAG: ${{ needs.verify-and-stage.outputs.release_tag }}
+        run: |
+          set -euo pipefail
+          ASSETS="${RUNNER_TEMP}/release_pipeline/${RELEASE_TAG}/assets"
+          cd "${ASSETS}"
+          sha256sum -c MANIFEST.sha256
+          git init -q --bare "${RUNNER_TEMP}/bundle_check.git"
+          git -C "${RUNNER_TEMP}/bundle_check.git" bundle verify \
+            "${ASSETS}/repo-${RELEASE_TAG}.bundle"
+
+      - name: Create GitHub release and verify download
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ needs.verify-and-stage.outputs.release_tag }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          umask 077
+          ASSETS="${RUNNER_TEMP}/release_pipeline/${RELEASE_TAG}/assets"
+          if gh release view "${RELEASE_TAG}" --repo "${GH_REPO}" >/dev/null 2>&1; then
+            echo "Release ${RELEASE_TAG} already exists; refusing to overwrite." >&2
+            exit 1
+          fi
+          gh release create "${RELEASE_TAG}" "${ASSETS}"/* \
+            --repo "${GH_REPO}" \
+            --verify-tag \
+            --title "${RELEASE_TAG}" \
+            --notes "Verified release ${RELEASE_TAG} with Git bundle and MANIFEST.sha256"
+          VERIFY_DIR="${RUNNER_TEMP}/release_pipeline/${RELEASE_TAG}/verify_github"
+          rm -rf "${VERIFY_DIR}"
+          mkdir -p "${VERIFY_DIR}"
+          chmod 0700 "${VERIFY_DIR}"
+          gh release download "${RELEASE_TAG}" \
+            --repo "${GH_REPO}" \
+            --dir "${VERIFY_DIR}" \
+            --clobber
+          cd "${VERIFY_DIR}"
+          sha256sum -c MANIFEST.sha256
+
+  publish-internet-archive:
+    name: Publish Internet Archive
+    needs: verify-and-stage
+    if: >-
+      needs.verify-and-stage.outputs.live_eligible == 'true' &&
+      needs.verify-and-stage.outputs.signed == 'true' &&
+      vars.IA_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    environment: release-live
+    steps:
+      - name: Download verified release set
+        uses: actions/download-artifact@v4
+        with:
+          name: release-${{ needs.verify-and-stage.outputs.release_tag }}
+          path: ${{ runner.temp }}/release_pipeline/${{ needs.verify-and-stage.outputs.release_tag }}
+
+      - name: Verify staged assets
+        env:
+          RELEASE_TAG: ${{ needs.verify-and-stage.outputs.release_tag }}
+        run: |
+          set -euo pipefail
+          cd "${RUNNER_TEMP}/release_pipeline/${RELEASE_TAG}/assets"
+          sha256sum -c MANIFEST.sha256
+
+      - name: Install Internet Archive CLI
+        run: python3 -m pip install --user internetarchive
+
+      - name: Configure Internet Archive credentials
+        env:
+          IA_ACCESS_KEY: ${{ secrets.IA_ACCESS_KEY }}
+          IA_SECRET_KEY: ${{ secrets.IA_SECRET_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          if [ -z "${IA_ACCESS_KEY:-}" ] || [ -z "${IA_SECRET_KEY:-}" ]; then
+            echo "IA_ACCESS_KEY / IA_SECRET_KEY are not configured" >&2
+            exit 1
+          fi
+          mkdir -p "$HOME/.config/internetarchive"
+          {
+            printf '[s3]\n'
+            printf 'access = %s\n' "${IA_ACCESS_KEY}"
+            printf 'secret = %s\n' "${IA_SECRET_KEY}"
+          } > "$HOME/.config/internetarchive/ia.ini"
+          chmod 0600 "$HOME/.config/internetarchive/ia.ini"
+
+      - name: Upload to Internet Archive and verify download
+        env:
+          RELEASE_TAG: ${{ needs.verify-and-stage.outputs.release_tag }}
+        run: |
+          set -euo pipefail
+          umask 077
+          ASSETS="${RUNNER_TEMP}/release_pipeline/${RELEASE_TAG}/assets"
+          VERIFY_DIR="${RUNNER_TEMP}/release_pipeline/${RELEASE_TAG}/verify_ia"
+          ITEM_ID="keystone-health-${RELEASE_TAG//[^a-zA-Z0-9_-]/-}"
+          ia upload "${ITEM_ID}" "${ASSETS}"/* \
+            --metadata="mediatype:software" \
+            --metadata="title:Keystone Health ${RELEASE_TAG}" \
+            --checksum
+          rm -rf "${VERIFY_DIR}"
+          mkdir -p "${VERIFY_DIR}"
+          chmod 0700 "${VERIFY_DIR}"
+          ia download "${ITEM_ID}" --destdir "${VERIFY_DIR}" --no-directories
+          cd "${VERIFY_DIR}"
+          sha256sum -c MANIFEST.sha256
