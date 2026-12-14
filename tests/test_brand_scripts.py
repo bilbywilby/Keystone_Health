@@ -197,5 +197,187 @@ shift || true
         self.assertIn("refusing symlink", res_link.stderr)
 
 
+class TestBrandScriptsEndToEnd(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        home = Path.home()
+        cls.deploy_script = home / "bin" / "ez-brand-repo.sh"
+        cls.audit_script = home / "bin" / "audit-brand-assets.sh"
+        if not cls.deploy_script.is_file() or not cls.audit_script.is_file():
+            raise unittest.SkipTest(
+                "Requires $HOME/bin/ez-brand-repo.sh and $HOME/bin/audit-brand-assets.sh"
+            )
+
+    def setUp(self) -> None:
+        self.tmp_ctx = tempfile.TemporaryDirectory(prefix="brand-e2e-")
+        self.root = Path(self.tmp_ctx.name)
+        os.chmod(self.root, 0o700)
+
+        self.ez_brand_dir = self.root / "Ez_Brand"
+        self.ez_brand_dir.mkdir(mode=0o700)
+        self.logo_name = "IMG_20260805_103823.jpg"
+        self.logo_bytes = b"\xff\xd8\xff\xe0e2e-devhound-brand-logo-bytes\xff\xd9"
+        self.logo_file = self.ez_brand_dir / self.logo_name
+        self.logo_file.write_bytes(self.logo_bytes)
+        os.chmod(self.logo_file, 0o600)
+
+        self.meta_files = ("DevHound.json", "Pond_Funding.json", "TRADEMARK.md")
+        for meta_name in self.meta_files:
+            meta_path = self.ez_brand_dir / meta_name
+            meta_path.write_text(f'{{"meta":"{meta_name}"}}\n', encoding="utf-8")
+            os.chmod(meta_path, 0o600)
+
+        self.target_repo = self.root / "sample_repo"
+        self.target_repo.mkdir(mode=0o700)
+        subprocess.run(["git", "init", "-q"], cwd=self.target_repo, check=True)
+        subprocess.run(
+            ["git", "config", "user.name", "Brand Test Runner"],
+            cwd=self.target_repo,
+            check=True,
+        )
+        subprocess.run(
+            ["git", "config", "user.email", "brand-test@example.invalid"],
+            cwd=self.target_repo,
+            check=True,
+        )
+
+    def tearDown(self) -> None:
+        self.tmp_ctx.cleanup()
+
+    def base_env(self) -> dict[str, str]:
+        env = os.environ.copy()
+        env["LC_ALL"] = "C"
+        env["EZ_BRAND_DIR"] = str(self.ez_brand_dir)
+        env["EZ_BRAND_LOGO"] = self.logo_name
+        return env
+
+    def run_deploy(self, *extra_args: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            ["bash", str(self.deploy_script), str(self.target_repo), *extra_args],
+            text=True,
+            capture_output=True,
+            env=self.base_env(),
+        )
+
+    def run_audit(self, *extra_args: str) -> subprocess.CompletedProcess[str]:
+        targets = extra_args if extra_args else (str(self.target_repo),)
+        return subprocess.run(
+            ["bash", str(self.audit_script), *targets],
+            text=True,
+            capture_output=True,
+            env=self.base_env(),
+        )
+
+    def test_dry_run_apply_and_audit_lifecycle(self) -> None:
+        dry = self.run_deploy()
+        self.assertEqual(dry.returncode, 0, msg=dry.stderr)
+        deployed_logo = self.target_repo / "assets" / "brand" / "logo.jpg"
+        self.assertFalse(deployed_logo.exists())
+
+        pre_audit = self.run_audit()
+        self.assertNotEqual(pre_audit.returncode, 0)
+        self.assertIn("[MISSING]", pre_audit.stdout)
+
+        applied = self.run_deploy("--apply")
+        self.assertEqual(applied.returncode, 0, msg=applied.stderr)
+        self.assertTrue(deployed_logo.is_file())
+        self.assertFalse(deployed_logo.is_symlink())
+        self.assertEqual(stat.S_IMODE(os.lstat(deployed_logo).st_mode), 0o600)
+        self.assertEqual(
+            sha256_bytes(deployed_logo.read_bytes()),
+            sha256_bytes(self.logo_bytes),
+        )
+
+        ok_audit = self.run_audit()
+        self.assertEqual(ok_audit.returncode, 0, msg=ok_audit.stderr)
+        self.assertIn("[OK]", ok_audit.stdout)
+
+        deployed_logo.write_bytes(b"modified-stale-bytes")
+        os.chmod(deployed_logo, 0o600)
+        stale_audit = self.run_audit()
+        self.assertNotEqual(stale_audit.returncode, 0)
+        self.assertIn("[STALE]", stale_audit.stdout)
+
+    def test_with_meta_and_commit_behavior(self) -> None:
+        res = self.run_deploy("--apply", "--with-meta", "--commit")
+        self.assertEqual(res.returncode, 0, msg=f"stdout={res.stdout}\nstderr={res.stderr}")
+
+        brand_meta_dir = self.target_repo / ".brand"
+        self.assertTrue(brand_meta_dir.is_dir())
+        self.assertFalse(brand_meta_dir.is_symlink())
+
+        for meta_name in self.meta_files:
+            dst_meta = brand_meta_dir / meta_name
+            self.assertTrue(dst_meta.is_file(), msg=f"Missing {meta_name}")
+            self.assertFalse(dst_meta.is_symlink())
+            self.assertEqual(stat.S_IMODE(os.lstat(dst_meta).st_mode), 0o600)
+            expected_text = (self.ez_brand_dir / meta_name).read_text(encoding="utf-8")
+            self.assertEqual(dst_meta.read_text(encoding="utf-8"), expected_text)
+
+        commit_count = subprocess.run(
+            ["git", "rev-list", "--count", "HEAD"],
+            cwd=self.target_repo,
+            text=True,
+            capture_output=True,
+            check=True,
+        )
+        self.assertGreaterEqual(int(commit_count.stdout.strip()), 1)
+
+        clean_status = subprocess.run(
+            ["git", "status", "--porcelain"],
+            cwd=self.target_repo,
+            text=True,
+            capture_output=True,
+            check=True,
+        )
+        self.assertEqual(clean_status.stdout.strip(), "")
+
+    def test_apply_refuses_symlink_destination(self) -> None:
+        outside_target = self.root / "sensitive_outside.txt"
+        outside_target.write_text("untouched", encoding="utf-8")
+        os.chmod(outside_target, 0o600)
+
+        brand_dir = self.target_repo / "assets" / "brand"
+        brand_dir.mkdir(parents=True, mode=0o700)
+        symlink_logo = brand_dir / "logo.jpg"
+        symlink_logo.symlink_to(outside_target)
+
+        res = self.run_deploy("--apply")
+        self.assertNotEqual(res.returncode, 0)
+        self.assertEqual(outside_target.read_text(encoding="utf-8"), "untouched")
+
+
+    def test_refuses_to_brand_ez_brand_dir(self) -> None:
+        env = self.base_env()
+        deployed_inside_source = self.ez_brand_dir / "assets" / "brand" / "logo.jpg"
+        symlink_to_source = self.root / "ez_brand_link"
+        symlink_to_source.symlink_to(self.ez_brand_dir)
+
+        candidate_targets = [
+            str(self.ez_brand_dir),
+            f"{self.ez_brand_dir}/",
+            str(symlink_to_source),
+        ]
+
+        for target in candidate_targets:
+            for args in ([target], [target, "--apply"]):
+                res = subprocess.run(
+                    ["bash", str(self.deploy_script), *args],
+                    text=True,
+                    capture_output=True,
+                    env=env,
+                )
+                self.assertNotEqual(
+                    res.returncode,
+                    0,
+                    msg=(
+                        f"Expected non-zero exit for args={args}, "
+                        f"stdout={res.stdout}, stderr={res.stderr}"
+                    ),
+                )
+                self.assertFalse(deployed_inside_source.exists())
+                self.assertFalse((symlink_to_source / "assets" / "brand" / "logo.jpg").exists())
+
+
 if __name__ == "__main__":
     unittest.main()
