@@ -76,6 +76,97 @@ Keystone_Health/
 4. Validate schema-driven artifacts with the audit tooling.
 5. Treat the repository as the governance and control documentation, not as a substitute for legal review.
 
+## Audit Report CLI (`src/audit_report_cli.py`)
+
+`audit_report_cli` evaluates tokenized claim records against Pennsylvania and federal billing rules, renders PII-free reports or structured exports, groups claims by tokenized collector or facility, and enforces pre-send notice readiness and CI exit gates.
+
+### Quick Examples
+
+```bash
+# 1. Generate a Markdown report + atomic 0600 triage CSV from a directory of claims
+KEYSTONE_PII_HMAC_KEY="<hex-key>" KEYSTONE_PII_HMAC_SALT="<hex-salt>" \
+  python3 -m src.audit_report_cli \
+    -i fixtures/claims/ \
+    --as-of 2026-12-11 \
+    -o triage_report.md \
+    --export-csv triage.csv
+
+# 2. Emit filtered JSON records for a specific rule
+python3 -m src.audit_report_cli \
+    -i fixtures/claims/ \
+    --as-of 2026-12-11 \
+    --format json \
+    --rule PA-SOL-5525 \
+    --min-severity HIGH
+
+# 3. CI / pre-send gate check without writing report bodies
+python3 -m src.audit_report_cli \
+    -i fixtures/claims/ \
+    --as-of 2026-12-11 \
+    --check-only \
+    --fail-on-critical \
+    --strict-notice-readiness
+```
+
+Example 2 reads already-tokenized claims, so no HMAC key is needed. Raw claim
+intake always requires both `KEYSTONE_PII_HMAC_KEY` and
+`KEYSTONE_PII_HMAC_SALT`; no defaults are provided.
+
+### CLI Options
+
+| Flag | Values / Type | Default | Description |
+|---|---|---|---|
+| -i, --input | Path(s) | Required | Input .json file(s) or directories (scanned recursively; skips dotfiles, non-JSON files, and symlinks). |
+| -o, --output | File path | stdout | Write rendered output atomically (0600 permissions). Refuses to overwrite existing files without --force. |
+| --as-of | YYYY-MM-DD | Today | Reference date for statute-of-limitations (42 Pa.C.S. § 5525(a)), deadlines, and notice readiness checks. |
+| --format | markdown, text, json, jsonl | markdown | Output format (json emits a top-level summary envelope; jsonl emits one compact JSON object per claim). |
+| --min-severity | INFO, MEDIUM, HIGH, CRITICAL | None | Keep only findings at or above the given severity; claims with zero matching findings are omitted. |
+| --rule | Rule code (repeatable) | None | Filter findings to specific rule code(s) (case-insensitive); combines with --min-severity. |
+| --group-by | none, collector, facility | collector | Aggregate claims by collector track or facility NPI (Decimal totals, duplicate claim signatures). |
+| --export-csv | File path | None | Write a deterministic, PII-free triage CSV (0600), including notice_ready and duplicate flags. |
+| --no-notice | Flag | False | Omit recommended draft notice text and readiness metadata. |
+| --no-guidance | Flag | False | Omit rule-specific remediation guidance. |
+| --summary-only | Flag | False | Emit only the triage summary section (human-readable formats). |
+| --no-summary | Flag | False | Omit the lead triage summary block (human-readable formats). |
+| --check-only | Flag | False | Run intake, audit checks, and exit gates without writing report, JSON/JSONL, or CSV bodies. |
+| --fail-on-critical | Flag | False | Exit with code 3 if any CRITICAL finding remains in the filtered batch. |
+| --strict-notice-readiness | Flag | False | Exit with code 4 if any included claim has blocking notice prerequisites. |
+| --force, --overwrite | Flag | False | Allow overwriting existing -o/--output or --export-csv target files. |
+
+`--group-by collector` uses the non-PII collector track as the grouping token
+because the intake schema has no tokenized collector entity ID;
+`--group-by facility` uses the facility NPI. No raw identifiers appear in
+rollups. Status lines and warnings go to stderr so stdout stays pipeable.
+
+### Exit Codes
+
+| Code | Meaning |
+|---|---|
+| 0 | Success (all checks and enabled gates passed). |
+| 2 | CLI usage, argument parsing, or input/environment error. |
+| 3 | `--fail-on-critical` triggered; takes precedence over 4. |
+| 4 | `--strict-notice-readiness` triggered (blocking prerequisites). |
+| 5 | Overwrite blocked (-o/--output or --export-csv target exists without --force). |
+
+The output is informational tooling, not legal advice. See `src/audit_report_cli.py`.
+
+### DevHound brand menu (`devhound_menu.py`)
+
+A separate zero-dependency stdlib utility for brand-asset checks and deployment.
+The FOSS build contains no `FUNDING.json` validation or allocation rules. It
+provides a curses TUI in a terminal and a non-interactive JSON mode for scripts:
+
+```sh
+python3 devhound_menu.py            # curses TUI (q to quit, r to refresh)
+python3 devhound_menu.py --json     # clean JSON on stdout; exit 1 on FAIL/MISSING
+python3 devhound_menu.py --json --strict  # also fail on WARN ([STALE] assets)
+```
+
+Script paths default to `$HOME/bin/audit-brand-assets.sh` and
+`$HOME/bin/ez-brand-repo.sh`; override them with `DEVHOUND_AUDIT_SCRIPT`,
+`DEVHOUND_DEPLOY_SCRIPT`, and `EZ_BRAND_DIR`. Subprocesses run with
+`shell=False`. This tool is independent of the claim audit engine.
+
 ## Citation and governance model
 
 Every citation in the framework carries a `basis` designation:
