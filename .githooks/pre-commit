@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+umask 077
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+PYTHONDONTWRITEBYTECODE=1 python3 "${REPO_ROOT}/bin/verify_devhound_bin_parity.py"
