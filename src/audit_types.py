@@ -16,7 +16,7 @@ import datetime as dt
 from dataclasses import dataclass, field
 from decimal import ROUND_HALF_UP, Decimal
 from enum import Enum
-from typing import Protocol
+from typing import Any, Protocol
 
 SOL_YEARS = 4
 PRICE_VARIANCE_RATIO = Decimal("3.0")
@@ -113,6 +113,13 @@ class ClaimRecord:
     eca_initiated: bool = False
     fap_determination_complete: bool = True
     collector_type: CollectorType = CollectorType.NONE
+    # Optional CARC / EOB fields (backward-compatible defaults).
+    allowed_amount: Decimal | None = None
+    carc_codes: tuple[str, ...] = ()
+    carc_adjustments: tuple[Any, ...] = ()
+    denial_reason_text: str = ""
+    rules_version: str = ""
+    audit_run_id: str = ""
 
 
 @dataclass(frozen=True)
@@ -132,6 +139,11 @@ class AuditResult:
     variance_pct: Decimal
     violations: list[AuditViolation] = field(default_factory=list)
     rating_area: str = ""
+    # Additive CARC/rule metadata (defaults preserve existing callers).
+    carc_findings: list[dict[str, Any]] = field(default_factory=list)
+    rules_version: str = ""
+    audit_run_id: str = ""
+    date_of_service: str = ""
 
 
 class AuditRule(Protocol):

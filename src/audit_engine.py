@@ -60,6 +60,11 @@ from src.sb1071_ncci_rules import (
     NCCIPTPModifierRule,
     PASB1071OutpatientCoinsuranceRule,
 )
+from src.carc_rule_layer import (
+    CarcAdjustment,
+    audit_carc_adjustments,
+    evaluate_record_carc_findings,
+)
 
 __all__ = [
     "PA_PY2027_GPCI_MULTIPLIERS",
@@ -286,6 +291,7 @@ class AuditEngine:
         else:
             status = ClaimStatus.PASS
 
+        carc_findings = evaluate_record_carc_findings(record)
         return AuditResult(
             claim_id=record.claim_id,
             status=status,
@@ -294,4 +300,8 @@ class AuditEngine:
             variance_pct=variance_pct,
             violations=violations,
             rating_area=rating_area,
+            carc_findings=carc_findings,
+            rules_version=getattr(record, "rules_version", "") or "",
+            audit_run_id=getattr(record, "audit_run_id", "") or "",
+            date_of_service=record.service_date.isoformat(),
         )

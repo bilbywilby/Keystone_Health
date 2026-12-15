@@ -357,6 +357,19 @@ def audit_result_to_ledger_record(
         "violation_count": len(violations_payload),
         "violations": violations_payload,
     }
+    # Additive CARC/rule metadata (backward-compatible extra keys).
+    carc_findings = getattr(result, "carc_findings", None)
+    if carc_findings:
+        record["carc_findings"] = carc_findings
+    rules_version = getattr(result, "rules_version", "")
+    if rules_version:
+        record["rules_version"] = rules_version
+    audit_run_id = getattr(result, "audit_run_id", "")
+    if audit_run_id:
+        record["audit_run_id"] = audit_run_id
+    date_of_service = getattr(result, "date_of_service", "")
+    if date_of_service:
+        record["date_of_service"] = date_of_service
 
     if extra_metadata:
         record["metadata"] = (
