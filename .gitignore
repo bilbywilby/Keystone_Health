@@ -1,7 +1,9 @@
 node_modules/
 __pycache__/
 *.pyc
-data/
+data/*
+!data/reference/
+!data/reference/**
 data/*.db*
 data/snapshots/
 .gradle/
