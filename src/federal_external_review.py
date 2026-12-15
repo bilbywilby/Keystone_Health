@@ -38,6 +38,8 @@ EXHAUSTED_STATES = frozenset(
     }
 )
 
+NOT_EXHAUSTED_STATES = frozenset({"FALSE", "NOT_EXHAUSTED", "PENDING", "IN_PROGRESS"})
+
 
 def _normalize_optional_bool(value: Any) -> bool | None:
     """Normalize bool or string truthy/falsy tokens without guessing on unknown values."""
@@ -64,21 +66,57 @@ def _normalize_token(value: Any) -> str | None:
     return cleaned
 
 
+def _nested_value(facts: Mapping[str, Any], *path: str) -> Any:
+    """Return a value from a nested mapping path, or None when absent."""
+    node: Any = facts
+    for key in path:
+        if not isinstance(node, Mapping):
+            return None
+        node = node.get(key)
+        if node is None:
+            return None
+    return node
+
+
+def _override_flag(
+    facts: Mapping[str, Any],
+    nested_path: tuple[str, ...],
+    *flat_keys: str,
+) -> bool | None:
+    """Nested appeal fields win over flat aliases (more specific input wins)."""
+    nested = _nested_value(facts, *nested_path)
+    if nested is not None:
+        return _normalize_optional_bool(nested)
+    for key in flat_keys:
+        value = _normalize_optional_bool(facts.get(key))
+        if value is not None:
+            return value
+    return None
+
+
 def normalize_exhaustion(facts: Mapping[str, Any]) -> bool | None:
     """Resolve internalAppealExhausted including deemed exhaustion or expedited exceptions."""
-    deemed = _normalize_optional_bool(facts.get("deemedExhausted"))
-    expedited = _normalize_optional_bool(facts.get("expeditedExternalReviewEligible"))
-    if deemed is True or expedited is True:
-        # An explicit deemed/expedited determination wins over "not yet finished".
+    deemed = _override_flag(facts, ("appeal", "deemedExhausted"), "deemedExhausted")
+    expedited = _override_flag(
+        facts,
+        ("appeal", "expeditedRequested"),
+        "expeditedRequested",
+        "expeditedExternalReviewEligible",
+    )
+    waived = _override_flag(
+        facts,
+        ("appeal", "internal", "waived"),
+        "internalAppealWaived",
+    )
+    if deemed is True or expedited is True or waived is True:
+        # An explicit deemed/expedited/waived determination wins over "not yet finished".
         return True
 
     raw = facts.get("internalAppealExhausted")
-    if isinstance(raw, bool):
-        return raw
-    token = _normalize_token(raw)
+    token = ("TRUE" if raw else "FALSE") if isinstance(raw, bool) else _normalize_token(raw)
     if token in EXHAUSTED_STATES:
         return True
-    if token in {"FALSE", "NOT_EXHAUSTED", "PENDING", "IN_PROGRESS"}:
+    if token in NOT_EXHAUSTED_STATES:
         return False
     return None
 

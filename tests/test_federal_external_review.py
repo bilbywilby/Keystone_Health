@@ -154,6 +154,45 @@ class TestFederalExternalReviewResolution(unittest.TestCase):
                 )
                 self.assertEqual(resolve_self_funded_federal_external_review(facts), "Excluded")
 
+    def test_nested_appeal_deemed_exhausted_overrides_top_level(self):
+        facts = self._base_self_funded_facts(
+            internalAppealExhausted=False,
+            deemedExhausted=False,
+            appeal={"deemedExhausted": True},
+        )
+        self.assertEqual(resolve_self_funded_federal_external_review(facts), "Applicable")
+
+    def test_nested_appeal_waived_and_expedited(self):
+        facts = self._base_self_funded_facts(
+            internalAppealExhausted=False,
+            appeal={"internal": {"waived": True}, "expeditedRequested": True},
+        )
+        self.assertEqual(resolve_self_funded_federal_external_review(facts), "Applicable")
+
+    def test_whitespace_padded_tokens_normalize(self):
+        self.assertEqual(
+            resolve_self_funded_federal_external_review(
+                self._base_self_funded_facts(internalAppealExhausted="  WAIVED  ")
+            ),
+            "Applicable",
+        )
+        self.assertEqual(
+            resolve_self_funded_federal_external_review(
+                self._base_self_funded_facts(internalAppealExhausted="  \t\n ")
+            ),
+            "Indeterminate",
+        )
+
+    def test_numeric_flags_are_not_coerced(self):
+        for value in (0, 1):
+            with self.subTest(value=value):
+                self.assertEqual(
+                    resolve_self_funded_federal_external_review(
+                        self._base_self_funded_facts(internalAppealExhausted=value)
+                    ),
+                    "Indeterminate",
+                )
+
     def test_apply_helper_preserves_existing_tracks(self):
         existing = {
             "PLAN_INTERNAL_APPEAL": "Applicable",
