@@ -7,6 +7,7 @@ import com.keystone.health.core.data.pamedicaid.RuleProvenance
 import com.keystone.health.core.domain.DenialCode
 import com.keystone.health.core.domain.DenialCodeSystem
 import com.keystone.health.core.domain.AppealTrack
+import com.keystone.health.core.domain.DenialBasis
 import com.keystone.health.core.domain.ContactChannel
 import com.keystone.health.core.domain.ContactEvent
 import com.keystone.health.core.domain.ContactPolicy
@@ -247,68 +248,109 @@ fun main() {
         "indeterminate decisions list the missing facts",
     )
 
-    val commercial = routeCoverage(ScopingAnswers(PlanType.COMMERCIAL, false, "PA", false))
-    check(
-        commercial.any { it is TrackDecision.Applicable && it.track == AppealTrack.STATE_EXTERNAL_REVIEW },
-        "fully insured PA commercial gets external review",
-    )
-    check(
-        commercial.any { it is TrackDecision.Excluded && it.track == AppealTrack.STATE_FAIR_HEARING },
-        "commercial is excluded from the fair hearing",
-    )
-    check(
-        commercial.any { it is TrackDecision.Excluded && it.track == AppealTrack.FEDERAL_PPDR },
-        "insured claims are excluded from PPDR",
+    fun scope(
+        planType: PlanType,
+        selfFunded: Boolean? = false,
+        managedCare: Boolean? = null,
+        state: String = "PA",
+        exhausted: Boolean? = true,
+        basis: DenialBasis? = DenialBasis.MEDICAL_NECESSITY,
+        uninsured: Boolean? = false,
+    ): List<TrackDecision> = routeCoverage(
+        ScopingAnswers(planType, selfFunded, managedCare, state, exhausted, basis, uninsured),
     )
 
-    val selfFunded = routeCoverage(ScopingAnswers(PlanType.COMMERCIAL, true, "PA", false))
-    check(
-        selfFunded.any { it is TrackDecision.Excluded && it.track == AppealTrack.STATE_EXTERNAL_REVIEW },
-        "self-funded plans are excluded from external review",
-    )
-    check(
-        selfFunded.any { it is TrackDecision.Applicable && it.track == AppealTrack.PLAN_INTERNAL_APPEAL },
-        "internal appeal still applies",
-    )
+    fun List<TrackDecision>.isApplicable(track: AppealTrack): Boolean =
+        any { it is TrackDecision.Applicable && it.track == track }
 
-    val medicaid = routeCoverage(ScopingAnswers(PlanType.MEDICAID_MANAGED_CARE, false, "PA", false))
+    fun List<TrackDecision>.isExcluded(track: AppealTrack): Boolean =
+        any { it is TrackDecision.Excluded && it.track == track }
+
+    val commercial = scope(PlanType.COMMERCIAL)
     check(
-        medicaid.any { it is TrackDecision.Applicable && it.track == AppealTrack.STATE_FAIR_HEARING },
-        "Medicaid gets a fair hearing",
+        commercial.isApplicable(AppealTrack.STATE_EXTERNAL_REVIEW),
+        "fully insured PA commercial with an exhausted clinical appeal gets PID review",
     )
-    check(
-        medicaid.first { it.track == AppealTrack.STATE_EXTERNAL_REVIEW } is TrackDecision.Excluded,
-        "Medicaid does not use PID external review",
-    )
+    check(commercial.isExcluded(AppealTrack.STATE_FAIR_HEARING), "commercial plans are excluded from the fair hearing")
+    check(commercial.isExcluded(AppealTrack.FEDERAL_EXTERNAL_REVIEW), "fully insured plans use the state process")
 
     check(
-        routeCoverage(ScopingAnswers(PlanType.CHIP, false, "PA", false))
-            .any { it is TrackDecision.Applicable && it.track == AppealTrack.STATE_FAIR_HEARING },
-        "CHIP gets a fair hearing",
+        scope(PlanType.COMMERCIAL, basis = DenialBasis.BENEFIT_EXCLUSION)
+            .isExcluded(AppealTrack.STATE_EXTERNAL_REVIEW),
+        "benefit denials are excluded from PID external review",
+    )
+    check(
+        scope(PlanType.COMMERCIAL, exhausted = false)
+            .first { it.track == AppealTrack.STATE_EXTERNAL_REVIEW } is TrackDecision.Indeterminate,
+        "unexhausted internal appeal is indeterminate",
+    )
+    check(
+        scope(PlanType.COMMERCIAL, exhausted = null)
+            .first { it.track == AppealTrack.STATE_EXTERNAL_REVIEW } is TrackDecision.Indeterminate,
+        "unknown exhaustion is indeterminate",
+    )
+    check(
+        scope(PlanType.COMMERCIAL, basis = DenialBasis.UNKNOWN)
+            .first { it.track == AppealTrack.STATE_EXTERNAL_REVIEW } is TrackDecision.Indeterminate,
+        "unknown denial basis is indeterminate",
+    )
+
+    val selfFundedScope = scope(PlanType.COMMERCIAL, selfFunded = true)
+    check(
+        selfFundedScope.isExcluded(AppealTrack.STATE_EXTERNAL_REVIEW),
+        "self-funded plans are excluded from PID review",
+    )
+    check(selfFundedScope.isApplicable(AppealTrack.PLAN_INTERNAL_APPEAL), "internal appeal still applies")
+    check(
+        selfFundedScope.first { it.track == AppealTrack.FEDERAL_EXTERNAL_REVIEW } is TrackDecision.Indeterminate,
+        "federal external review for self-funded plans stays indeterminate until verified",
+    )
+
+    val medicaid = scope(PlanType.MEDICAID_MANAGED_CARE, managedCare = true)
+    check(
+        medicaid.isApplicable(AppealTrack.MEDICAID_EXTERNAL_GRIEVANCE),
+        "Medicaid managed care gets external grievance review",
+    )
+    check(medicaid.isApplicable(AppealTrack.STATE_FAIR_HEARING), "Medicaid gets a fair hearing")
+    check(medicaid.isExcluded(AppealTrack.STATE_EXTERNAL_REVIEW), "Medicaid does not use PID commercial review")
+
+    val chip = scope(PlanType.CHIP, managedCare = true)
+    check(
+        chip.isApplicable(AppealTrack.MEDICAID_EXTERNAL_GRIEVANCE),
+        "CHIP managed care gets external grievance review",
+    )
+    check(
+        chip.first { it.track == AppealTrack.STATE_FAIR_HEARING } is TrackDecision.Indeterminate,
+        "CHIP fair-hearing eligibility stays indeterminate",
     )
 
     check(
-        routeCoverage(ScopingAnswers(PlanType.COMMERCIAL, null, "PA", false))
-            .all { it is TrackDecision.Indeterminate },
-        "missing self-funded status yields indeterminate decisions",
+        scope(PlanType.MEDICAID_MANAGED_CARE, managedCare = null)
+            .first { it.track == AppealTrack.MEDICAID_EXTERNAL_GRIEVANCE } is TrackDecision.Indeterminate,
+        "unknown managed-care status is indeterminate",
     )
 
+    val outOfState = scope(PlanType.COMMERCIAL, state = "NY")
     check(
-        routeCoverage(ScopingAnswers(PlanType.COMMERCIAL, false, "PA", true))
-            .any { it is TrackDecision.Applicable && it.track == AppealTrack.FEDERAL_PPDR },
-        "uninsured self-pay gets PPDR",
-    )
-
-    val outOfState = routeCoverage(ScopingAnswers(PlanType.COMMERCIAL, false, "NY", false))
-    check(
-        outOfState.any { it is TrackDecision.Indeterminate && it.track == AppealTrack.STATE_EXTERNAL_REVIEW },
-        "non-PA members are indeterminate for PA tracks",
+        outOfState.isExcluded(AppealTrack.STATE_EXTERNAL_REVIEW),
+        "non-PA issuing state is excluded from PA review",
     )
     check(
         outOfState.none { it is TrackDecision.Applicable && it.track == AppealTrack.STATE_EXTERNAL_REVIEW },
-        "non-PA members never get PA external review",
+        "non-PA never gets PA external review",
     )
-    checkFails("scoping rejects a malformed state code") { ScopingAnswers(stateCode = "Pennsylvania") }
+
+    check(
+        scope(PlanType.COMMERCIAL, uninsured = true).isApplicable(AppealTrack.FEDERAL_PPDR),
+        "uninsured self-pay gets PPDR",
+    )
+    check(
+        scope(PlanType.COMMERCIAL, uninsured = null)
+            .first { it.track == AppealTrack.FEDERAL_PPDR } is TrackDecision.Indeterminate,
+        "unknown self-pay status is indeterminate for PPDR",
+    )
+
+    checkFails("scoping rejects a malformed state code") { ScopingAnswers(issuingStateCode = "Pennsylvania") }
 
     println("OK: $checks checks passed")
 }

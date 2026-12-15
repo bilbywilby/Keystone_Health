@@ -13,7 +13,7 @@ d4ac41210e1c02821c56e24a743c97e4dea384a2b0c5b901923e118715cfa137  claims_verify/
 02275d383a318153c9ed1bd1d0dcc6f20a4d3af96f7f581a5fa1918167173525  core/data/pa_medicaid/src/main/kotlin/com/keystone/health/core/data/pamedicaid/PaMedicaidRules.kt
 3d6cec01d451edf4bcc595bfa4b8092243189b42731804e82705c1a39c304bca  core/data/pa_medicaid/src/main/kotlin/com/keystone/health/core/data/pamedicaid/RuleProvenance.kt
 ce923194ce8ddf84d25c3d939372c1fee01536e184dd983abeee01827fe3d70e  core/domain/src/main/kotlin/com/keystone/health/core/domain/ContactFrequency.kt
-616891a35eb49219d0be2d4918463d1d84a5f42811ad8a7b58212e8d68cc6400  core/domain/src/main/kotlin/com/keystone/health/core/domain/CoverageScoping.kt
+e6294c842f26e0c42861f5744377d7b0c90f9a711eac69204ef5c8ee03238ed6  core/domain/src/main/kotlin/com/keystone/health/core/domain/CoverageScoping.kt
 0d5a86ebb8e245f73910e0dd167b82cbfebb437ae9dd22f45182385acd40c0ac  core/domain/src/main/kotlin/com/keystone/health/core/domain/DenialCode.kt
 da53e0c092616895d677628c940c34c8c4fdecf4b70996af09fc1c3112548999  core/domain/src/main/kotlin/com/keystone/health/core/domain/Grievance.kt
 c512440e763760166f8512f383ab9de1e1bc8374d8bc8f3d9aca8cfcd3e68e38  core/domain/src/main/kotlin/com/keystone/health/core/domain/Member.kt
@@ -37,4 +37,4 @@ a8d32eb5a71eec27104f2acaf138152fd9e5c0759b7e6fd33cafdacf9e0e18bb  providers_veri
 443fc2feaca710bcb3d215eb803c75479731ad0132c2cfd07e447a8485fd08e5  scripts/test_publish_annotated_tag.sh
 a7bbce8ebae6bd4f52dc49636fd111c44f0707820e90980a3f323649ee6f3979  scripts/verify_all.sh
 f13b170d92cfbdc1879c4c39cf86f29db47279ad6779fae67ab13f9d5f767e0c  tests/test_publish_annotated_tag.py
-e62a9bd4400ef17c65c4176026de324677ec3a55ac3e9ec5d9b42f775be87430  verify/src/main/kotlin/verify/Main.kt
+6a5243dbe8b04b8b52b5b0c5289283702565707a8b2d26bdbb5c9616009645d5  verify/src/main/kotlin/verify/Main.kt
