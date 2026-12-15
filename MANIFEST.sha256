@@ -1,6 +1,7 @@
 1b9607ec00f8f5f49daac00c3a35565628952605f50c0d0383ff187f44fca05a  .gitignore
 5c88bdee1daf3c1ee3f3210ffd01292fa3f238d4aa32c469dad95f1588b41d58  README.md
 b1861d1b01595330517772aa7d11ebecca53cf4d64ab61aa2ba59ee6fb9dff25  appeals_verify/src/main/kotlin/verify/AppealsMain.kt
+fb8a325ab333ec0ad69ce84e1684e08eb61a3e875c9bf791b807402db20c970d  audit_verify/src/main/kotlin/verify/AuditMain.kt
 d4ac41210e1c02821c56e24a743c97e4dea384a2b0c5b901923e118715cfa137  claims_verify/src/main/kotlin/verify/ClaimsMain.kt
 7c0ce6ac2973bee71191f60d77d8200e5547435f586afed7602ea766e46fddb4  core/data/model/src/main/kotlin/com/keystone/health/core/data/model/Claims.kt
 636ef11cfb2ed1f75372f525ce4ba9c57c8ccb9607d9a9c64b32bd62b4481a13  core/data/pa_medicaid/src/main/kotlin/com/keystone/health/core/data/pamedicaid/PaMedicaidDataset.kt
@@ -17,6 +18,7 @@ d771b4c3bd290b54cd1d99a2573b3d2cc7f5b66d7a9531dd82dae9b6d14dd529  docs/DEIDENTIF
 3a8c06636e300521eb22677e9d3d83c1d56dd1e4e4229711b0a08b2a24ec2861  docs/HELPER_CONTRACT.md
 c64d1ca18fa6c158ca68371734d4cd109b8e6441e385432936e29cc3f1ce4bbc  feature/appeals/src/main/kotlin/com/keystone/health/feature/appeals/AppealDeadline.kt
 e7b708ea6deff3399bf0a718c021738f800977766fa798c131bd0f8fe9b03aee  feature/appeals/src/main/kotlin/com/keystone/health/feature/appeals/AppealStepProgress.kt
+eb5068ae29c787bcbfc7bfc4169be8fc95c54cdf44dca714e3459807003cee2a  feature/audit/src/main/kotlin/com/keystone/health/feature/audit/AuditDashboardModels.kt
 cf225de2720e76b8c171d09ca8bf89cc6fb92eed66da4ae9c57e4cc61f5190b6  feature/claims/src/main/kotlin/com/keystone/health/feature/claims/ClaimAudit.kt
 a7cad83e1c919e9a4cf60dd54c30b1f01d08744798afba34dc9a784d989b4335  feature/providers/src/main/kotlin/com/keystone/health/feature/providers/ProviderDirectory.kt
 5bbe9ba8d1e846814059f3090068f4f01cbce7925678660ba1279385c65dea26  privacy_verify/src/main/kotlin/verify/PrivacyMain.kt

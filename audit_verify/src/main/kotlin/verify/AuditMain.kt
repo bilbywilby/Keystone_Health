@@ -1,0 +1,189 @@
+package verify
+
+import com.keystone.health.feature.audit.AdaptivePaneState
+import com.keystone.health.feature.audit.AppealChecklist
+import com.keystone.health.feature.audit.AllowedVariance
+import com.keystone.health.feature.audit.BuildProvenance
+import com.keystone.health.feature.audit.CarrierRate
+import com.keystone.health.feature.audit.ChecklistItem
+import com.keystone.health.feature.audit.ClaimFilter
+import com.keystone.health.feature.audit.ClaimRow
+import com.keystone.health.feature.audit.LedgerStep
+import com.keystone.health.feature.audit.LedgerStepState
+import com.keystone.health.feature.audit.OopInputs
+import com.keystone.health.feature.audit.PaneMode
+import com.keystone.health.feature.audit.PseudonymLineage
+import com.keystone.health.feature.audit.RatingAreaComparison
+import com.keystone.health.feature.audit.RuleReference
+import com.keystone.health.feature.audit.VarianceFlag
+import com.keystone.health.feature.audit.WaterfallSlice
+import com.keystone.health.feature.audit.WindowWidth
+import java.math.BigDecimal
+
+private var checks = 0
+private val failures = mutableListOf<String>()
+
+private fun check(condition: Boolean, message: String) {
+    checks++
+    if (!condition) failures += message
+}
+
+private fun checkFails(message: String, block: () -> Unit) {
+    checks++
+    try {
+        block()
+    } catch (expected: IllegalArgumentException) {
+        return
+    }
+    failures += message
+}
+
+fun main() {
+    val zero = BigDecimal.ZERO
+
+    // 1. Rating area comparison
+    val rateA = CarrierRate("Ambetter", "CECO-1", BigDecimal("37.85"), "RA8", "https://example.test/a", true)
+    val rateB = CarrierRate("Highmark", "HGHM-1", BigDecimal("17.75"), "RA8", "https://example.test/b", true)
+    val comparison = RatingAreaComparison("RA8", 2027, listOf(rateB, rateA))
+    check(comparison.sortedByRate().first().carrier == "Ambetter", "rating sort is descending")
+    check(comparison.verifiedCount == 2, "verified count")
+    check(comparison.isPublishable, "publishable when verified and sourced")
+    check(
+        !comparison.copy(carriers = listOf(rateA.copy(verified = false, sourceUrl = null))).isPublishable,
+        "not publishable when unverified",
+    )
+    checkFails("verified rate without source rejected") { rateA.copy(verified = true, sourceUrl = null) }
+    checkFails("invalid rating area rejected") { rateA.copy(ratingArea = "RA10") }
+    checkFails("carrier area mismatch rejected") { RatingAreaComparison("RA7", 2027, listOf(rateA)) }
+
+    // 2. Allowed variance
+    val variance = AllowedVariance(
+        BigDecimal("100.00"), BigDecimal("122.04"), BigDecimal("122.04"), BigDecimal("15.00"),
+    )
+    check(variance.delta.compareTo(zero) == 0, "variance delta is zero")
+    check(variance.variancePct.compareTo(BigDecimal("22.04")) == 0, "variance percent: ${variance.variancePct}")
+    check(VarianceFlag.OVER_TOLERANCE in variance.flags, "over-tolerance flag")
+    check(variance.expectedRatio == 1f, "expected ratio clamps at 1")
+    val zeroPrior = AllowedVariance(
+        zero, BigDecimal("50.00"), BigDecimal("10.00"), BigDecimal("15.00"), ratingAreaMatches = false,
+    )
+    check(VarianceFlag.ZERO_PRIOR_WITH_POSITIVE_ALLOWED in zeroPrior.flags, "zero-prior flag")
+    check(VarianceFlag.RATING_AREA_MISMATCH in zeroPrior.flags, "rating mismatch flag")
+    check(zeroPrior.variancePct.compareTo(BigDecimal("999.99")) == 0, "zero-prior sentinel")
+    check(
+        AllowedVariance(BigDecimal("100.00"), BigDecimal("110.00"), BigDecimal("100.00")).flags.isEmpty(),
+        "within tolerance has no flags",
+    )
+    checkFails("negative prior rejected") { AllowedVariance(BigDecimal("-1"), zero, zero) }
+
+    // 3. OOP waterfall
+    val oop = OopInputs(
+        BigDecimal("1200.00"), BigDecimal("1000.00"), BigDecimal("300.00"),
+        BigDecimal("20.00"), BigDecimal("500.00"),
+    )
+    check(oop.deductibleApplied.compareTo(BigDecimal("300.00")) == 0, "deductible applied")
+    check(oop.coinsurance.compareTo(BigDecimal("140.00")) == 0, "coinsurance")
+    check(oop.patientResponsibility.compareTo(BigDecimal("440.00")) == 0, "patient responsibility")
+    check(oop.slices().size == 5 && WaterfallSlice.PATIENT_RESPONSIBILITY in oop.slices(), "five slices")
+    check(
+        oop.copy(oopMaxRemaining = BigDecimal("400.00")).patientResponsibility
+            .compareTo(BigDecimal("400.00")) == 0,
+        "OOP max caps responsibility",
+    )
+    checkFails("coinsurance over 100 rejected") { oop.copy(coinsurancePct = BigDecimal("101")) }
+
+    // 4. Step machine
+    var step = LedgerStepState()
+    check(step.step == LedgerStep.SELECT, "initial step")
+    step = step.fileSelected()
+    check(step.step == LedgerStep.VALIDATE && step.busy, "file selected")
+    step = step.validated(2)
+    check(step.step == LedgerStep.REVIEW && !step.busy, "validated")
+    check(step.copy(step = LedgerStep.SELECT).exportStarted().step == LedgerStep.SELECT, "export ignored outside review")
+    step = step.exportStarted()
+    check(step.step == LedgerStep.EXPORT && step.busy, "export started")
+    step = step.exported(120)
+    check(step.step == LedgerStep.DONE && step.message!!.contains("120"), "exported")
+    check(LedgerStepState().fileSelected().validated(0).step == LedgerStep.SELECT, "zero entries returns")
+    check(LedgerStepState().fileSelected().invalid("bad").message == "Invalid: bad", "invalid message")
+    check(!LedgerStepState(step = LedgerStep.EXPORT, busy = true).failed("disk").busy, "failure clears busy")
+
+    // 5. Claim filter
+    val rows = listOf(
+        ClaimRow("C1", "99214", "Highmark", "PA_SOL", "2026-01-10"),
+        ClaimRow("C2", "99213", "UPMC", null, "2026-02-11"),
+        ClaimRow("C3", "99214", "Highmark", "NSA", "2026-03-12"),
+    )
+    check(ClaimFilter().apply(rows).size == 3, "empty filter returns all")
+    check(ClaimFilter(query = "highmark").apply(rows).map { it.id } == listOf("C1", "C3"), "query carrier")
+    check(ClaimFilter(cpts = setOf("99214")).apply(rows).map { it.id } == listOf("C1", "C3"), "cpt filter")
+    check(
+        ClaimFilter(cpts = setOf("99214"), carriers = setOf("Highmark"), anomalyCodes = setOf("NSA"))
+            .apply(rows).map { it.id } == listOf("C3"),
+        "combined filters",
+    )
+    check(ClaimFilter(anomalyCodes = setOf("PA_SOL")).apply(rows).map { it.id } == listOf("C1"), "anomaly filter")
+    check(ClaimFilter(query = "2026-02").apply(rows).map { it.id } == listOf("C2"), "date query")
+    check(ClaimFilter(query = "zzz").apply(rows).isEmpty(), "no match")
+
+    // 6. Checklist
+    val items = listOf(
+        ChecklistItem("eob", "EOB"),
+        ChecklistItem("bill", "Itemized bill"),
+        ChecklistItem("note", "Notes", required = false),
+    )
+    var checklist = AppealChecklist(items)
+    check(!checklist.isReady, "not ready initially")
+    checklist = checklist.toggle("eob").toggle("bill")
+    check(checklist.isReady, "ready with required items checked")
+    check(checklist.requiredChecked == 2 && checklist.requiredTotal == 2, "required counts")
+    check("bill" !in checklist.undo()!!.checked, "undo restores previous set")
+    check(checklist.undo()!!.undo()!!.undo() == null, "undo history exhausted")
+    checkFails("unknown checklist key rejected") { checklist.toggle("missing") }
+    check(
+        AppealChecklist(listOf(ChecklistItem("a", "A", required = false))).isReady,
+        "no required items is ready",
+    )
+
+    // 7. Lineage
+    val digest = "ab".repeat(32)
+    val lineage = PseudonymLineage("salt-v2", "member", digest)
+    check(lineage.displayPrefix == "abababababab", "display prefix")
+    check(!lineage.display().contains(digest), "full digest is not displayed")
+    checkFails("uppercase digest rejected") { PseudonymLineage("salt-v2", "member", digest.uppercase()) }
+    checkFails("unknown domain rejected") { PseudonymLineage("salt-v2", "subscriber", digest) }
+    checkFails("blank salt rejected") { PseudonymLineage(" ", "member", digest) }
+
+    // 8. Provenance
+    val provenance = BuildProvenance("0.2.1", 5, "v0.2.1", manifestVerified = true, stdlibOnly = true)
+    check(provenance.isTraceable, "traceable with tag and manifest")
+    check(!provenance.copy(manifestVerified = false).isTraceable, "not traceable without manifest")
+    check(!provenance.copy(gitTag = null).isTraceable, "not traceable without tag")
+    check(provenance.chips().size == 4 && provenance.chips().first() == "v0.2.1 (5)", "chips")
+    checkFails("blank version rejected") { BuildProvenance(" ", 5, null, false, true) }
+
+    // 9. Rule reference
+    val rule = RuleReference(
+        "PA_SOL", "Statute of limitations", "You may have four years to sue.",
+        "42 Pa.C.S. 5525(a)", "https://example.test/sol", "2026-01-01", true,
+    )
+    check(rule.badge == "verified", "verified badge")
+    check(rule.copy(verified = false).badge == "unverified", "unverified badge")
+    checkFails("verified without source rejected") { rule.copy(sourceUrl = null) }
+    checkFails("http source rejected") { rule.copy(sourceUrl = "http://example.test") }
+
+    // 10. Adaptive pane
+    check(AdaptivePaneState.fromWidthDp(599).width == WindowWidth.COMPACT, "599 is compact")
+    check(AdaptivePaneState.fromWidthDp(600).width == WindowWidth.MEDIUM, "600 is medium")
+    check(AdaptivePaneState.fromWidthDp(839).width == WindowWidth.MEDIUM, "839 is medium")
+    check(AdaptivePaneState.fromWidthDp(840).width == WindowWidth.EXPANDED, "840 is expanded")
+    check(AdaptivePaneState.fromWidthDp(599).mode == PaneMode.SINGLE, "compact is single pane")
+    check(AdaptivePaneState.fromWidthDp(600).mode == PaneMode.LIST_DETAIL, "medium is list-detail")
+    check(AdaptivePaneState.fromWidthDp(840).select("C1").selectedId == "C1", "selection is stored")
+
+    if (failures.isNotEmpty()) {
+        failures.forEach { println("FAIL: $it") }
+        kotlin.system.exitProcess(1)
+    }
+    println("OK: $checks audit dashboard checks passed")
+}
