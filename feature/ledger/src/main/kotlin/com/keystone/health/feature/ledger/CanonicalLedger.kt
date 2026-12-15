@@ -153,4 +153,17 @@ object LedgerChainVerifier {
         }
         return true
     }
+
+    /**
+     * For a sealed audit log, an empty chain is invalid. Plain JSONL stores can
+     * still use [verifyOptional] or [verifyChain] (which accepts empty as
+     * vacuously valid).
+     */
+    fun verifySealedChain(
+        entries: List<LedgerEntry>,
+        maxLineBytes: Int = 1_048_576,
+    ): Boolean {
+        require(entries.isNotEmpty()) { "sealed ledger must not be empty" }
+        return verifyChain(entries, maxLineBytes)
+    }
 }

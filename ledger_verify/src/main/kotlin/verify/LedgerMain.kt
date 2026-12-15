@@ -114,6 +114,30 @@ fun main() {
         LedgerChainVerifier.fromJsonObjects(listOf(mapOf("seq" to 1L)))
     }
 
+    checkFails("sealed empty chain is rejected") {
+        LedgerChainVerifier.verifySealedChain(emptyList())
+    }
+    check(LedgerChainVerifier.verifySealedChain(chain), "sealed non-empty chain verifies")
+
+    val single = chain.take(1)
+    val singleLine = CanonicalJson.encodeValue(
+        linkedMapOf(
+            "sequence" to single[0].sequence,
+            "prevHash" to single[0].prevHash,
+            "payload" to single[0].payloadFields,
+            "entryHash" to single[0].entryHash,
+        ),
+    )
+    val singleBytes = singleLine.toByteArray(java.nio.charset.StandardCharsets.UTF_8).size
+    check(
+        LedgerChainVerifier.verifyChain(single, maxLineBytes = singleBytes),
+        "line exactly at the byte cap passes",
+    )
+    check(
+        !LedgerChainVerifier.verifyChain(single, maxLineBytes = singleBytes - 1),
+        "line one byte over the cap fails",
+    )
+
     if (failures.isNotEmpty()) {
         failures.forEach { println("FAIL: $it") }
         kotlin.system.exitProcess(1)
