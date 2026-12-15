@@ -15,6 +15,7 @@ Saved from chat (untracked workspace drafts, not committed):
 - `account_deletion_services_raw_paste.txt` — raw pasted account-deletion service list chunk (needs normalization/dedup).
 - `delete_finder_global_index_plan.md` — Delete-Finder/Global Account Deletion Index architecture + roadmap draft.
 - `repository_environment_audit_suite.md` — repo audit/diagnostic command suite note (as pasted; includes PA_Health_Folded_2026 reference).
+- `server_staging_static_dhcp_runbook.md` — static DHCP reservation / Netplan fallback runbook.
 - `forensic_analysis_2026_health_insurance_ecosystem.md` — 2026 PA/NSA/ERISA/MPFS forensic analysis draft (verify citations).
 - `forensic_api_stack_deployment_guide.md` — FastAPI/Postgres/Redis/K8s forensic API stack draft.
 - `android_jetpack_compose_architect_prompt.md` — Android/Compose multi-module generation prompt template.
