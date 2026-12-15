@@ -234,9 +234,9 @@ data class ClaimFilter(
 ) {
     fun apply(rows: List<ClaimRow>): List<ClaimRow> {
         val text = query.trim()
-        val cptSet = cpts.map { it.uppercase() }.toSet()
-        val carrierSet = carriers.map { it.uppercase() }.toSet()
-        val anomalySet = anomalyCodes.map { it.uppercase() }.toSet()
+        val cptSet = cpts.map { it.trim().uppercase() }.filter { it.isNotEmpty() }.toSet()
+        val carrierSet = carriers.map { it.trim().uppercase() }.filter { it.isNotEmpty() }.toSet()
+        val anomalySet = anomalyCodes.map { it.trim().uppercase() }.filter { it.isNotEmpty() }.toSet()
 
         return rows.filter { row ->
             val matchesQuery = text.isEmpty() || listOf(

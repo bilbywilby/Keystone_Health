@@ -414,8 +414,21 @@ fun main() {
         "exact CPT chip matches",
     )
     check(
-        ClaimFilter(cpts = setOf(" 99214 ")).apply(rows).isEmpty(),
-        "padded chip is not trimmed and matches nothing",
+        ClaimFilter(cpts = setOf(" 99214 ")).apply(rows).map { it.id } == listOf("C1", "C3"),
+        "padded CPT chip is trimmed and matches",
+    )
+    check(
+        ClaimFilter(anomalyCodes = setOf("\tnsa\n")).apply(rows).map { it.id } == listOf("C3"),
+        "padded anomaly chip is trimmed and matches",
+    )
+    check(
+        ClaimFilter(cpts = setOf("   ")).apply(rows).size == 3,
+        "whitespace-only chip is ignored",
+    )
+    check(
+        ClaimFilter(cpts = setOf("99214", " 99214 ", "\t99214\n")).apply(rows) ==
+            ClaimFilter(cpts = setOf("99214")).apply(rows),
+        "trimmed duplicate chips collapse",
     )
     check(
         ClaimFilter(cpts = setOf("99214"), anomalyCodes = setOf("NSA")).apply(rows).map { it.id } ==
