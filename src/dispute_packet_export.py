@@ -30,8 +30,12 @@ from typing import Any, Sequence
 
 __all__ = [
     "PacketExportError",
+    "assemble_evidence_packet",
+    "audit_finding_to_packet_dict",
     "build_claim_packet",
+    "recompute_evidence_packet_digest",
     "render_claim_markdown",
+    "verify_evidence_packet",
     "write_dispute_packet",
     "main",
 ]
@@ -119,6 +123,41 @@ def _findings(claim: dict[str, Any]) -> list[dict[str, Any]]:
 
 def _severity_rank(sev: str) -> int:
     return {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2, "LOW": 3, "INFO": 4}.get(str(sev).upper(), 9)
+
+
+def audit_finding_to_packet_dict(finding: Any) -> dict[str, Any]:
+    """Map an AuditFinding (or dict-like finding) to the packet finding shape.
+
+    Relocated from audit_report_cli (second-caller/absorption trigger). Handles
+    real AuditFinding attributes (summary/statute/template_code) and dict inputs.
+    """
+    if isinstance(finding, dict):
+        rule_id = finding.get("rule_id") or finding.get("code") or "UNKNOWN_RULE"
+        severity = finding.get("severity")
+        severity = severity.value if hasattr(severity, "value") else str(severity or "INFO")
+        message = finding.get("summary") or finding.get("message") or finding.get("description") or ""
+        citation = finding.get("statute") or finding.get("citation") or ""
+        template = finding.get("template_code")
+        template = template.value if hasattr(template, "value") else template
+        return {
+            "rule_id": str(rule_id),
+            "severity": severity,
+            "message": str(message),
+            "citation": str(citation),
+            "template_code": template,
+        }
+
+    severity = getattr(finding, "severity", "INFO")
+    severity = severity.value if hasattr(severity, "value") else str(severity)
+    template = getattr(finding, "template_code", None)
+    template = template.value if hasattr(template, "value") else template
+    return {
+        "rule_id": str(getattr(finding, "rule_id", "UNKNOWN_RULE")),
+        "severity": severity,
+        "message": str(getattr(finding, "summary", getattr(finding, "message", ""))),
+        "citation": str(getattr(finding, "statute", getattr(finding, "citation", ""))),
+        "template_code": template,
+    }
 
 
 def render_claim_markdown(claim: dict[str, Any], *, as_of: str) -> str:
@@ -270,6 +309,74 @@ def write_dispute_packet(
     for name, data in files.items():
         _atomic_write_bytes(packet_dir / name, data, force=force)
     return packet_dir
+
+
+# --- Evidence-bundle composition (absorbed from pa_addons.dispute_packet, single pipeline) ---
+
+EVIDENCE_DOCUMENT_ROLES = {"bill", "eob", "denial_letter", "correspondence", "other"}
+
+
+def _canonical_bytes(payload: object) -> bytes:
+    return json.dumps(payload, indent=2, sort_keys=True, ensure_ascii=False).encode("utf-8")
+
+
+def file_sha256(path: str | Path) -> str:
+    h = hashlib.sha256()
+    with Path(path).open("rb") as fh:
+        for chunk in iter(lambda: fh.read(65536), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def assemble_evidence_packet(documents: Sequence[dict[str, Any]]) -> dict[str, Any]:
+    """Assemble a deterministic evidence packet manifest from document records.
+
+    Each document must provide: role, file, sha256. Optional: intake_utc.
+    No I/O beyond caller-provided values; callers may compute sha256 via file_sha256().
+    """
+    normalized: list[dict[str, Any]] = []
+    seen: set[tuple[str, str]] = set()
+    for doc in documents:
+        if not isinstance(doc, dict):
+            raise PacketExportError("document must be an object")
+        role = str(doc.get("role") or "").strip()
+        name = str(doc.get("file") or "").strip()
+        sha = str(doc.get("sha256") or "").strip()
+        if role not in EVIDENCE_DOCUMENT_ROLES:
+            raise PacketExportError(f"unknown role: {role!r}")
+        if not name or not sha:
+            raise PacketExportError("document requires file and sha256")
+        key = (role, name)
+        if key in seen:
+            raise PacketExportError(f"duplicate document entry: {role}:{name}")
+        seen.add(key)
+        entry = {"role": role, "file": name, "sha256": sha}
+        if doc.get("intake_utc"):
+            entry["intake_utc"] = str(doc["intake_utc"])
+        normalized.append(entry)
+    normalized.sort(key=lambda d: (d["role"], d["file"]))
+    packet: dict[str, Any] = {
+        "packet_type": "keystone_evidence_packet",
+        "schema_version": "1.0",
+        "packet_spec_version": "1",
+        "documents": normalized,
+    }
+    packet["packet_sha256"] = _sha256_bytes(_canonical_bytes({"documents": normalized}))
+    return packet
+
+
+def recompute_evidence_packet_digest(packet: dict[str, Any]) -> str:
+    docs = packet.get("documents")
+    if not isinstance(docs, list):
+        raise PacketExportError("packet.documents must be a list")
+    return _sha256_bytes(_canonical_bytes({"documents": docs}))
+
+
+def verify_evidence_packet(packet: dict[str, Any]) -> bool:
+    expected = packet.get("packet_sha256")
+    if not isinstance(expected, str) or not expected:
+        return False
+    return recompute_evidence_packet_digest(packet) == expected
 
 
 def _load_claims_from_json(path: Path) -> list[dict[str, Any]]:

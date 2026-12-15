@@ -1655,7 +1655,11 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.export_packet_dir is not None and not args.check_only:
         try:
-            from src.dispute_packet_export import build_claim_packet, write_dispute_packet
+            from src.dispute_packet_export import (
+                audit_finding_to_packet_dict,
+                build_claim_packet,
+                write_dispute_packet,
+            )
 
             written = 0
             for claim, report, matched in filtered_items:
@@ -1663,16 +1667,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                     "claim_id": getattr(claim, "claim_id", ""),
                     "status": getattr(report, "status", None).value if getattr(report, "status", None) is not None else "UNKNOWN",
                     "collector_track": getattr(getattr(claim, "collector_type", None), "value", None),
-                    "findings": [
-                        {
-                            "rule_id": f.rule_id,
-                            "severity": f.severity.value if hasattr(f.severity, "value") else str(f.severity),
-                            "message": getattr(f, "summary", getattr(f, "message", "")),
-                            "citation": getattr(f, "statute", getattr(f, "citation", "")),
-                            "template_code": f.template_code.value if hasattr(getattr(f, "template_code", None), "value") else getattr(f, "template_code", None),
-                        }
-                        for f in matched
-                    ],
+                    "findings": [audit_finding_to_packet_dict(f) for f in matched],
                 }
                 packet = build_claim_packet(claim_obj, as_of=as_of.isoformat())
                 write_dispute_packet(packet, args.export_packet_dir, force=args.force)

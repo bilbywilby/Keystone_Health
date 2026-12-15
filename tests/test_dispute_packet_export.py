@@ -150,3 +150,27 @@ class TestDisputePacketExport(unittest.TestCase):
             self.assertEqual(packet_dir.stat().st_mode & 0o777, 0o700)
             for name in ("summary.json", "report.md", "checklist.md", "manifest.json"):
                 self.assertEqual((packet_dir / name).stat().st_mode & 0o777, 0o600)
+
+    def test_audit_finding_adapter_handles_object(self) -> None:
+        from types import SimpleNamespace
+        f = SimpleNamespace(rule_id="R1", severity=SimpleNamespace(value="HIGH"), summary="S", statute="CIT", template_code=SimpleNamespace(value="TPL"))
+        d = __import__("src.dispute_packet_export", fromlist=["audit_finding_to_packet_dict"]).audit_finding_to_packet_dict(f)
+        self.assertEqual(d["rule_id"], "R1")
+        self.assertEqual(d["severity"], "HIGH")
+        self.assertEqual(d["message"], "S")
+        self.assertEqual(d["citation"], "CIT")
+        self.assertEqual(d["template_code"], "TPL")
+
+    def test_evidence_packet_assemble_and_verify(self) -> None:
+        from src.dispute_packet_export import assemble_evidence_packet, recompute_evidence_packet_digest, verify_evidence_packet
+        packet = assemble_evidence_packet([
+            {"role": "bill", "file": "bill.pdf", "sha256": "a" * 64},
+            {"role": "eob", "file": "eob.pdf", "sha256": "b" * 64, "intake_utc": "2026-12-15T00:00:00Z"},
+        ])
+        self.assertEqual(packet["packet_type"], "keystone_evidence_packet")
+        self.assertEqual(packet["packet_spec_version"], "1")
+        self.assertTrue(verify_evidence_packet(packet))
+        self.assertEqual(recompute_evidence_packet_digest(packet), packet["packet_sha256"])
+        bad = dict(packet)
+        bad["documents"] = list(packet["documents"]) + [{"role":"other","file":"x","sha256":"c"*64}]
+        self.assertFalse(verify_evidence_packet(bad))
