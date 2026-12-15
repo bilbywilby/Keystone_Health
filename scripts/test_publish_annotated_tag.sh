@@ -181,4 +181,33 @@ local_v24="$(git -C "$c10/repo" rev-parse refs/tags/v2.4.0)"
 [[ -z "$remote_v24_orig" ]]
 printf 'PASS: publishes to custom remote and isolates non-target remotes\n'
 
+# 12. Rejects invalid tag names under git check-ref-format
+c11="$work_dir/case11"
+init_fixture "$c11"
+for bad_tag in "v1..0" "v1.0.0/" "v1.0.0~1" "bad tag"; do
+  assert_fail "invalid tag name '$bad_tag' must be rejected" bash -c "cd \"$c11/repo\" && bash \"$target_script\" \"$bad_tag\" main origin"
+done
+[[ -z "$(git ls-remote --tags "$c11/remote.git")" ]]
+printf 'PASS: rejects invalid tag names via git check-ref-format\n'
+
+# 13. Rejects invalid branch names under git check-ref-format
+c12="$work_dir/case12"
+init_fixture "$c12"
+git -C "$c12/repo" tag -a -m "release v2.5.0" v2.5.0 HEAD
+for bad_branch in "main.lock" "bad..branch" "bad^branch" "release/"; do
+  assert_fail "invalid branch name '$bad_branch' must be rejected" bash -c "cd \"$c12/repo\" && bash \"$target_script\" v2.5.0 \"$bad_branch\" origin"
+done
+[[ -z "$(git ls-remote --tags "$c12/remote.git" refs/tags/v2.5.0)" ]]
+printf 'PASS: rejects invalid branch names via git check-ref-format\n'
+
+# 14. Rejects zero arguments and more than three positional arguments
+c13="$work_dir/case13"
+init_fixture "$c13"
+git -C "$c13/repo" tag -a -m "release v2.6.0" v2.6.0 HEAD
+
+assert_fail "zero positional arguments must be rejected" bash -c "cd \"$c13/repo\" && bash \"$target_script\""
+assert_fail "four positional arguments must be rejected" bash -c "cd \"$c13/repo\" && bash \"$target_script\" v2.6.0 main origin extra_arg"
+[[ -z "$(git ls-remote --tags "$c13/remote.git" refs/tags/v2.6.0)" ]]
+printf 'PASS: rejects zero and excess positional arguments\n'
+
 printf 'ALL TAG HARNESS CHECKS PASSED\n'
