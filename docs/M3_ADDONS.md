@@ -58,7 +58,7 @@ emergency vs. non-emergency network badges · 19 masked dual-identity header ·
 `LedgerStepState`, `ClaimFilter`, `AppealChecklist` (bounded undo),
 `PseudonymLineage`, `BuildProvenance`, `RuleReference`, `AdaptivePaneState`,
 plus `CanonicalJson` / `LedgerChainVerifier` in `feature/ledger`. All are covered
-by the executable harnesses under `scripts/verify_all.sh` in that project.
+by executable harnesses; see `HANDOVER.json` for the inventory.
 
 ## Data and legal rules
 
