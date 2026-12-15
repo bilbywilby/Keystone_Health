@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" role="img" aria-label="Keystone Health components infographic">
+  <defs>
+    <style>
+      .bg{fill:#FBFDFE;} .title{font:800 62px Inter,Arial,sans-serif;fill:#102A43;} .sub{font:600 26px Inter,Arial,sans-serif;fill:#486581;}
+      .box{rx:26;ry:26;filter:url(#s);} .label{font:800 26px Inter,Arial,sans-serif;fill:#102A43;} .small{font:500 20px Inter,Arial,sans-serif;fill:#334E68;}
+      .arrow{stroke:#627D98;stroke-width:8;fill:none;stroke-linecap:round;stroke-linejoin:round;marker-end:url(#arrow);}
+    </style>
+    <filter id="s" x="-5%" y="-10%" width="110%" height="140%"><feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#102A43" flood-opacity="0.10"/></filter>
+    <marker id="arrow" markerWidth="12" markerHeight="12" refX="10" refY="6" orient="auto"><path d="M0,0 L12,6 L0,12 Z" fill="#627D98"/></marker>
+  </defs>
+  <rect class="bg" width="1920" height="1080"/>
+  <text class="title" x="960" y="88" text-anchor="middle">KEYSTONE HEALTH COMPONENTS</text>
+  <text class="sub" x="960" y="128" text-anchor="middle">Modern local-first pipeline for PA health insurance audits</text>
+
+  <!-- row 1 -->
+  <rect class="box" x="70" y="260" width="250" height="170" fill="#E6FFFA" stroke="#0F766E" stroke-width="4"/>
+  <text class="label" x="195" y="320" text-anchor="middle">Claim Input</text>
+  <text class="small" x="195" y="355" text-anchor="middle">JSON / EOB data</text>
+  <text class="small" x="195" y="385" text-anchor="middle">user-provided files</text>
+
+  <rect class="box" x="370" y="260" width="280" height="170" fill="#EFF6FF" stroke="#2563EB" stroke-width="4"/>
+  <text class="label" x="510" y="315" text-anchor="middle">Schema + PII</text>
+  <text class="small" x="510" y="350" text-anchor="middle">Validation &amp; sanitizer</text>
+  <text class="small" x="510" y="380" text-anchor="middle">HMAC pseudonymization</text>
+
+  <rect class="box" x="700" y="240" width="320" height="210" fill="#FFF7ED" stroke="#EA580C" stroke-width="4"/>
+  <text class="label" x="860" y="305" text-anchor="middle">Audit Engine</text>
+  <text class="small" x="860" y="342" text-anchor="middle">CARC rules + rule layer</text>
+  <text class="small" x="860" y="372" text-anchor="middle">Statutory citations</text>
+  <text class="small" x="860" y="402" text-anchor="middle">Severity / risk flags</text>
+
+  <rect class="box" x="1070" y="260" width="280" height="170" fill="#F5F3FF" stroke="#7C3AED" stroke-width="4"/>
+  <text class="label" x="1210" y="315" text-anchor="middle">Deadlines + RTK</text>
+  <text class="small" x="1210" y="350" text-anchor="middle">Deadline engine</text>
+  <text class="small" x="1210" y="380" text-anchor="middle">RTK request builder</text>
+
+  <rect class="box" x="1400" y="260" width="250" height="170" fill="#ECFEFF" stroke="#0891B2" stroke-width="4"/>
+  <text class="label" x="1525" y="315" text-anchor="middle">PII Ledger</text>
+  <text class="small" x="1525" y="350" text-anchor="middle">JSONL hash/key</text>
+  <text class="small" x="1525" y="380" text-anchor="middle">Dedup + run history</text>
+
+  <rect class="box" x="1700" y="260" width="170" height="170" fill="#F0FDF4" stroke="#16A34A" stroke-width="4"/>
+  <text class="label" x="1785" y="325" text-anchor="middle">Outputs</text>
+  <text class="small" x="1785" y="360" text-anchor="middle">Report /</text>
+  <text class="small" x="1785" y="388" text-anchor="middle">Packet</text>
+
+  <!-- arrows row 1 -->
+  <path class="arrow" d="M320 345 L370 345"/><path class="arrow" d="M650 345 L700 345"/><path class="arrow" d="M1020 345 L1070 345"/><path class="arrow" d="M1350 345 L1400 345"/><path class="arrow" d="M1650 345 L1700 345"/>
+
+  <!-- row 2 outputs -->
+  <path class="arrow" d="M1785 430 L1785 560"/>
+  <rect class="box" x="1210" y="600" width="660" height="240" fill="#FFFFFF" stroke="#334E68" stroke-width="4"/>
+  <text class="label" x="1540" y="660" text-anchor="middle">Patient-Facing Deliverables</text>
+  <text class="small" x="1360" y="715" text-anchor="middle">• Audit report (CLI / JSON / JSONL)</text>
+  <text class="small" x="1360" y="750" text-anchor="middle">• Advocacy / dispute letters</text>
+  <text class="small" x="1360" y="785" text-anchor="middle">• Dispute packet export dir</text>
+  <text class="small" x="1665" y="715" text-anchor="middle">• Notice readiness checks</text>
+  <text class="small" x="1665" y="750" text-anchor="middle">• Evidence bundle references</text>
+  <text class="small" x="1665" y="785" text-anchor="middle">• Android SAF export / viewer</text>
+
+  <!-- android block -->
+  <rect class="box" x="120" y="620" width="420" height="200" fill="#F0FDF4" stroke="#16A34A" stroke-width="4"/>
+  <text class="label" x="330" y="685" text-anchor="middle">Android App (Kotlin)</text>
+  <text class="small" x="330" y="725" text-anchor="middle">On-device workflow</text>
+  <text class="small" x="330" y="758" text-anchor="middle">SAF export + packet viewer</text>
+  <text class="small" x="330" y="791" text-anchor="middle">Material 3 UI</text>
+  <path class="arrow" d="M540 720 L1210 720"/>
+
+  <text class="sub" x="960" y="1005" text-anchor="middle">Local-first • Deterministic • PII-safe • Built for real dispute workflows</text>
+</svg>
