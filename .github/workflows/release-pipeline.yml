@@ -72,6 +72,11 @@ jobs:
           }
           echo "release_tag=${TAG}" >> "${GITHUB_OUTPUT}"
 
+      - name: Verify release tag invariants
+        env:
+          TAG: ${{ steps.tag.outputs.release_tag }}
+        run: scripts/verify_release_tag.sh "$PWD" "${TAG}"
+
       - name: Evaluate live gate
         id: gate
         env:

@@ -50,3 +50,17 @@ if hits:
 print("OK: secret scan passed.")
 PYEOF
 fi
+
+# Verify any v* tags being pushed: tag name must match versionName at the
+# tagged commit and versionCode must strictly increase. Deletions are skipped.
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "${remote_ref}" in
+    refs/tags/v*)
+      if [ "${local_sha}" = "0000000000000000000000000000000000000000" ]; then
+        continue
+      fi
+      tag="${remote_ref#refs/tags/}"
+      bash "${REPO_ROOT}/scripts/verify_release_tag.sh" "${REPO_ROOT}" "${tag}"
+      ;;
+  esac
+done
