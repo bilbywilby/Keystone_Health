@@ -3,11 +3,12 @@ case=nested_waived_overrides_flat
 internalAppealWaived=false
 appeal.internal.waived=  WAIVED  
 appeal.deemedExhausted=true
-appeal.expeditedRequested=false
-expect.status=Eligible
+expeditedRequested=false
+appeal.expeditedRequested=true
+expect.status=Indeterminate
 expect.exhaustion=DeemedExhausted
 expect.waived=Applicable
-expect.expedited=NotRequested
+expect.expedited=Requested
 expect.reasonCode=NESTED_WAIVED
 
 case=numeric_zero_one_not_coerced

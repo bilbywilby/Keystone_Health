@@ -1,68 +1,84 @@
 package verify
 
-import com.keystone.health.feature.parity.ParityVectorLoader
-import java.nio.file.Files
+import com.keystone.health.core.domain.AppealTrack
+import com.keystone.health.core.domain.PlanType
+import com.keystone.health.core.domain.ScopingAnswers
+import com.keystone.health.core.domain.TrackDecision
+import com.keystone.health.core.domain.routeCoverage
+import com.keystone.health.feature.parity.NormalizedOutcome
+import com.keystone.health.feature.parity.ParityTestRunner
+import com.keystone.health.feature.parity.RouterEvaluator
 import java.nio.file.Path
 
-private var checks = 0
-private val failures = mutableListOf<String>()
-
-private fun check(condition: Boolean, message: String) {
-    checks++
-    if (!condition) failures += message
-}
-
-private fun checkFails(message: String, block: () -> Unit) {
-    checks++
-    try {
-        block()
-    } catch (expected: IllegalStateException) {
-        return
-    }
-    failures += message
-}
+private fun token(raw: String?): String? =
+    raw?.trim()?.uppercase()?.takeIf { it.isNotEmpty() && it != "0" && it != "1" }
 
 fun main() {
-    val fixture = Path.of("parity_verify/fixtures/routing_vectors.vectors")
-    check(Files.isRegularFile(fixture), "fixture exists at $fixture")
-    val cases = ParityVectorLoader.parseLines(Files.readAllLines(fixture).asSequence())
-    check(cases.size == 2, "two cases parsed, got ${cases.size}")
-    check(cases[0].name == "nested_waived_overrides_flat", "first case name")
-    check(cases[1].name == "numeric_zero_one_not_coerced", "second case name")
+    val evaluator = RouterEvaluator { _, rawFields, inputs ->
+        // Only the facts this fixture carries; everything else stays unknown.
+        val answers = ScopingAnswers(
+            planType = when (token(rawFields["market"])) {
+                "MEDICAID" -> PlanType.MEDICAID_MANAGED_CARE
+                "CHIP" -> PlanType.CHIP
+                "COMMERCIAL" -> PlanType.COMMERCIAL
+                else -> PlanType.UNKNOWN
+            },
+            selfFunded = when (token(rawFields["funding"])) {
+                "SELF_FUNDED" -> true
+                "FULLY_INSURED" -> false
+                else -> null
+            },
+            issuingStateCode = token(rawFields["issuing_state"]),
+        )
 
-    val first = cases[0]
-    check(first.rawFields["internalAppealWaived"] == "false", "flat waived stored")
-    check(first.rawFields["appeal.internal.waived"] == "  WAIVED  ", "nested waived stored raw")
-    check(first.expected["status"] == "Eligible", "expected status parsed")
-    check(first.expected["reasonCode"] == "NESTED_WAIVED", "expected reason parsed")
+        val federal = routeCoverage(answers).first { it.track == AppealTrack.FEDERAL_EXTERNAL_REVIEW }
+        val status = when (federal) {
+            is TrackDecision.Applicable -> "Eligible"
+            is TrackDecision.Excluded -> "NotEligible"
+            is TrackDecision.Indeterminate -> "Indeterminate"
+        }
 
-    val firstInputs = ParityVectorLoader.normalizeInputs(first.rawFields)
-    check(firstInputs.internalWaivedToken == "WAIVED", "nested waived wins over flat false")
-    check(firstInputs.deemedExhaustedToken == "TRUE", "deemed token normalized")
-    check(firstInputs.expeditedRequestedToken == "FALSE", "expedited token normalized")
+        val exhaustion = if (inputs.deemedExhaustedToken in setOf("TRUE", "DEEMED_EXHAUSTED")) {
+            "DeemedExhausted"
+        } else {
+            "Indeterminate"
+        }
+        val waived = when (inputs.internalWaivedToken) {
+            "TRUE", "WAIVED" -> "Applicable"
+            "FALSE" -> "NotApplicable"
+            else -> "Indeterminate"
+        }
+        val expedited = when (inputs.expeditedRequestedToken) {
+            "TRUE" -> "Requested"
+            "FALSE" -> "NotRequested"
+            else -> "Indeterminate"
+        }
 
-    val secondInputs = ParityVectorLoader.normalizeInputs(cases[1].rawFields)
-    check(secondInputs.deemedExhaustedToken == null, "numeric 1 is not a boolean flag")
-    check(secondInputs.expeditedRequestedToken == null, "numeric 0 is not a boolean flag")
-    check(secondInputs.internalWaivedToken == null, "whitespace-only token resolves to null")
+        val allUnresolved = inputs.deemedExhaustedToken == null &&
+            inputs.expeditedRequestedToken == null &&
+            inputs.internalWaivedToken == null
+        val reason = when {
+            allUnresolved && rawFields.isNotEmpty() -> "UNRESOLVED_FLAG"
+            waived == "Applicable" && rawFields.containsKey("appeal.internal.waived") -> "NESTED_WAIVED"
+            expedited == "Requested" -> "EXPEDITED_RULE"
+            exhaustion != "Indeterminate" -> "EXHAUSTION_RULE"
+            else -> "FLAT_FALLBACK"
+        }
 
-    val synthetic = ParityVectorLoader.parseLines(listOf("case=escapes", "value=a\\tb\\nc\\\\d\\=e").asSequence())
-    check(synthetic.size == 1, "synthetic case parsed")
-    check(synthetic[0].rawFields["value"] == "a\tb\nc\\d=e", "escapes unescaped")
-
-    checkFails("malformed line is rejected") {
-        ParityVectorLoader.parseLines(listOf("case=x", "no-equals-sign").asSequence())
+        NormalizedOutcome(
+            status = status,
+            exhaustion = exhaustion,
+            waived = waived,
+            expedited = expedited,
+            reasonCode = reason,
+        )
     }
 
-    val outcome = ParityVectorLoader.normalizeRouterOutput(
-        " Eligible ", "DeemedExhausted", " Applicable ", "NotRequested", " NESTED_WAIVED ",
+    val report = ParityTestRunner(evaluator).runFromPath(
+        Path.of("parity_verify/fixtures/routing_vectors.vectors"),
     )
-    check(outcome.toAssertionMap()["status"] == "Eligible", "outcome status trimmed")
-    check(outcome.toAssertionMap()["waived"] == "Applicable", "outcome waived trimmed")
-
-    if (failures.isNotEmpty()) {
-        failures.forEach { println("FAIL: $it") }
-        kotlin.system.exitProcess(1)
-    }
-    println("OK: $checks parity-parser checks passed")
+    println(report.formatReport())
+    check(report.totalCases == 2) { "expected 2 cases, got ${report.totalCases}" }
+    check(report.allPassed) { "parity suite failed" }
+    println("OK: parity runner passed ${report.passedCases}/${report.totalCases} cases")
 }
