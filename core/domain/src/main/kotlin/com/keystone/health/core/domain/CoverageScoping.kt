@@ -305,17 +305,15 @@ private fun federalExternalReviewDecision(answers: ScopingAnswers): TrackDecisio
         return TrackDecision.Indeterminate(track, needs)
     }
 
+    var voluntaryNote = ""
     if (answers.grandfatheredStatus == GrandfatheredStatus.GRANDFATHERED) {
-        return when (answers.voluntaryExternalReviewOffered) {
-            true -> TrackDecision.Applicable(
-                track,
-                "grandfathered plan voluntarily offers external review per its SPD",
-            )
-            false -> TrackDecision.Excluded(
+        when (answers.voluntaryExternalReviewOffered) {
+            true -> voluntaryNote = " (voluntary external review offered by the plan)"
+            false -> return TrackDecision.Excluded(
                 track,
                 "grandfathered plans are exempt from the ACA external review mandate",
             )
-            null -> TrackDecision.Indeterminate(
+            null -> return TrackDecision.Indeterminate(
                 track,
                 listOf("voluntary external review terms in the SPD"),
             )
@@ -352,7 +350,7 @@ private fun federalExternalReviewDecision(answers: ScopingAnswers): TrackDecisio
     return when (answers.exhaustion) {
         ExhaustionStatus.EXHAUSTED, ExhaustionStatus.DEEMED_EXHAUSTED -> TrackDecision.Applicable(
             track,
-            "non-grandfathered plan with an eligible determination and an exhausted appeal",
+            "eligible determination with an exhausted appeal${voluntaryNote}",
         )
         ExhaustionStatus.NOT_EXHAUSTED -> TrackDecision.Excluded(
             track,

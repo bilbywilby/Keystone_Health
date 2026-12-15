@@ -471,6 +471,17 @@ fun main() {
         "church plan applicability is indeterminate",
     )
 
+    check(
+        scope(
+            PlanType.COMMERCIAL, selfFunded = true,
+            grandfathered = GrandfatheredStatus.GRANDFATHERED,
+            sponsor = PlanSponsorType.PRIVATE_ERISA,
+            voluntary = true,
+            exhaustion = ExhaustionStatus.NOT_EXHAUSTED,
+        ).isExcluded(AppealTrack.FEDERAL_EXTERNAL_REVIEW),
+        "voluntary review does not waive exhaustion",
+    )
+
     // Every branch emits exactly one decision per track.
     for (answers in listOf(
         ScopingAnswers(),
