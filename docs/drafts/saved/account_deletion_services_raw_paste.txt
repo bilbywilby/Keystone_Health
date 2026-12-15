@@ -1,0 +1,32 @@
+Service,Difficulty,Notes
+A1Office,hard,Requires contacting Customer Support via email.
+Abacashi,hard,Contact via form or email to request account deletion.
+AbeBooks,hard,Must navigate to 'Buying on AbeBooks' -> 'Closing your account'.
+Abload,easy,Direct deletion link available in account settings.
+About You,hard,Requires contacting Customer Support via email.
+Academic Torrents,hard,Must email support to request account removal.
+Acasa,easy,Found at the bottom of settings as 'Remove my account'.
+Acceptd,medium,Must request deletion; link sent via email. Process takes 10 days.
+Acciobooks,easy,Visit the settings page and confirm deletion.
+Acorns,easy,Found in account settings under the deletion tab.
+Acronis,easy,Directly accessible in the account dashboard.
+ActBlue,easy,Requires password or security code confirmation in settings.
+ActiveCampaign,hard,Must submit a Data Subject Rights Request form.
+Activision,hard,Submit a ticket while logged in to verify identity.
+Ada,easy,One-click delete in the profile settings.
+Adafruit,easy,Simple 'Delete Account' button in settings.
+Addicting Games,hard,Fill out their form; they will email you for final confirmation.
+AddMeFast,medium,Delete all sites/ads first, then click 'DELETE AddMeFast account'.
+addy.io,easy,Available in the 'Delete Account' tab. Usernames cannot be reused.
+AdFoc.us,hard,Requires contacting support manually.
+AdGuard,easy,Scroll to the bottom of settings and click 'Delete my Account'.
+Adidas US,easy,Found under 'Manage Account' in the settings menu.
+ADN,easy,Enter password in the 'Supprimer le compte' section to validate.
+AdvCash,easy,Found on the profile page as a direct deletion button.
+Aeria Games,easy,Settings -> Account -> 'Delete my Account'.
+Aescripts,hard,Requires a manual request through their contact form.
+Afterpay,easy,Found in account settings as 'Close my account'.
+Agence nationale (ANTS),easy,Available in the profile settings as 'Supprimer mon compte'.
+AgoraDesk,easy,Scroll to the bottom of settings and select 'Delete Account'.
+aiqfome,hard,Open a ticket on their chat to request manual deletion.
+airBaltic,easy,Profil
