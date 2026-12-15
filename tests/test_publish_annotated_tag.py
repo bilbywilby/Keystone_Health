@@ -62,6 +62,38 @@ class PublishAnnotatedTagTests(unittest.TestCase):
             check=False,
         )
 
+    def test_help_flags_exit_zero_with_usage(self) -> None:
+        for flag in ("--help", "-h"):
+            with self.subTest(flag=flag):
+                res = self._run_script(flag)
+                self.assertEqual(res.returncode, 0, msg=res.stderr)
+                self.assertIn("Usage: publish_annotated_tag.sh", res.stdout)
+
+    def test_missing_or_extra_arguments_exit_two_with_usage(self) -> None:
+        invalid_arg_sets = [
+            (),
+            ("v0.2.1",),
+            ("v0.2.1", "main", "origin", "extra"),
+        ]
+        for args in invalid_arg_sets:
+            with self.subTest(args=args):
+                res = self._run_script(*args)
+                self.assertEqual(res.returncode, 2)
+                self.assertIn("Usage: publish_annotated_tag.sh", res.stderr)
+
+    def test_non_annotated_local_tag_is_rejected(self) -> None:
+        self._git(["tag", "v0.2.0-light", self.c2], cwd=self.work_dir)
+
+        res = self._run_script("v0.2.0-light", "main")
+        self.assertNotEqual(res.returncode, 0)
+        self.assertIn("not a valid annotated tag object", res.stderr)
+
+        remote_tags = self._git(
+            ["--git-dir", str(self.remote_dir), "for-each-ref", "--format=%(refname)", "refs/tags"],
+            cwd=self.work_dir,
+        )
+        self.assertNotIn("refs/tags/v0.2.0-light", remote_tags.splitlines())
+
     def test_matching_annotated_tag_is_idempotent(self) -> None:
         self._git(["tag", "-a", "v0.2.1", "-m", "release v0.2.1"], cwd=self.work_dir)
         first = self._run_script("v0.2.1", "main")
