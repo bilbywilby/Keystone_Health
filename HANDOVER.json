@@ -49,6 +49,7 @@
     "git_bundle": "scripts/release_pipeline/archive_handlers/git_bundle.sh",
     "github": "scripts/release_pipeline/targets/github.sh",
     "gradle_settings": "settings.gradle.kts",
+    "handover_engine": "scripts/handover_engine.py",
     "handover_validator": "validate_project_handover.py",
     "hardening": "src/hardening.py",
     "ingestion_guards": "src/ingestion_guards.py",
@@ -91,6 +92,7 @@
     "verify_keystone_gate": "scripts/verify_keystone_gate.sh",
     "verify_release_assets": "scripts/release_pipeline/verify_release_assets.sh",
     "verify_release_tag": "scripts/verify_release_tag.sh",
+    "verify_research_index": "scripts/verify_research_index.py",
     "wildcards": "src/wildcards.py"
   },
   "data_pond_zones": {
@@ -119,6 +121,13 @@
     "TEMPLATE_D": 120
   },
   "tests": [
+    "android/app/src/test/kotlin/com/keystone/health/GfeThresholdTest.kt",
+    "android/app/src/test/kotlin/com/keystone/health/IngestionChecksTest.kt",
+    "android/app/src/test/kotlin/com/keystone/health/LedgerImportTest.kt",
+    "android/app/src/test/kotlin/com/keystone/health/LedgerSessionTest.kt",
+    "android/app/src/test/kotlin/com/keystone/health/LocalDigestTest.kt",
+    "android/app/src/test/kotlin/com/keystone/health/ledger/SafLedgerStoreHostTest.kt",
+    "android/app/src/test/kotlin/com/keystone/health/ledger/ScrubbedLedgerCodecTest.kt",
     "tests/test_advocacy_v1_letter_gen.py",
     "tests/test_artifact_scan.py",
     "tests/test_audit_engine.py",
@@ -202,14 +211,15 @@
   "repository": {
     "path": "/data/user/0/ai.antigem/files/home/Keystone_Health",
     "branch": "feat/fdroid-metadata",
-    "head_at_generation": "7f01b47",
+    "head_at_generation": "99d0273",
     "remotes": {
-      "origin": "https://github.com/bilbywilby/Keystone_Health.git",
-      "antigem-local": "/data/data/ai.antigem/files/home/.antigem"
+      "antigem-local": "/data/data/ai.antigem/files/home/.antigem",
+      "origin": "https://github.com/bilbywilby/Keystone_Health.git"
     }
   },
   "android": {
     "application_id": "com.keystone.health",
+    "namespace": "com.keystone.health",
     "module": "android/app",
     "version_name": "0.2.1",
     "version_code": 5,
@@ -221,7 +231,7 @@
     "gradle_wrapper": "8.9",
     "permissions": [],
     "allow_backup": false,
-    "dependencies_info": false,
+    "dependencies_info": true,
     "fdroid_recipe": "fdroid/metadata/com.keystone.health.yml"
   },
   "documentation": {
