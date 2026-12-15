@@ -391,6 +391,23 @@ fun main() {
     check(tightHeadroom.patientResponsibility.compareTo(BigDecimal("15.00")) == 0, "headroom clamps share")
     check(tightHeadroom.slices().values.all { it >= BigDecimal.ZERO }, "all slices non-negative")
 
+    check(
+        BigDecimal("0.1").compareTo(BigDecimal(0.1)) != 0,
+        "string construction differs from double construction",
+    )
+    val deductibleCappedSmall = OopInputs(
+        BigDecimal("80.00"), BigDecimal("80.00"), BigDecimal("120.00"),
+        zero, BigDecimal("500.00"),
+    )
+    check(
+        deductibleCappedSmall.deductibleApplied.compareTo(BigDecimal("80.00")) == 0,
+        "deductible credit is capped at the allowed amount",
+    )
+    check(
+        deductibleCappedSmall.patientResponsibility.compareTo(BigDecimal("80.00")) == 0,
+        "zero coinsurance leaves the full allowed amount as patient share",
+    )
+
     // Filter chip matching
     check(
         ClaimFilter(cpts = setOf("99214")).apply(rows).map { it.id } == listOf("C1", "C3"),
