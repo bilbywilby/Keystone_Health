@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://keystone.health/schema/dispute_packet.schema.json",
+  "title": "Keystone Dispute Packet (envelope)",
+  "description": "Common envelope for dispute-packet artifacts. Full audit packets (python-full) and on-device check summaries (android-local) share this envelope; payload fields differ by packet_kind.",
+  "type": "object",
+  "required": [
+    "packet_type",
+    "schema_version",
+    "packet_spec_version"
+  ],
+  "properties": {
+    "packet_type": {
+      "const": "keystone_dispute_packet"
+    },
+    "packet_kind": {
+      "type": "string",
+      "enum": [
+        "full_audit_packet",
+        "on_device_check_summary",
+        "claim_summary"
+      ]
+    },
+    "schema_version": {
+      "type": "string"
+    },
+    "engine": {
+      "type": "string",
+      "enum": [
+        "python-full",
+        "android-local"
+      ]
+    },
+    "generated_at": {
+      "type": "string"
+    },
+    "as_of": {
+      "type": "string"
+    },
+    "source": {
+      "type": "string"
+    },
+    "claim_id": {
+      "type": "string"
+    },
+    "kind": {
+      "type": "string"
+    },
+    "pii_included": {
+      "type": "boolean"
+    },
+    "status": {
+      "type": "string"
+    },
+    "finding_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    },
+    "fields": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "disclaimer": {
+      "type": "string"
+    },
+    "packet_spec_version": {
+      "type": "string",
+      "enum": [
+        "1"
+      ]
+    }
+  },
+  "additionalProperties": true
+}

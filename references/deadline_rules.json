@@ -1,0 +1,30 @@
+{
+  "schema_version": "1.0",
+  "notes": "Declarative deadline rules. verified=false means reference only; confirm against controlling authority before acting.",
+  "rules": {
+    "pa_contract_sol_4y": {
+      "citation": "42 Pa.C.S. § 5525(a)",
+      "trigger": "service_date",
+      "years": 4,
+      "inclusive_end": true,
+      "notes": "PA contract action limitation used by src/audit_engine.PASOLRule. Verify accrual/tolling for the specific claim.",
+      "verified": false
+    },
+    "ppdr_gfe_filing_window_120d": {
+      "citation": "45 CFR 149.620 (PPDR/GFE dispute window; reference metadata in src/gfe_dispute.py)",
+      "trigger": "gfe_or_bill_date",
+      "days": 120,
+      "inclusive_end": true,
+      "notes": "Patient-provider dispute resolution filing window surfaced as reference metadata only. Verify eligibility, trigger date, and fee rules before filing.",
+      "verified": false
+    },
+    "fdcpa_validation_dispute_30d": {
+      "citation": "15 U.S.C. § 1692g(b)",
+      "trigger": "validation_notice_receipt_date",
+      "days": 30,
+      "inclusive_end": true,
+      "notes": "Written dispute window after receipt of validation notice. Receipt timing can be fact-specific; verify before relying.",
+      "verified": false
+    }
+  }
+}

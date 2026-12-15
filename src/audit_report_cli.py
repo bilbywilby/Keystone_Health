@@ -71,6 +71,7 @@ __all__ = [
     "EXIT_NOTICE_BLOCKED",
     "EXIT_OK",
     "EXIT_OVERWRITE_BLOCKED",
+    "EXIT_EXPORT_FAILED",
     "ClaimGroupSummary",
     "FindingSeverityLevel",
     "NoticeReadinessResult",
@@ -99,6 +100,7 @@ EXIT_ERROR = 2
 EXIT_CRITICAL = 3
 EXIT_NOTICE_BLOCKED = 4
 EXIT_OVERWRITE_BLOCKED = 5
+EXIT_EXPORT_FAILED = 6
 
 
 class ReportCliError(ValueError):
@@ -1406,6 +1408,11 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Also write a PII-free triage queue as CSV here (mode 0600).",
     )
     parser.add_argument(
+        "--export-packet-dir",
+        type=Path,
+        help="Also write per-claim dispute packet directories here (delegates to src.dispute_packet_export).",
+    )
+    parser.add_argument(
         "--no-notice",
         action="store_true",
         help="Omit the fill-in draft dispute notice section.",
@@ -1644,6 +1651,38 @@ def main(argv: Sequence[str] | None = None) -> int:
         return EXIT_CRITICAL
     if args.strict_notice_readiness and blocked_notices > 0:
         return EXIT_NOTICE_BLOCKED
+
+    if args.export_packet_dir is not None and not args.check_only:
+        try:
+            from src.dispute_packet_export import build_claim_packet, write_dispute_packet
+
+            written = 0
+            for claim, report, matched in filtered_items:
+                claim_obj = {
+                    "claim_id": getattr(claim, "claim_id", ""),
+                    "status": getattr(report, "status", None).value if getattr(report, "status", None) is not None else "UNKNOWN",
+                    "collector_track": getattr(getattr(claim, "collector_type", None), "value", None),
+                    "findings": [
+                        {
+                            "rule_id": f.rule_id,
+                            "severity": f.severity.value if hasattr(f.severity, "value") else str(f.severity),
+                            "message": getattr(f, "summary", getattr(f, "message", "")),
+                            "citation": getattr(f, "statute", getattr(f, "citation", "")),
+                            "template_code": f.template_code.value if hasattr(getattr(f, "template_code", None), "value") else getattr(f, "template_code", None),
+                        }
+                        for f in matched
+                    ],
+                }
+                packet = build_claim_packet(claim_obj, as_of=as_of.isoformat())
+                write_dispute_packet(packet, args.export_packet_dir, force=args.force)
+                written += 1
+            sys.stderr.write(
+                f"Wrote {written} dispute packet(s) to {args.export_packet_dir}.\n"
+            )
+        except Exception as exc:
+            sys.stderr.write(f"error: could not write dispute packet(s) ({exc})\n")
+            return EXIT_EXPORT_FAILED
+
     return EXIT_OK
 
 

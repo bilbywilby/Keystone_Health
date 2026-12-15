@@ -90,6 +90,13 @@ python3 -m src.audit_report_cli \
     --check-only \
     --fail-on-critical \
     --strict-notice-readiness
+
+# 4. Audit + auto-export per-claim dispute packets
+python3 -m src.audit_report_cli \
+    -i fixtures/claims/ \
+    --as-of 2026-12-11 \
+    --format json \
+    --export-packet-dir data/export/dispute_packets
 ```
 
 Example 2 reads already-tokenized claims, so no HMAC key is needed. Raw claim
@@ -131,6 +138,7 @@ rollups. Status lines and warnings go to stderr so stdout stays pipeable.
 | 3 | `--fail-on-critical` triggered; takes precedence over 4. |
 | 4 | `--strict-notice-readiness` triggered (blocking prerequisites). |
 | 5 | Overwrite blocked (-o/--output or --export-csv target exists without --force). |
+| 6 | Dispute packet export failed (`--export-packet-dir`). |
 
 The output is informational tooling, not legal advice. See `src/audit_report_cli.py`.
 
