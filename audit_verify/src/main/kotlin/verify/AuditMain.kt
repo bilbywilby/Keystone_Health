@@ -20,6 +20,7 @@ import com.keystone.health.feature.audit.VarianceFlag
 import com.keystone.health.feature.audit.WaterfallSlice
 import com.keystone.health.feature.audit.WindowWidth
 import java.math.BigDecimal
+import java.math.RoundingMode
 
 private var checks = 0
 private val failures = mutableListOf<String>()
@@ -303,6 +304,116 @@ fun main() {
         "https URL with query and fragment accepted",
     )
     checkFails("javascript scheme rejected") { rule.copy(sourceUrl = "javascript:alert(1)") }
+
+    // --- requested assertions, round 3 ---
+    // BigDecimal scale vs. mathematical value
+    val scaled = BigDecimal("12.30")
+    val scaledLong = BigDecimal("12.3000")
+    check(scaled.compareTo(scaledLong) == 0, "compareTo ignores scale")
+    check(scaled != scaledLong, "equals is scale-sensitive")
+    check(scaled.setScale(4) == scaledLong, "normalized scale is equal")
+    check(
+        BigDecimal("0.1").add(BigDecimal("0.2")).compareTo(BigDecimal("0.3")) == 0,
+        "string-constructed decimals add exactly",
+    )
+    check(
+        BigDecimal(0.1).add(BigDecimal(0.2)) != BigDecimal("0.3"),
+        "double-constructed decimals carry binary artifacts",
+    )
+    check(
+        BigDecimal("0.125").setScale(2, RoundingMode.HALF_UP) == BigDecimal("0.13"),
+        "HALF_UP rounds 0.125 up",
+    )
+    check(
+        BigDecimal("0.125").setScale(2, RoundingMode.HALF_EVEN) == BigDecimal("0.12"),
+        "HALF_EVEN rounds 0.125 to even",
+    )
+    check(
+        BigDecimal("0.125").setScale(2, RoundingMode.DOWN) == BigDecimal("0.12"),
+        "DOWN truncates",
+    )
+
+    // Rating-area identifier normalization
+    checkFails("lowercase rating area rejected") { rateA.copy(ratingArea = "ra1") }
+    checkFails("padded rating area rejected") { rateA.copy(ratingArea = " RA1 ") }
+    checkFails("whitespace carrier rejected") { rateA.copy(carrier = "   ") }
+
+    val duplicateCarriers = RatingAreaComparison(
+        "RA8", 2027, listOf(rateA, rateA.copy(trackingId = "CECO-2")),
+    )
+    check(duplicateCarriers.carriers.size == 2, "duplicate carrier ids are kept (no dedupe)")
+
+    // AllowedVariance edges
+    val zeroPriorPositive = AllowedVariance(zero, BigDecimal("150.00"), BigDecimal("150.00"))
+    check(!zeroPriorPositive.varianceDefined, "zero prior is undefined")
+    check(zeroPriorPositive.variancePct.compareTo(UNDEFINED_VARIANCE) == 0, "zero prior sentinel")
+    check(zeroPriorPositive.delta.compareTo(zero) == 0, "zero prior keeps the dollar delta")
+
+    val fullDrop = AllowedVariance(BigDecimal("100.00"), zero, BigDecimal("100.00"))
+    check(fullDrop.varianceDefined, "full drop is defined")
+    check(fullDrop.variancePct.compareTo(BigDecimal("-100.00")) == 0, "full drop is -100%")
+
+    check(
+        AllowedVariance(BigDecimal("100.00"), BigDecimal("100.00"), BigDecimal("100.00"))
+            .variancePct.compareTo(zero) == 0,
+        "equal amounts give zero variance",
+    )
+    check(
+        AllowedVariance(BigDecimal("0.01"), BigDecimal("0.02"), BigDecimal("0.02"))
+            .variancePct.compareTo(BigDecimal("100.00")) == 0,
+        "tiny prior does not underflow",
+    )
+    checkFails("negative eob allowed rejected") {
+        AllowedVariance(BigDecimal("10.00"), BigDecimal("-1"), BigDecimal("10.00"))
+    }
+
+    // OOP caps and cost sharing
+    val exactOop = OopInputs(
+        BigDecimal("100.00"), BigDecimal("100.00"), zero,
+        BigDecimal("20.00"), BigDecimal("20.00"),
+    )
+    check(exactOop.patientResponsibility.compareTo(BigDecimal("20.00")) == 0, "exact OOP boundary")
+    check(
+        exactOop.copy(oopMaxRemaining = BigDecimal("20.01")).patientResponsibility
+            .compareTo(BigDecimal("20.00")) == 0,
+        "one cent under the cap is unchanged",
+    )
+    check(
+        exactOop.copy(oopMaxRemaining = BigDecimal("19.99")).patientResponsibility
+            .compareTo(BigDecimal("19.99")) == 0,
+        "one cent over the cap clamps",
+    )
+    val tightHeadroom = OopInputs(
+        BigDecimal("500.00"), BigDecimal("500.00"), zero,
+        BigDecimal("20.00"), BigDecimal("15.00"),
+    )
+    check(tightHeadroom.coinsurance.compareTo(BigDecimal("100.00")) == 0, "share before cap")
+    check(tightHeadroom.patientResponsibility.compareTo(BigDecimal("15.00")) == 0, "headroom clamps share")
+    check(tightHeadroom.slices().values.all { it >= BigDecimal.ZERO }, "all slices non-negative")
+
+    // Filter chip matching
+    check(
+        ClaimFilter(cpts = setOf("99214")).apply(rows).map { it.id } == listOf("C1", "C3"),
+        "exact CPT chip matches",
+    )
+    check(
+        ClaimFilter(cpts = setOf(" 99214 ")).apply(rows).isEmpty(),
+        "padded chip is not trimmed and matches nothing",
+    )
+    check(
+        ClaimFilter(cpts = setOf("99214"), anomalyCodes = setOf("NSA")).apply(rows).map { it.id } ==
+            listOf("C3"),
+        "CPT and anomaly chips combine with AND",
+    )
+    check(
+        ClaimFilter(cpts = setOf("99214"), anomalyCodes = setOf("UNKNOWN")).apply(rows).isEmpty(),
+        "valid CPT with unknown anomaly is empty",
+    )
+    check(
+        ClaimFilter(cpts = setOf("99214")).copy(cpts = emptySet()).apply(rows).size == 3,
+        "clearing a chip restores the unfiltered set",
+    )
+    check(setOf("99214", "99214").size == 1, "duplicate chips collapse in a Set")
 
     if (failures.isNotEmpty()) {
         failures.forEach { println("FAIL: $it") }
