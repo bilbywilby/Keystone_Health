@@ -158,3 +158,8 @@ Keep these `verified = false` until sourced:
 - [ ] Clipboard/notification redaction tests.
 - `grep`-style secret scan on every commit.
 - [ ] Deletion path tested (local + superseded snapshot).
+
+## Related documents
+
+- [PSEUDONYMIZATION.md](PSEUDONYMIZATION.md) -- token, normalization and salt-lineage contract
+- [ACCESSIBILITY_CHECKLIST.md](ACCESSIBILITY_CHECKLIST.md) -- release-gate accessibility checks
