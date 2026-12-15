@@ -27,45 +27,30 @@ The framework is designed for:
 
 ```text
 Keystone_Health/
-├── README.md
-├── LICENSE
+├── android/              # com.keystone.health Android app
+├── bin/                  # DevHound brand scripts (mirrored to ~/bin)
+├── data/                 # local data zones: intake / sanitized / audit / export / scratch
+├── docs/                 # privacy, threat model, pseudonymization, ADRs, release architecture
+├── exports/              # dropped export artifacts
+├── fastlane/             # store listing text
+├── fdroid/               # F-Droid recipe + submission notes
+├── fixtures/             # claim fixtures
+├── javascript/           # JS/TS packages
+├── ruby/                 # Ruby packages
+├── runbook/              # deployment and rollback
+├── scripts/              # verification, release, manifest and probe tooling
+├── src/                  # Python audit engine
+├── tests/                # Python test suite (pytest/unittest)
+├── vault-verifier/       # Kotlin Ed25519 bundle verifier
+├── .githooks/            # pre-commit / pre-push integrity gates
+├── .github/workflows/    # Android CI, release pipeline, v* tag validation
 ├── CHANGELOG.md
-├── CODEOWNERS
-├── .linkcheckignore
-├── .github/
-│   └── workflows/
-├── schema/
-│   ├── quarterly_audit.schema.json
-│   ├── evidence_record.schema.json
-│   └── retention_class.schema.json
-├── audit/
-│   ├── quarterly_audit.yaml
-│   ├── validate_audit.py
-│   └── fixtures/
-├── references/
-│   ├── REFERENCES.csv
-│   ├── references.yaml
-│   └── retention_classes.yaml
-├── compliance/
-│   ├── matrix/
-│   ├── evidence/
-│   └── mappings/
-├── runbook/
-│   ├── DEPLOYMENT_RUNBOOK.md
-│   ├── ROLLBACK_MATRIX.md
-│   └── COMMUNICATION_PLAN.md
-├── docs/
-│   ├── verification-log.md
-│   ├── open-items.md
-│   ├── glossary.md
-│   ├── case-law/
-│   └── adr/
-├── tools/
-│   ├── hash_chain_verify.py
-│   ├── retention_migrate.py
-│   ├── expiry_diff.py
-│   └── tsa_verify.py
-└── .github/workflows/
+├── HANDOVER.json
+├── MANIFEST.sha256       # repository integrity ledger
+├── README.md
+├── settings.gradle.kts
+├── termux_deploy.sh
+└── validate_*.py
 ```
 
 ## How to use this repository
@@ -167,6 +152,25 @@ Script paths default to `$HOME/bin/audit-brand-assets.sh` and
 `DEVHOUND_DEPLOY_SCRIPT`, and `EZ_BRAND_DIR`. Subprocesses run with
 `shell=False`. This tool is independent of the claim audit engine.
 
+## Android application (`com.keystone.health`)
+
+The Android client lives in `android/app` (Views/XML, no Compose), version `0.2.1` (`versionCode 5`), `minSdk 26`, `compileSdk`/`targetSdk 35`, AGP `8.7.3`, Kotlin `2.0.21`, Gradle wrapper `8.9`.
+
+- Zero Android permissions, `allowBackup="false"`, and `dependenciesInfo` disabled for APKs and bundles.
+- Local features: Good Faith Estimate comparison, denial/zero-payment checks, and SAF JSONL ledger import/export with PII scrubbing.
+- F-Droid metadata: `fdroid/metadata/com.keystone.health.yml` (submission notes in `fdroid/README.md`).
+
+## Release pipeline and integrity gates
+
+- `MANIFEST.sha256` is the repository ledger (`LC_ALL=C` byte-sorted, self-excluding).
+- `.githooks/pre-commit` runs DevHound `bin/` parity and manifest verification; `.githooks/pre-push` adds secret scanning and `v*` release-tag invariants (`scripts/verify_release_tag.sh`), refusing to move a published tag.
+- `.github/workflows/release-pipeline.yml` builds and stages (artifact + Git bundle + manifest), publishing only from the protected `release-live` environment with a signed APK.
+- `.github/workflows/validate-vtag.yml` validates tag/`versionName`/`versionCode` on `v*` pushes.
+- `scripts/publish_annotated_tag.sh` (with `scripts/test_publish_annotated_tag.sh`) publishes annotated tags only after remote containment checks.
+- `scripts/smoke_test_hooks.sh` exercises the real hooks in an isolated `$TMPDIR` clone.
+
+Python suite: `python3 -m pytest -q` -- 560 tests and 471 subtests, verified 2026-12-15.
+
 ## Citation and governance model
 
 Every citation in the framework carries a `basis` designation:
@@ -229,12 +233,17 @@ These controls are intended to stop automated processing when integrity or legal
 
 Relevant materials include:
 
-- `docs/verification-log.md` — verification status and checks performed
-- `docs/open-items.md` — unresolved review items
-- `docs/glossary.md` — terminology and definitions
-- `docs/adr/` — architecture and governance decisions
-- `runbook/DEPLOYMENT_RUNBOOK.md` — deployment, promotion, and rollback procedures
-- `runbook/ROLLBACK_MATRIX.md` — emergency rollback decision table
+- `docs/PRIVACY.md` -- privacy notice and data-handling posture
+- `docs/PRIVACY_THREAT_MODEL.md` -- STRIDE/LINDDUN model and Android permission boundaries
+- `docs/PSEUDONYMIZATION.md` -- token, normalization and salt-lineage contract
+- `docs/ACCESSIBILITY_CHECKLIST.md` -- release-gate accessibility checks
+- `docs/github-release-architecture.md` -- release pipeline architecture
+- `docs/adr/` and `docs/ADR/` -- architecture and governance decisions
+- `docs/probes.md` -- hosting/TLS probe taxonomy
+- `docs/peepaw-guide.md` -- download and verification guide for non-specialists
+- `docs/schemas/` -- JSON schemas for project handover artifacts
+- `runbook/ROLLBACK_MATRIX.md` -- emergency rollback decision table
+- `CHANGELOG.md` -- release history
 
 ## Governance notes
 
