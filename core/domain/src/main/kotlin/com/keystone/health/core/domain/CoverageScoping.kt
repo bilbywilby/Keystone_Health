@@ -352,9 +352,9 @@ private fun federalExternalReviewDecision(answers: ScopingAnswers): TrackDecisio
             track,
             "eligible determination with an exhausted appeal${voluntaryNote}",
         )
-        ExhaustionStatus.NOT_EXHAUSTED -> TrackDecision.Excluded(
+        ExhaustionStatus.NOT_EXHAUSTED -> TrackDecision.Indeterminate(
             track,
-            "internal appeal not exhausted and no deemed-exhaustion exception established",
+            listOf("expedited review or deemed-exhaustion exception (not yet evaluated)"),
         )
         ExhaustionStatus.UNKNOWN -> TrackDecision.Indeterminate(
             track,

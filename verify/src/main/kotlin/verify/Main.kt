@@ -445,8 +445,8 @@ fun main() {
             grandfathered = GrandfatheredStatus.NON_GRANDFATHERED,
             sponsor = PlanSponsorType.PRIVATE_ERISA,
             exhaustion = ExhaustionStatus.NOT_EXHAUSTED,
-        ).isExcluded(AppealTrack.FEDERAL_EXTERNAL_REVIEW),
-        "unexhausted appeal is excluded from federal review",
+        ).first { it.track == AppealTrack.FEDERAL_EXTERNAL_REVIEW } is TrackDecision.Indeterminate,
+        "unexhausted appeal stays indeterminate until an exception is checked",
     )
     check(
         scope(
@@ -478,7 +478,7 @@ fun main() {
             sponsor = PlanSponsorType.PRIVATE_ERISA,
             voluntary = true,
             exhaustion = ExhaustionStatus.NOT_EXHAUSTED,
-        ).isExcluded(AppealTrack.FEDERAL_EXTERNAL_REVIEW),
+        ).first { it.track == AppealTrack.FEDERAL_EXTERNAL_REVIEW } is TrackDecision.Indeterminate,
         "voluntary review does not waive exhaustion",
     )
 
