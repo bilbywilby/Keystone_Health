@@ -142,6 +142,21 @@ class TestNCCIPTPParserRows(unittest.TestCase):
         self.assertEqual(edits[1].modifier_indicator, "9")
         self.assertIsNone(edits[1].deletion_date)
 
+    def test_handles_omitted_deletion_column_with_indicator_in_column_five(
+        self,
+    ) -> None:
+        lines = [
+            "99214\t99213\t0\t20250101\t0\n",
+            "99214\t99213\t0\t20250101\t1\n",
+            "99214\t99213\t0\t20250101\t9\n",
+        ]
+        edits = parse_ncci_ptp_rows(lines)
+
+        self.assertEqual(
+            [edit.modifier_indicator for edit in edits], ["0", "1", "9"]
+        )
+        self.assertTrue(all(edit.deletion_date is None for edit in edits))
+
     def test_rejects_malformed_rows_invalid_indicators_and_bad_dates(self) -> None:
         malformed_cases: list[tuple[list[str], str]] = [
             (["99214\t99213\t0\n"], "fewer than 4 columns"),

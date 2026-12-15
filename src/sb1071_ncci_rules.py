@@ -300,14 +300,18 @@ def parse_ncci_ptp_rows(lines: Iterable[str]) -> list[NCCIPEPEdit]:
             raise ValueError(f"Missing or invalid effective_date at line {line_no}.")
 
         deletion_raw = padded[4] if len(padded) > 4 else ""
-        deletion_date = _parse_ncci_date(deletion_raw, field_name="deletion_date")
-
         if len(padded) > 5 and padded[5].strip():
             indicator = padded[5].strip().strip('"').strip("'")
+        elif deletion_raw.strip().strip('"').strip("'") in {"0", "1", "9"}:
+            # Column 5 omitted: index 4 holds the indicator, not a deletion date.
+            indicator = deletion_raw.strip().strip('"').strip("'")
+            deletion_raw = ""
         elif len(padded) > 2 and padded[2].strip():
             indicator = padded[2].strip().strip('"').strip("'")
         else:
             indicator = "0"
+
+        deletion_date = _parse_ncci_date(deletion_raw, field_name="deletion_date")
 
         if indicator not in {"0", "1", "9"}:
             raise ValueError(
