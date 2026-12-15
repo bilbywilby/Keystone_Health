@@ -199,7 +199,7 @@
     "python_test_suite": {
       "status": "passed",
       "date": "2026-12-15",
-      "evidence": "python3 -m pytest -q: 627 passed, 523 subtests passed"
+      "evidence": "python3 -m pytest -q: 627 passed"
     },
     "hook_smoke_test": {
       "status": "passed",
@@ -222,7 +222,7 @@
   "repository": {
     "path": "/data/user/0/ai.antigem/files/home/Keystone_Health",
     "branch": "feat/fdroid-metadata",
-    "head_at_generation": "b6857b1",
+    "head_at_generation": "95a8b87",
     "remotes": {
       "antigem-local": "/data/data/ai.antigem/files/home/.antigem",
       "origin": "https://github.com/bilbywilby/Keystone_Health.git"

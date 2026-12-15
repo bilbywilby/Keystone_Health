@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import os
 import tempfile
 import unittest
 from pathlib import Path
@@ -142,6 +143,18 @@ class ParityVectorTests(unittest.TestCase):
             }
         )
         self.assertEqual(inputs.expedited_requested_token, "TRUE")
+
+    def test_external_vector_file_if_provided(self) -> None:
+        env_path = os.environ.get("PARITY_VECTOR_FILE")
+        if not env_path:
+            self.skipTest("PARITY_VECTOR_FILE not set")
+        cases = load_parity_vectors(env_path)
+        self.assertGreater(len(cases), 0)
+        for case in cases:
+            with self.subTest(case=case.name):
+                projection = project_case(case.raw_fields)
+                for key, expected_val in case.expected.items():
+                    self.assertEqual(projection[key], expected_val, key)
 
 
 if __name__ == "__main__":
