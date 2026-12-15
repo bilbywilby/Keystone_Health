@@ -166,6 +166,7 @@
     "tests/test_ncci_ptp_parser.py",
     "tests/test_or_engine_and_pond.py",
     "tests/test_overturn_schema.py",
+    "tests/test_parity_vectors.py",
     "tests/test_payload_injection_helpers.py",
     "tests/test_pii_ledger.py",
     "tests/test_project_handover.py",
@@ -198,7 +199,7 @@
     "python_test_suite": {
       "status": "passed",
       "date": "2026-12-15",
-      "evidence": "python3 -m pytest -q: 622 passed, 521 subtests passed"
+      "evidence": "python3 -m pytest -q: 627 passed, 523 subtests passed"
     },
     "hook_smoke_test": {
       "status": "passed",
@@ -221,7 +222,7 @@
   "repository": {
     "path": "/data/user/0/ai.antigem/files/home/Keystone_Health",
     "branch": "feat/fdroid-metadata",
-    "head_at_generation": "4122671",
+    "head_at_generation": "b6857b1",
     "remotes": {
       "antigem-local": "/data/data/ai.antigem/files/home/.antigem",
       "origin": "https://github.com/bilbywilby/Keystone_Health.git"
