@@ -246,6 +246,64 @@ fun main() {
     check(AdaptivePaneState.fromWidthDp(0).width == WindowWidth.COMPACT, "0dp is compact")
     check(AdaptivePaneState.fromWidthDp(-5).width == WindowWidth.COMPACT, "negative width is compact")
 
+    // --- matrix edges, round 2 ---
+    checkFails("empty rating area rejected") { rateA.copy(ratingArea = "") }
+    checkFails("whitespace rating area rejected") { rateA.copy(ratingArea = "RA ") }
+    checkFails("RA0 rejected") { rateA.copy(ratingArea = "RA0") }
+    check(
+        !RatingAreaComparison("RA8", 2027, emptyList()).isPublishable,
+        "empty carrier list is not publishable",
+    )
+
+    val preciseA = rateA.copy(approvedPct = BigDecimal("12.34"))
+    val preciseB = rateA.copy(approvedPct = BigDecimal("12.3400000001"), carrier = "Precise")
+    check(
+        RatingAreaComparison("RA8", 2027, listOf(preciseA, preciseB)).sortedByRate().first().carrier == "Precise",
+        "BigDecimal ordering has no float drift",
+    )
+
+    val tiny = AllowedVariance(BigDecimal("0.01"), BigDecimal("100.00"), BigDecimal("100.00"))
+    check(tiny.varianceDefined && tiny.variancePct.signum() > 0, "tiny prior stays measured")
+    val bothZero = AllowedVariance(zero, zero, zero)
+    check(
+        bothZero.variancePct.compareTo(zero) == 0 && !bothZero.varianceDefined,
+        "both zero is zero and undefined",
+    )
+
+    check(
+        OopInputs(BigDecimal("500.00"), BigDecimal("500.00"), BigDecimal("300.00"), BigDecimal("20.00"), zero)
+            .patientResponsibility.compareTo(zero) == 0,
+        "exhausted OOP max yields zero share",
+    )
+    val overDeductible = OopInputs(
+        BigDecimal("500.00"), BigDecimal("100.00"), BigDecimal("300.00"),
+        BigDecimal("20.00"), BigDecimal("1000.00"),
+    )
+    check(
+        overDeductible.deductibleApplied.compareTo(BigDecimal("100.00")) == 0,
+        "deductible cannot exceed allowed",
+    )
+
+    check(
+        ClaimFilter(cpts = setOf("99214")).apply(rows).map { it.id } == listOf("C1", "C3"),
+        "lowercase CPT chip matches",
+    )
+    check(ClaimFilter(cpts = setOf("992")).apply(rows).isEmpty(), "CPT prefix does not match")
+    check(
+        ClaimFilter(anomalyCodes = setOf("UNKNOWN")).apply(rows).isEmpty(),
+        "unknown anomaly chip matches nothing",
+    )
+
+    val emptyChecklist = AppealChecklist(emptyList())
+    check(emptyChecklist.isReady, "empty checklist is ready")
+    check(emptyChecklist.undo() == null, "undo on empty history is null")
+
+    check(
+        rule.copy(sourceUrl = "https://example.test/statute?section=1#a").badge == "verified",
+        "https URL with query and fragment accepted",
+    )
+    checkFails("javascript scheme rejected") { rule.copy(sourceUrl = "javascript:alert(1)") }
+
     if (failures.isNotEmpty()) {
         failures.forEach { println("FAIL: $it") }
         kotlin.system.exitProcess(1)
