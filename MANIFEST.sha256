@@ -1,3 +1,5 @@
+27cdc13cdbe084d92d8f9904def54689657ee252bce954ab9c087859a25d3ba8  .githooks/pre-commit
+6ba4388060e0ace921df9748cff398a63f9afe5cca8ff8648499506686858e2d  .githooks/pre-push
 e8d82174e0e0ea126f011159a05a4f43816c0f06e510bb0d65b986b2a376318e  .github/workflows/audit-verify.yml
 53761532886f2006cb6e9b77608a7db374e1d0ca94e2d57b803e5e857dad4290  .github/workflows/publish-annotated-tag-tests.yml
 1b9607ec00f8f5f49daac00c3a35565628952605f50c0d0383ff187f44fca05a  .gitignore
