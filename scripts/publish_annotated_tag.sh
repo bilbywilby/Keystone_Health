@@ -10,8 +10,8 @@ usage() {
 [[ $# -ge 1 && $# -le 3 ]] || usage
 
 tag="$1"
-branch="${2:-main}"
-remote="${3:-origin}"
+branch="${2-main}"
+remote="${3-origin}"
 
 [[ -n "$tag" && -n "$branch" && -n "$remote" ]] || usage
 git check-ref-format "refs/tags/${tag}" >/dev/null 2>&1 || {

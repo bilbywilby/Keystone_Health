@@ -210,4 +210,15 @@ assert_fail "four positional arguments must be rejected" bash -c "cd \"$c13/repo
 [[ -z "$(git ls-remote --tags "$c13/remote.git" refs/tags/v2.6.0)" ]]
 printf 'PASS: rejects zero and excess positional arguments\n'
 
+# 15. Rejects empty-string positional arguments for tag, branch, or remote
+c14="$work_dir/case14"
+init_fixture "$c14"
+git -C "$c14/repo" tag -a -m "release v2.7.0" v2.7.0 HEAD
+
+assert_fail "empty tag argument must be rejected" bash -c "cd \"$c14/repo\" && bash \"$target_script\" \"\" main origin"
+assert_fail "empty branch argument must be rejected" bash -c "cd \"$c14/repo\" && bash \"$target_script\" v2.7.0 \"\" origin"
+assert_fail "empty remote argument must be rejected" bash -c "cd \"$c14/repo\" && bash \"$target_script\" v2.7.0 main \"\""
+[[ -z "$(git ls-remote --tags "$c14/remote.git" refs/tags/v2.7.0)" ]]
+printf 'PASS: rejects empty-string tag, branch, and remote arguments\n'
+
 printf 'ALL TAG HARNESS CHECKS PASSED\n'
