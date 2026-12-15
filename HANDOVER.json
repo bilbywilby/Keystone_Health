@@ -77,6 +77,7 @@
     "repo_verify": "scripts/repo_verify.py",
     "report_language_integration": "src/report_language_integration.py",
     "router_cli": "src/router_cli.py",
+    "run_parity_suite": "scripts/run_parity_suite.sh",
     "run_probe": "scripts/linux/run_probe.sh",
     "sb1071_ncci_rules": "src/sb1071_ncci_rules.py",
     "secret_scan": "scripts/secret_scan.py",
@@ -222,7 +223,7 @@
   "repository": {
     "path": "/data/user/0/ai.antigem/files/home/Keystone_Health",
     "branch": "feat/fdroid-metadata",
-    "head_at_generation": "95a8b87",
+    "head_at_generation": "f3f14fc",
     "remotes": {
       "antigem-local": "/data/data/ai.antigem/files/home/.antigem",
       "origin": "https://github.com/bilbywilby/Keystone_Health.git"
