@@ -91,7 +91,7 @@ object LedgerChainVerifier {
 
     data class LedgerEntry(
         val sequence: Long,
-        val prevHash: String,
+        val prevHash: String?,
         val payloadFields: Map<String, Any?>,
         val entryHash: String
     )
@@ -105,13 +105,39 @@ object LedgerChainVerifier {
         return CanonicalJson.sha256Hex(CanonicalJson.encodeValue(envelope))
     }
 
+    fun verifyOptional(
+        entries: List<LedgerEntry>,
+        verifyChain: Boolean = false,
+        maxLineBytes: Int = 1_048_576,
+    ): Boolean = if (!verifyChain) true else verifyChain(entries, maxLineBytes)
+
+    /**
+     * Maps decoded JSONL rows (seq, prevHash, payload, entryHash) to [LedgerEntry].
+     * Chain verification is optional, so plain JSONL rows with no chain fields work
+     * when [verifyOptional] is called with verifyChain = false.
+     */
+    fun fromJsonObjects(rows: List<Map<String, Any?>>): List<LedgerEntry> =
+        rows.mapIndexed { index, row ->
+            val seq = when (val raw = row["seq"]) {
+                is Long -> raw
+                is Int -> raw.toLong()
+                else -> throw IllegalArgumentException("row $index: seq must be Long or Int")
+            }
+            val prevHash = row["prevHash"] as? String
+            @Suppress("UNCHECKED_CAST")
+            val payload = row["payload"] as? Map<String, Any?>
+                ?: throw IllegalArgumentException("row $index: payload must be a map")
+            val entryHash = row["entryHash"] as? String ?: ""
+            LedgerEntry(sequence = seq, prevHash = prevHash, payloadFields = payload, entryHash = entryHash)
+        }
+
     fun verifyChain(entries: List<LedgerEntry>, maxLineBytes: Int = 1_048_576): Boolean {
         var expectedPrev = GENESIS_HASH
         var expectedSeq = 1L
         for (entry in entries) {
             if (entry.sequence != expectedSeq) return false
             if (entry.prevHash != expectedPrev) return false
-            val expectedHash = computeEntryHash(entry.sequence, entry.prevHash, entry.payloadFields)
+            val expectedHash = computeEntryHash(entry.sequence, expectedPrev, entry.payloadFields)
             if (entry.entryHash != expectedHash) return false
             val encodedLine = CanonicalJson.encodeValue(
                 linkedMapOf(

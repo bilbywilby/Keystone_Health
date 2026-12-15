@@ -95,6 +95,25 @@ fun main() {
 
     check(!LedgerChainVerifier.verifyChain(chain, maxLineBytes = 10), "line-size cap enforced")
 
+    val plainRows: List<Map<String, Any?>> = listOf(
+        mapOf("seq" to 1L, "prevHash" to null, "payload" to mapOf("line" to "SAF-1"), "entryHash" to ""),
+    )
+    val plainEntries = LedgerChainVerifier.fromJsonObjects(plainRows)
+    check(
+        LedgerChainVerifier.verifyOptional(plainEntries, verifyChain = false),
+        "plain JSONL rows pass when the chain check is off",
+    )
+    check(
+        !LedgerChainVerifier.verifyOptional(plainEntries, verifyChain = true),
+        "plain JSONL rows fail when the chain check is on",
+    )
+    checkFails("row with a non-numeric seq is rejected") {
+        LedgerChainVerifier.fromJsonObjects(listOf(mapOf("seq" to "one")))
+    }
+    checkFails("row without a payload map is rejected") {
+        LedgerChainVerifier.fromJsonObjects(listOf(mapOf("seq" to 1L)))
+    }
+
     if (failures.isNotEmpty()) {
         failures.forEach { println("FAIL: $it") }
         kotlin.system.exitProcess(1)
