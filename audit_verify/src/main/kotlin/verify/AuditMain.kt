@@ -395,6 +395,55 @@ fun main() {
         BigDecimal("0.1").compareTo(BigDecimal(0.1)) != 0,
         "string construction differs from double construction",
     )
+    check(BigDecimal.valueOf(0.1).compareTo(BigDecimal("0.1")) == 0, "valueOf matches the string form")
+    check(
+        BigDecimal("1.005").setScale(2, RoundingMode.HALF_UP) == BigDecimal("1.01"),
+        "HALF_UP positive midpoint rounds away from zero",
+    )
+    check(
+        BigDecimal("-1.005").setScale(2, RoundingMode.HALF_UP) == BigDecimal("-1.01"),
+        "HALF_UP negative midpoint rounds away from zero",
+    )
+    check(
+        BigDecimal("1.005").setScale(2, RoundingMode.HALF_EVEN) == BigDecimal("1.00"),
+        "HALF_EVEN midpoint rounds to even zero",
+    )
+    check(
+        BigDecimal("1.015").setScale(2, RoundingMode.HALF_EVEN) == BigDecimal("1.02"),
+        "HALF_EVEN midpoint rounds to even two",
+    )
+    check(
+        BigDecimal("-1.015").setScale(2, RoundingMode.HALF_EVEN) == BigDecimal("-1.02"),
+        "HALF_EVEN negative midpoint",
+    )
+
+    val oopTighterThanDeductible = OopInputs(
+        BigDecimal("100.00"), BigDecimal("100.00"), BigDecimal("80.00"),
+        zero, BigDecimal("50.00"),
+    )
+    check(
+        oopTighterThanDeductible.deductibleApplied.compareTo(BigDecimal("80.00")) == 0,
+        "deductible is applied before the cap",
+    )
+    check(
+        oopTighterThanDeductible.patientResponsibility.compareTo(BigDecimal("50.00")) == 0,
+        "OOP headroom clamps below the deductible amount",
+    )
+    checkFails("negative oop max rejected") {
+        OopInputs(BigDecimal("10"), BigDecimal("10"), zero, zero, BigDecimal("-0.01"))
+    }
+
+    val fractionalNearCap = OopInputs(
+        BigDecimal("1.00"), BigDecimal("0.03"), zero, BigDecimal("50.00"), BigDecimal("0.01"),
+    )
+    check(
+        fractionalNearCap.coinsurance.compareTo(BigDecimal("0.02")) == 0,
+        "coinsurance rounds HALF_UP before clamping",
+    )
+    check(
+        fractionalNearCap.patientResponsibility.compareTo(BigDecimal("0.01")) == 0,
+        "rounded share is then clamped to the cap",
+    )
     val deductibleCappedSmall = OopInputs(
         BigDecimal("80.00"), BigDecimal("80.00"), BigDecimal("120.00"),
         zero, BigDecimal("500.00"),
