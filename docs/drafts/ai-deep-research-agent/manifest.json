@@ -1,0 +1,18 @@
+{
+  "id": "ai-deep-research-agent",
+  "name": "AI Deep Research Agent",
+  "version": "0.1.0-draft",
+  "description": "Structured deep-research planner, source ledger, and citation-verified Markdown report compiler (draft, not installed).",
+  "entry": "ui/progress_card.html",
+  "permissions": [
+    "storage:local",
+    "network:optional_search_api"
+  ],
+  "limits": {
+    "max_payload_bytes": 65536,
+    "max_questions": 12,
+    "max_sources": 50,
+    "max_notes": 100
+  },
+  "notes": "DRAFT ONLY. Manifest shape is provisional; validate against actual AntiGem mini-app/plugin SDK before use."
+}

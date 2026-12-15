@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self';">
+<title>Deep Research Progress</title>
+<style>
+  :root { --bg:#0f1115; --card:#171a21; --border:#262b36; --text:#e6e9ef; --muted:#8b949e; --accent:#3fb950; --pending:#d29922; --badge:#21262d; }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);padding:12px;line-height:1.45}
+  .card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:14px;max-width:640px;margin:0 auto}
+  .header{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px}
+  .title{font-size:15px;font-weight:600}.pill{font-size:11px;padding:2px 8px;border-radius:999px;background:var(--badge);border:1px solid var(--border);color:var(--accent)}
+  .bar-track{width:100%;height:6px;background:var(--badge);border-radius:999px;overflow:hidden;margin-bottom:12px}
+  .bar-fill{height:100%;width:0%;background:var(--accent);transition:width .25s ease}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+  .stat{background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:8px;text-align:center}
+  .stat-val{font-size:16px;font-weight:700}.stat-lbl{font-size:11px;color:var(--muted)}
+  .steps{list-style:none;display:flex;flex-direction:column;gap:6px}
+  .step{display:flex;align-items:flex-start;gap:8px;font-size:13px;padding:6px 8px;background:var(--bg);border-radius:6px;border:1px solid var(--border)}
+  .dot{width:8px;height:8px;border-radius:50%;margin-top:5px;flex-shrink:0;background:var(--pending)}
+  .step.done .dot{background:var(--accent)} .step.done .q-text{color:var(--muted);text-decoration:line-through}
+  .footer{margin-top:10px;font-size:11px;color:var(--muted);display:flex;justify-content:space-between}
+</style>
+</head>
+<body>
+<div class="card">
+  <div class="header"><div class="title" id="topic">Awaiting Research Plan...</div><span class="pill" id="pct-badge">0%</span></div>
+  <div class="bar-track"><div class="bar-fill" id="bar-fill"></div></div>
+  <div class="stats">
+    <div class="stat"><div class="stat-val" id="stat-steps">0/0</div><div class="stat-lbl">Questions</div></div>
+    <div class="stat"><div class="stat-val" id="stat-sources">0</div><div class="stat-lbl">Verified Sources</div></div>
+    <div class="stat"><div class="stat-val" id="stat-notes">0</div><div class="stat-lbl">Cited Notes</div></div>
+  </div>
+  <ul class="steps" id="step-list"></ul>
+  <div class="footer"><span id="sync-status">Mode: Bridge / Polling</span><span id="updated-at">--</span></div>
+</div>
+<script>
+(function () {
+  function renderState(state) {
+    if (!state || typeof state !== "object") return;
+    var steps = Array.isArray(state.steps) ? state.steps : [];
+    var sources = Array.isArray(state.sources) ? state.sources : [];
+    var notes = Array.isArray(state.notes) ? state.notes : [];
+    var done = steps.filter(function (s) { return s && s.status === "completed"; }).length;
+    var pct = steps.length ? Math.round((done / steps.length) * 100) : 0;
+    document.getElementById("topic").textContent = state.topic || "Active Research Session";
+    document.getElementById("pct-badge").textContent = pct + "%";
+    document.getElementById("bar-fill").style.width = pct + "%";
+    document.getElementById("stat-steps").textContent = done + "/" + steps.length;
+    document.getElementById("stat-sources").textContent = String(sources.length);
+    document.getElementById("stat-notes").textContent = String(notes.length);
+    document.getElementById("updated-at").textContent = state.updated_at ? String(state.updated_at).slice(11, 19) + " UTC" : "live";
+    var list = document.getElementById("step-list");
+    while (list.firstChild) list.removeChild(list.firstChild);
+    steps.forEach(function (step) {
+      var li = document.createElement("li");
+      li.className = "step" + (step.status === "completed" ? " done" : "");
+      var dot = document.createElement("span"); dot.className = "dot";
+      var txt = document.createElement("span"); txt.className = "q-text";
+      txt.textContent = (step.id ? String(step.id) + ": " : "") + String(step.question || "");
+      li.appendChild(dot); li.appendChild(txt); list.appendChild(li);
+    });
+  }
+  window.updateResearchCard = function (payload) {
+    try { renderState(typeof payload === "string" ? JSON.parse(payload) : payload);
+      document.getElementById("sync-status").textContent = "Mode: WebView Bridge"; } catch (_) {}
+  };
+  window.addEventListener("message", function (ev) {
+    if (ev && ev.data && ev.data.type === "RESEARCH_STATE_UPDATE") window.updateResearchCard(ev.data.payload);
+  });
+  function pollLocalState() {
+    fetch("../research_output/session_state.json", { cache: "no-store" })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) { if (d) { renderState(d); document.getElementById("sync-status").textContent = "Mode: Local State Sync"; } })
+      .catch(function () {});
+  }
+  if (window.__INITIAL_RESEARCH_STATE__) window.updateResearchCard(window.__INITIAL_RESEARCH_STATE__);
+  else { pollLocalState(); setInterval(pollLocalState, 2500); }
+})();
+</script>
+</body>
+</html>
