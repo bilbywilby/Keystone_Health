@@ -4,6 +4,10 @@ plugins {
 }
 
 android {
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
     namespace = "com.keystone.health"
     compileSdk = 35
 
