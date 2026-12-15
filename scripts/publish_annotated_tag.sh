@@ -14,6 +14,20 @@ branch="${2-main}"
 remote="${3-origin}"
 
 [[ -n "$tag" && -n "$branch" && -n "$remote" ]] || usage
+
+case "$branch" in
+  *[[:space:]]*)
+    printf 'error: branch name must not contain whitespace: %q\n' "$branch" >&2
+    exit 2
+    ;;
+esac
+case "$remote" in
+  *[[:space:]]*)
+    printf 'error: remote name must not contain whitespace: %q\n' "$remote" >&2
+    exit 2
+    ;;
+esac
+
 git check-ref-format "refs/tags/${tag}" >/dev/null 2>&1 || {
   printf 'error: invalid tag name: %s\n' "$tag" >&2
   exit 2

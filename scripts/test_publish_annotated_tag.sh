@@ -221,4 +221,15 @@ assert_fail "empty remote argument must be rejected" bash -c "cd \"$c14/repo\" &
 [[ -z "$(git ls-remote --tags "$c14/remote.git" refs/tags/v2.7.0)" ]]
 printf 'PASS: rejects empty-string tag, branch, and remote arguments\n'
 
+# 16. Rejects whitespace-only branch and remote arguments
+c15="$work_dir/case15"
+init_fixture "$c15"
+git -C "$c15/repo" tag -a -m "release v2.8.0" v2.8.0 HEAD
+for ws in " " "   " $'\t'; do
+  assert_fail "whitespace branch must be rejected" bash -c 'cd "$1" && bash "$2" v2.8.0 "$3" origin' _ "$c15/repo" "$target_script" "$ws"
+  assert_fail "whitespace remote must be rejected" bash -c 'cd "$1" && bash "$2" v2.8.0 main "$3"' _ "$c15/repo" "$target_script" "$ws"
+done
+[[ -z "$(git ls-remote --tags "$c15/remote.git" refs/tags/v2.8.0)" ]]
+printf 'PASS: rejects whitespace-only branch and remote arguments\n'
+
 printf 'ALL TAG HARNESS CHECKS PASSED\n'
