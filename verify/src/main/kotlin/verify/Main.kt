@@ -8,10 +8,13 @@ import com.keystone.health.core.domain.DenialCode
 import com.keystone.health.core.domain.DenialCodeSystem
 import com.keystone.health.core.domain.AppealTrack
 import com.keystone.health.core.domain.DenialBasis
+import com.keystone.health.core.domain.ExhaustionStatus
+import com.keystone.health.core.domain.GrandfatheredStatus
 import com.keystone.health.core.domain.ContactChannel
 import com.keystone.health.core.domain.ContactEvent
 import com.keystone.health.core.domain.ContactPolicy
 import com.keystone.health.core.domain.Member
+import com.keystone.health.core.domain.PlanSponsorType
 import com.keystone.health.core.domain.PlanType
 import com.keystone.health.core.domain.PromptPayInterest
 import com.keystone.health.core.domain.Region
@@ -253,11 +256,17 @@ fun main() {
         selfFunded: Boolean? = false,
         managedCare: Boolean? = null,
         state: String = "PA",
-        exhausted: Boolean? = true,
+        exhaustion: ExhaustionStatus? = ExhaustionStatus.EXHAUSTED,
         basis: DenialBasis? = DenialBasis.MEDICAL_NECESSITY,
         uninsured: Boolean? = false,
+        grandfathered: GrandfatheredStatus? = null,
+        sponsor: PlanSponsorType? = null,
+        voluntary: Boolean? = null,
     ): List<TrackDecision> = routeCoverage(
-        ScopingAnswers(planType, selfFunded, managedCare, state, exhausted, basis, uninsured),
+        ScopingAnswers(
+            planType, selfFunded, managedCare, state, exhaustion, basis, uninsured,
+            grandfathered, sponsor, voluntary,
+        ),
     )
 
     fun List<TrackDecision>.isApplicable(track: AppealTrack): Boolean =
@@ -280,12 +289,12 @@ fun main() {
         "benefit denials are excluded from PID external review",
     )
     check(
-        scope(PlanType.COMMERCIAL, exhausted = false)
+        scope(PlanType.COMMERCIAL, exhaustion = ExhaustionStatus.NOT_EXHAUSTED)
             .first { it.track == AppealTrack.STATE_EXTERNAL_REVIEW } is TrackDecision.Indeterminate,
         "unexhausted internal appeal is indeterminate",
     )
     check(
-        scope(PlanType.COMMERCIAL, exhausted = null)
+        scope(PlanType.COMMERCIAL, exhaustion = null)
             .first { it.track == AppealTrack.STATE_EXTERNAL_REVIEW } is TrackDecision.Indeterminate,
         "unknown exhaustion is indeterminate",
     )
@@ -383,6 +392,105 @@ fun main() {
 
     check(outOfState.isExcluded(AppealTrack.MEDICAID_EXTERNAL_GRIEVANCE), "non-PA: Medicaid grievance is excluded")
     check(outOfState.isExcluded(AppealTrack.STATE_FAIR_HEARING), "non-PA: fair hearing is excluded")
+
+    // Federal external review resolution for self-funded plans
+    check(
+        scope(
+            PlanType.COMMERCIAL, selfFunded = true,
+            grandfathered = GrandfatheredStatus.NON_GRANDFATHERED,
+            sponsor = PlanSponsorType.PRIVATE_ERISA,
+            exhaustion = ExhaustionStatus.EXHAUSTED,
+        ).isApplicable(AppealTrack.FEDERAL_EXTERNAL_REVIEW),
+        "self-funded non-grandfathered ERISA plan resolves to federal review",
+    )
+    check(
+        scope(
+            PlanType.COMMERCIAL, selfFunded = true,
+            grandfathered = GrandfatheredStatus.GRANDFATHERED,
+            sponsor = PlanSponsorType.PRIVATE_ERISA,
+            voluntary = false,
+        ).isExcluded(AppealTrack.FEDERAL_EXTERNAL_REVIEW),
+        "grandfathered plan without voluntary review is excluded",
+    )
+    check(
+        scope(
+            PlanType.COMMERCIAL, selfFunded = true,
+            grandfathered = GrandfatheredStatus.GRANDFATHERED,
+            sponsor = PlanSponsorType.PRIVATE_ERISA,
+            voluntary = null,
+        ).first { it.track == AppealTrack.FEDERAL_EXTERNAL_REVIEW } is TrackDecision.Indeterminate,
+        "grandfathered plan with unknown voluntary terms is indeterminate",
+    )
+    check(
+        scope(
+            PlanType.COMMERCIAL, selfFunded = true,
+            grandfathered = GrandfatheredStatus.GRANDFATHERED,
+            sponsor = PlanSponsorType.PRIVATE_ERISA,
+            voluntary = true,
+        ).isApplicable(AppealTrack.FEDERAL_EXTERNAL_REVIEW),
+        "grandfathered plan with voluntary review applies",
+    )
+    check(
+        scope(
+            PlanType.COMMERCIAL, selfFunded = true,
+            grandfathered = GrandfatheredStatus.NON_GRANDFATHERED,
+            sponsor = PlanSponsorType.PRIVATE_ERISA,
+            basis = DenialBasis.ELIGIBILITY,
+        ).isExcluded(AppealTrack.FEDERAL_EXTERNAL_REVIEW),
+        "eligibility denials are excluded from federal review",
+    )
+    check(
+        scope(
+            PlanType.COMMERCIAL, selfFunded = true,
+            grandfathered = GrandfatheredStatus.NON_GRANDFATHERED,
+            sponsor = PlanSponsorType.PRIVATE_ERISA,
+            exhaustion = ExhaustionStatus.NOT_EXHAUSTED,
+        ).isExcluded(AppealTrack.FEDERAL_EXTERNAL_REVIEW),
+        "unexhausted appeal is excluded from federal review",
+    )
+    check(
+        scope(
+            PlanType.COMMERCIAL, selfFunded = true,
+            grandfathered = GrandfatheredStatus.NON_GRANDFATHERED,
+            sponsor = PlanSponsorType.PRIVATE_ERISA,
+            exhaustion = ExhaustionStatus.DEEMED_EXHAUSTED,
+        ).isApplicable(AppealTrack.FEDERAL_EXTERNAL_REVIEW),
+        "deemed exhaustion resolves to federal review",
+    )
+    check(
+        scope(PlanType.COMMERCIAL, selfFunded = true)
+            .first { it.track == AppealTrack.FEDERAL_EXTERNAL_REVIEW } is TrackDecision.Indeterminate,
+        "missing federal facts stay indeterminate",
+    )
+    check(
+        scope(
+            PlanType.COMMERCIAL, selfFunded = true,
+            grandfathered = GrandfatheredStatus.NON_GRANDFATHERED,
+            sponsor = PlanSponsorType.CHURCH_PLAN,
+        ).first { it.track == AppealTrack.FEDERAL_EXTERNAL_REVIEW } is TrackDecision.Indeterminate,
+        "church plan applicability is indeterminate",
+    )
+
+    // Every branch emits exactly one decision per track.
+    for (answers in listOf(
+        ScopingAnswers(),
+        ScopingAnswers(PlanType.COMMERCIAL, false, null, "PA"),
+        ScopingAnswers(PlanType.COMMERCIAL, true, null, "PA"),
+        ScopingAnswers(PlanType.MEDICAID_MANAGED_CARE, false, true, "PA"),
+        ScopingAnswers(PlanType.CHIP, false, true, "PA"),
+        ScopingAnswers(PlanType.COMMERCIAL, false, null, "NY"),
+        ScopingAnswers(
+            PlanType.COMMERCIAL, true, null, "PA",
+            grandfatheredStatus = GrandfatheredStatus.NON_GRANDFATHERED,
+            planSponsorType = PlanSponsorType.PRIVATE_ERISA,
+            exhaustion = ExhaustionStatus.EXHAUSTED,
+        ),
+    )) {
+        check(
+            routeCoverage(answers).map { it.track } == AppealTrack.entries.toList(),
+            "one decision per track for ${answers.planType}/${answers.issuingStateCode}",
+        )
+    }
 
     checkFails("scoping rejects a malformed state code") { ScopingAnswers(issuingStateCode = "Pennsylvania") }
 
