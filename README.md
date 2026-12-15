@@ -244,6 +244,7 @@ Relevant materials include:
 - `docs/schemas/` -- JSON schemas for project handover artifacts
 - `docs/RESEARCH.md` -- research paper index, access policy and derivations
 - `docs/research/papers.json` + `scripts/verify_research_index.py` -- machine-readable index and its validator
+- `docs/CITATIONS.md` -- generated APA 7 references for the research index
 - `runbook/ROLLBACK_MATRIX.md` -- emergency rollback decision table
 - `CHANGELOG.md` -- release history
 

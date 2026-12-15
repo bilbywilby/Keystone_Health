@@ -70,6 +70,7 @@
     "pii_ledger": "src/pii_ledger.py",
     "rate_registry": "src/rate_registry.py",
     "release_orchestrator": "scripts/release_pipeline/release_orchestrator.sh",
+    "render_citations": "scripts/render_citations.py",
     "render_steam_vdf": "scripts/release_pipeline/render_steam_vdf.sh",
     "repo_verify": "scripts/repo_verify.py",
     "report_language_integration": "src/report_language_integration.py",
@@ -164,6 +165,7 @@
     "tests/test_pii_ledger.py",
     "tests/test_project_handover.py",
     "tests/test_rate_registry.py",
+    "tests/test_render_citations.py",
     "tests/test_repo_verify.py",
     "tests/test_run_probe.py",
     "tests/test_sb1071_ncci_rules.py",
@@ -213,7 +215,7 @@
   "repository": {
     "path": "/data/user/0/ai.antigem/files/home/Keystone_Health",
     "branch": "feat/fdroid-metadata",
-    "head_at_generation": "2dfae39",
+    "head_at_generation": "b0552c9",
     "remotes": {
       "antigem-local": "/data/data/ai.antigem/files/home/.antigem",
       "origin": "https://github.com/bilbywilby/Keystone_Health.git"
