@@ -17,6 +17,7 @@ Saved from chat (untracked workspace drafts, not committed):
 - `repository_environment_audit_suite.md` — repo audit/diagnostic command suite note (as pasted; includes PA_Health_Folded_2026 reference).
 - `server_staging_static_dhcp_runbook.md` — static DHCP reservation / Netplan fallback runbook.
 - `server_network_staging_guide.md` — server network staging guide variant (discovery script + checklist).
+- `full_send_oblivion_v5_prompt.md` — Full Send / OBLIVION v5 privacy-dashboard persona prompt.
 - `forensic_analysis_2026_health_insurance_ecosystem.md` — 2026 PA/NSA/ERISA/MPFS forensic analysis draft (verify citations).
 - `forensic_api_stack_deployment_guide.md` — FastAPI/Postgres/Redis/K8s forensic API stack draft.
 - `android_jetpack_compose_architect_prompt.md` — Android/Compose multi-module generation prompt template.
