@@ -164,6 +164,23 @@ fun main() {
         "mixed-type sets order canonically without ClassCastException",
     )
 
+    check(
+        !LedgerChainVerifier.verifyOptional(chain, verifyChain = false, maxLines = 2),
+        "maxLines applies even when the chain gate is off",
+    )
+    check(
+        LedgerChainVerifier.verifyOptional(chain, verifyChain = false, maxLines = 3),
+        "maxLines boundary is inclusive",
+    )
+    check(
+        LedgerChainVerifier.verifyChain(chain) &&
+            !LedgerChainVerifier.verifyOptional(chain, verifyChain = true, maxLines = 2),
+        "cap short-circuits before chain verification",
+    )
+    checkFails("non-positive maxLines is rejected") {
+        LedgerChainVerifier.verifyOptional(emptyList(), maxLines = 0)
+    }
+
     if (failures.isNotEmpty()) {
         failures.forEach { println("FAIL: $it") }
         kotlin.system.exitProcess(1)

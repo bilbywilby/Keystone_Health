@@ -96,6 +96,7 @@ object CanonicalJson {
 
 object LedgerChainVerifier {
     const val GENESIS_HASH = "0000000000000000000000000000000000000000000000000000000000000000"
+    const val DEFAULT_MAX_LINES: Int = 10_000
 
     data class LedgerEntry(
         val sequence: Long,
@@ -117,7 +118,12 @@ object LedgerChainVerifier {
         entries: List<LedgerEntry>,
         verifyChain: Boolean = false,
         maxLineBytes: Int = 1_048_576,
-    ): Boolean = if (!verifyChain) true else verifyChain(entries, maxLineBytes)
+        maxLines: Int = DEFAULT_MAX_LINES,
+    ): Boolean {
+        require(maxLines > 0) { "maxLines must be positive" }
+        if (entries.size > maxLines) return false
+        return if (!verifyChain) true else verifyChain(entries, maxLineBytes)
+    }
 
     /**
      * Maps decoded JSONL rows (seq, prevHash, payload, entryHash) to [LedgerEntry].
