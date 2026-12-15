@@ -1,0 +1,79 @@
+{
+  "handover_type": "conversation_state_record",
+  "handover_version": "1.0",
+  "generated": "2026-12-15",
+  "generator": "manual conversation record (OpenCode session) - NOT engine-generated; merge into engine flow, do not replace HANDOVER.json",
+  "spec_version_note": "Conversation-state snapshot. Some earlier items were terminal-session-reported in chat; this workspace session implemented and tested the listed modules locally and pushed to GitHub.",
+
+  "project": {
+    "name": "Keystone Health",
+    "description": "Public information and research audit app for Pennsylvania health insurance patients",
+    "stack": ["Kotlin (Android, Views/XML)", "Python stdlib CLI/audit engine", "GitHub Actions CI"],
+    "license": "FOSS (repo-root LICENSE governs)",
+    "repos": {
+      "primary": "bilbywilby/Keystone_Health",
+      "satellites_frozen_pending_fold": [
+        "bilbywilby/Pennsylvania_Health_Insurance_November_2026",
+        "bilbywilby/Keystone_Health_downloadable_files",
+        "bilbywilby/Pennsylvania_Health_Insurance_2026 (pa_addons source)"
+      ]
+    }
+  },
+
+  "session_accomplishments": {
+    "consolidation_plan": "Mapped relevant bilbywilby PA health-insurance repos; folded templates/reference data/reference scripts/docs into Keystone_Health; recorded in docs/REPO_INVENTORY.md and ADR-0005.",
+    "material3_addons": "10 M3 add-on designs documented; pasted Compose scaffold was NOT applied to build (wrong java/ root, Views/XML app, no Compose deps, known bugs). Parked reference guardrail at scripts/reference/scaffold_m3_addons_reference.sh and android/ui-scaffold/.",
+    "ported_modules_local_verified": [
+      {"module": "src/subsidy_fmv_math.py", "tests": 20, "notes": "Decimal stdlib math; FPL/subsidy/resilience/variance helpers; reference brackets/constants labeled; no I/O."},
+      {"module": "src/rtk_requests.py", "tests": 5, "notes": "RTKL/FOIA request drafting, agency registry, deterministic text, validation."},
+      {"module": "src/deadline_engine.py", "tests": 12, "notes": "Pure date-window engine; rules loaded from references/deadline_rules.json; unknown fields fail loudly."},
+      {"module": "src/dispute_packet_export.py", "tests": 7, "notes": "Per-claim packet dirs (summary.json, report.md, checklist.md, manifest.json); atomic 0700/0600 writes; schema-envelope fields."}
+    ],
+    "wiring": {
+      "wire_cli": "DONE: --export-packet-dir in src/audit_report_cli.py delegates to dispute_packet_export; export only on success path (not check-only); deterministic as_of; packet-write failure returns EXIT_EXPORT_FAILED=6 (distinct from argparse/input 2, critical 3, notice-blocked 4, overwrite 5); README updated; CLI-level tests added.",
+      "android_hook": "MainActivity SAF CreateDocument export hook added (Views/XML pattern, onActivityResult style). Uses org.json.JSONObject; emits packet_kind=on_device_check_summary, engine=android-local, packet_spec_version=1. Gradle compile NOT verified in this environment."
+    },
+    "contract_artifacts": {
+      "schema": "schema/dispute_packet.schema.json",
+      "discriminators": {"packet_kind": ["full_audit_packet", "on_device_check_summary"], "engine": ["python-full", "android-local"]},
+      "packet_spec_version": {"current": "1", "rule": "required + enum:[\"1\"]; widen enum only when widening schema"},
+      "parity_tests": "Hand-rolled schema-file-driven envelope checks in tests/test_dispute_packet_export.py and tests/test_audit_report_cli_packet_export.py (both kinds)."
+    },
+    "test_totals_local": "New/updated tests passing locally in this session: 20 (subsidy_fmv_math) + 12 (deadline_engine) + 5 (rtk_requests) + 7 (dispute_packet_export) + 2 (audit_report_cli_packet_export) = 46, plus existing audit_report_cli tests still passing (38 passed, 250 subtests). Full suite was 627 passed, 1 skipped before changes."
+  },
+
+  "binding_decisions": [
+    "Single dispute-packet pipeline: extend src/dispute_packet_export.py; no second composer.",
+    "AuditFinding->packet adapter currently lives in audit_report_cli (one caller); move into dispute_packet_export when a second caller appears.",
+    "Packet export failure exit code is 6 (5 already used for overwrite blocked).",
+    "Rules/constants are reference inputs; verify against controlling authority before patient-facing reliance.",
+    "Compose adoption blocked until explicit decision; do not mix scaffold into Views/XML build.",
+    "MANIFEST.sha256/HANDOVER.json regenerated via normal project flow before/with commits."
+  ],
+
+  "deferred_and_debt": [
+    {"item": "Android Gradle compile/CI verification for MainActivity/layout/strings changes", "risk": "high"},
+    {"item": "Regenerate MANIFEST/HANDOVER via full handover flow if needed for release metadata", "risk": "medium"},
+    {"item": "Port pa_addons dispute-packet composition into existing exporter (single pipeline)", "risk": "medium"},
+    {"item": "Evidence-vault port must reuse schema/evidence_record.schema.json + tools/tsa_verify.py", "risk": "medium"},
+    {"item": "Centralize 15/40 variance threshold constants across engine/calculator (isolated commit)", "risk": "low"},
+    {"item": "RTK agency registry citation-note verification", "risk": "low"}
+  ],
+
+  "verification_status_legend": {
+    "verified_local_workspace": "files created/edited and pytest run in this OpenCode session",
+    "not_verified_here": "Android Gradle build, GitHub-side CI results after push",
+    "pushed": "commits pushed to origin/feat/fdroid-metadata in this session"
+  },
+
+  "git_state": {
+    "branch": "feat/fdroid-metadata",
+    "remote": "origin https://github.com/bilbywilby/Keystone_Health.git",
+    "pushed_commits": [
+      "e9fd5c9 feat(repo): fold PA health-insurance satellite assets into Keystone",
+      "30e969b feat(engine): add deadline/RTK/math modules and dispute-packet export",
+      "811df52 feat(android): add SAF dispute-packet JSON export hook",
+      "f779ab2 chore: add shared link note"
+    ]
+  }
+}
