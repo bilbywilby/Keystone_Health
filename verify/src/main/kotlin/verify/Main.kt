@@ -11,9 +11,11 @@ import com.keystone.health.core.domain.ContactEvent
 import com.keystone.health.core.domain.ContactPolicy
 import com.keystone.health.core.domain.Member
 import com.keystone.health.core.domain.PlanType
+import com.keystone.health.core.domain.PromptPayInterest
 import com.keystone.health.core.domain.Region
 import com.keystone.health.core.domain.auditContactFrequency
 import com.keystone.health.core.domain.contactHeatMap
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.YearMonth
 
@@ -195,6 +197,39 @@ fun main() {
     check(heat.size == 31, "heat map covers every day of December")
 
     checkFails("contact policy rejects a zero window") { ContactPolicy(windowDays = 0) }
+
+    // --- prompt-pay interest ---
+    check(
+        PromptPayInterest(400_000L, 30L).exactInterestCents.compareTo(BigDecimal("3288")) == 0,
+        "4000.00 over 30 days is 3288 cents",
+    )
+    check(PromptPayInterest(400_000L, 30L).payableCents == 3288L, "interest above the floor is payable")
+    check(PromptPayInterest(400_000L, 0L).payableCents == 0L, "zero days overdue is zero interest")
+    check(PromptPayInterest(0L, 30L).payableCents == 0L, "zero principal is zero interest")
+    check(PromptPayInterest(100L, 1L).payableCents == 0L, "sub-dollar interest is below the floor")
+    check(
+        PromptPayInterest(365_000L, 2L).exactInterestCents.compareTo(BigDecimal("200")) == 0,
+        "exactly 2.00 is computed",
+    )
+    check(PromptPayInterest(365_000L, 2L).payableCents == 200L, "exactly 2.00 is payable")
+    check(PromptPayInterest(364_000L, 2L).payableCents == 0L, "1.99 rounds below the floor")
+    check(
+        PromptPayInterest(1L, 1825L, 0L).exactInterestCents.compareTo(BigDecimal.ONE) == 0,
+        "half a cent rounds HALF_UP",
+    )
+    check(
+        PromptPayInterest(1L, 1824L, 0L).exactInterestCents.compareTo(BigDecimal.ZERO) == 0,
+        "under half a cent rounds down",
+    )
+    check(
+        PromptPayInterest.daysOverdue(LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 10)) == 9L,
+        "days overdue after the deadline",
+    )
+    check(
+        PromptPayInterest.daysOverdue(LocalDate.of(2026, 12, 10), LocalDate.of(2026, 12, 1)) == 0L,
+        "on-time payment has zero days overdue",
+    )
+    checkFails("negative principal rejected") { PromptPayInterest(-1L, 1L) }
 
     println("OK: $checks checks passed")
 }
