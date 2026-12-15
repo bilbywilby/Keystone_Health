@@ -138,4 +138,47 @@ git -C "$c7/repo" push -q origin --delete main
 (cd "$c7/repo" && bash "$target_script" v3.0.0 main origin >/dev/null)
 printf 'PASS: published tag is idempotent even when the branch is gone\n'
 
+# 9. Rejects non-existent local tag without creating refs
+c8="$work_dir/case8"
+init_fixture "$c8"
+assert_fail "non-existent local tag must be rejected" bash -c "cd \"$c8/repo\" && bash \"$target_script\" v9.9.9 main origin"
+[[ -z "$(git ls-remote --tags "$c8/remote.git" refs/tags/v9.9.9)" ]]
+[[ -z "$(git -C "$c8/repo" tag -l v9.9.9)" ]]
+printf 'PASS: rejects non-existent local tag cleanly\n'
+
+# 10. Succeeds when invoked from a nested subdirectory inside the repository
+c9="$work_dir/case9"
+init_fixture "$c9"
+nested_dir="$c9/repo/nested/sub/package"
+mkdir -p "$nested_dir"
+git -C "$c9/repo" tag -a -m "release v2.3.0" v2.3.0 HEAD
+
+(cd "$nested_dir" && bash "$target_script" v2.3.0 main origin >/dev/null)
+remote_v23="$(git ls-remote --tags "$c9/remote.git" refs/tags/v2.3.0 | awk '{print $1}')"
+local_v23="$(git -C "$c9/repo" rev-parse refs/tags/v2.3.0)"
+[[ -n "$remote_v23" && "$remote_v23" == "$local_v23" ]]
+[[ -z "$(ls -A "$nested_dir")" ]]
+printf 'PASS: succeeds when invoked from nested subdirectory\n'
+
+# 11. Supports custom remote names and rejects unconfigured remotes
+c10="$work_dir/case10"
+init_fixture "$c10"
+mkdir -p "$c10/upstream.git"
+git init --bare -q "$c10/upstream.git"
+git -C "$c10/repo" remote add upstream "$c10/upstream.git"
+git -C "$c10/repo" push -q -u upstream main
+git -C "$c10/repo" tag -a -m "release v2.4.0" v2.4.0 HEAD
+
+assert_fail "unconfigured remote must be rejected" bash -c "cd \"$c10/repo\" && bash \"$target_script\" v2.4.0 main missing-remote"
+[[ -z "$(git ls-remote --tags "$c10/upstream.git" refs/tags/v2.4.0)" ]]
+[[ -z "$(git ls-remote --tags "$c10/remote.git" refs/tags/v2.4.0)" ]]
+
+(cd "$c10/repo" && bash "$target_script" v2.4.0 main upstream >/dev/null)
+remote_v24_up="$(git ls-remote --tags "$c10/upstream.git" refs/tags/v2.4.0 | awk '{print $1}')"
+remote_v24_orig="$(git ls-remote --tags "$c10/remote.git" refs/tags/v2.4.0)"
+local_v24="$(git -C "$c10/repo" rev-parse refs/tags/v2.4.0)"
+[[ -n "$remote_v24_up" && "$remote_v24_up" == "$local_v24" ]]
+[[ -z "$remote_v24_orig" ]]
+printf 'PASS: publishes to custom remote and isolates non-target remotes\n'
+
 printf 'ALL TAG HARNESS CHECKS PASSED\n'
