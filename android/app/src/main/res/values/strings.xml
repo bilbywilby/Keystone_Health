@@ -17,6 +17,9 @@
     <string name="ingestion_result">Vague denial: %1$s\nUnexplained zero payment: %2$s</string>
     <string name="import_button">Import JSONL ledger</string>
     <string name="export_button">Export report</string>
+    <string name="export_packet_button">Export dispute packet (JSON)</string>
+    <string name="export_packet_result">Dispute packet exported.</string>
+    <string name="export_packet_empty">Run a check first, then export a dispute packet.</string>
     <string name="import_result">Imported: %1$d valid, %2$d invalid</string>
     <string name="import_entries">Imported %1$d scrubbed ledger entries.</string>
     <string name="transfer_failed">Transfer failed: %1$s</string>
