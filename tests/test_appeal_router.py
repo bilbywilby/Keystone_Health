@@ -68,6 +68,7 @@ class TestAppealRouterHarness(unittest.TestCase):
         self.assertEqual(mc_tracks["MEDICAID_EXTERNAL_GRIEVANCE"], "Applicable")
         self.assertEqual(mc_tracks["STATE_FAIR_HEARING"], "Applicable")
         self.assertEqual(mc_tracks["STATE_EXTERNAL_REVIEW"], "Excluded")
+        self.assertEqual(mc_tracks["FEDERAL_EXTERNAL_REVIEW"], "Excluded")
 
         for unknown_mc in (None, "", "UNKNOWN"):
             with self.subTest(managedCare=unknown_mc):

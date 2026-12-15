@@ -116,6 +116,44 @@ class TestFederalExternalReviewResolution(unittest.TestCase):
         facts = self._base_self_funded_facts(fundingType="FULLY_INSURED")
         self.assertEqual(resolve_self_funded_federal_external_review(facts), "Excluded")
 
+    def test_funding_type_matrix(self):
+        self.assertEqual(
+            resolve_self_funded_federal_external_review(
+                self._base_self_funded_facts(fundingType="FULLY_INSURED")
+            ),
+            "Excluded",
+        )
+        for value in (None, "", "UNKNOWN", "LEVEL_FUNDED"):
+            with self.subTest(value=value):
+                self.assertEqual(
+                    resolve_self_funded_federal_external_review(
+                        self._base_self_funded_facts(fundingType=value)
+                    ),
+                    "Indeterminate",
+                )
+
+    def test_missing_funding_type_key_is_indeterminate(self):
+        facts = self._base_self_funded_facts()
+        del facts["fundingType"]
+        self.assertEqual(resolve_self_funded_federal_external_review(facts), "Indeterminate")
+
+    def test_grandfathered_with_voluntary_review_still_checks_denial_basis(self):
+        facts = self._base_self_funded_facts(
+            grandfatheredStatus="GRANDFATHERED",
+            voluntaryExternalReviewOffered=True,
+            denialBasis="BENEFIT_CAP",
+        )
+        self.assertEqual(resolve_self_funded_federal_external_review(facts), "Indeterminate")
+
+    def test_override_flag_false_or_unknown_does_not_apply(self):
+        for flag_value in (False, None, "UNKNOWN"):
+            with self.subTest(flag_value=flag_value):
+                facts = self._base_self_funded_facts(
+                    internalAppealExhausted=False,
+                    deemedExhausted=flag_value,
+                )
+                self.assertEqual(resolve_self_funded_federal_external_review(facts), "Excluded")
+
     def test_apply_helper_preserves_existing_tracks(self):
         existing = {
             "PLAN_INTERNAL_APPEAL": "Applicable",

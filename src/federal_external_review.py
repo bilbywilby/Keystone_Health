@@ -91,8 +91,12 @@ def resolve_self_funded_federal_external_review(facts: Mapping[str, Any]) -> Tra
     missing, ambiguous, or awaiting plan/notice verification.
     """
     funding_type = _normalize_token(facts.get("fundingType"))
-    if funding_type != "SELF_FUNDED":
+    if funding_type is None:
+        return "Indeterminate"
+    if funding_type == "FULLY_INSURED":
         return "Excluded"
+    if funding_type != "SELF_FUNDED":
+        return "Indeterminate"  # e.g. level-funded: needs a human call
 
     grandfathered = _normalize_token(facts.get("grandfatheredStatus"))
     voluntary_review = _normalize_optional_bool(facts.get("voluntaryExternalReviewOffered"))

@@ -182,6 +182,16 @@ def _resolve_federal_ppdr(normalized: AppealFacts) -> TrackStatus:
     return "Indeterminate"
 
 
+def _resolve_federal_external_review(
+    normalized: AppealFacts,
+    fact_map: dict[str, Any],
+) -> TrackStatus:
+    """Medicaid/CHIP use the state process; commercial plans use the federal resolver."""
+    if normalized.market in {"MEDICAID", "CHIP"}:
+        return "Excluded"
+    return resolve_self_funded_federal_external_review(fact_map)
+
+
 def route_tracks(facts: Mapping[str, Any] | AppealFacts) -> dict[str, TrackStatus]:
     """Route all appeal and external-review tracks from normalized AppealFacts."""
     normalized = AppealFacts.from_mapping(facts)
@@ -194,6 +204,6 @@ def route_tracks(facts: Mapping[str, Any] | AppealFacts) -> dict[str, TrackStatu
         "STATE_EXTERNAL_REVIEW": _resolve_state_external_review(normalized, fact_map),
         "MEDICAID_EXTERNAL_GRIEVANCE": medicaid_grievance,
         "STATE_FAIR_HEARING": fair_hearing,
-        "FEDERAL_EXTERNAL_REVIEW": resolve_self_funded_federal_external_review(fact_map),
+        "FEDERAL_EXTERNAL_REVIEW": _resolve_federal_external_review(normalized, fact_map),
         "FEDERAL_PPDR": _resolve_federal_ppdr(normalized),
     }
