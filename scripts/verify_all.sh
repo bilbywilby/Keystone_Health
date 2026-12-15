@@ -68,6 +68,9 @@ compile_and_run ledger com.keystone.health.feature.ledger.LedgerMainKt \
 compile_and_run audit verify.AuditMainKt \
     $(find feature/audit audit_verify -name '*.kt' | sort)
 
+compile_and_run parity verify.ParityMainKt \
+    $(find feature/parity parity_verify -name '*.kt' | sort)
+
 if [ "${failures}" -ne 0 ]; then
     echo "${failures} harness(es) failed; artifacts kept in ${SCRATCH_DIR}" >&2
     exit 1

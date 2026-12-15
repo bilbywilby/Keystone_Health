@@ -1,0 +1,21 @@
+# federal_external_review parity vectors
+case=nested_waived_overrides_flat
+internalAppealWaived=false
+appeal.internal.waived=  WAIVED  
+appeal.deemedExhausted=true
+appeal.expeditedRequested=false
+expect.status=Eligible
+expect.exhaustion=DeemedExhausted
+expect.waived=Applicable
+expect.expedited=NotRequested
+expect.reasonCode=NESTED_WAIVED
+
+case=numeric_zero_one_not_coerced
+deemedExhausted=1
+expeditedRequested=0
+appeal.internal.waived=  \t\n 
+expect.status=Indeterminate
+expect.exhaustion=Indeterminate
+expect.waived=Indeterminate
+expect.expedited=Indeterminate
+expect.reasonCode=UNRESOLVED_FLAG
