@@ -232,4 +232,34 @@ done
 [[ -z "$(git ls-remote --tags "$c15/remote.git" refs/tags/v2.8.0)" ]]
 printf 'PASS: rejects whitespace-only branch and remote arguments\n'
 
+# 17. Local lightweight tag vs annotated remote tag: reject and mutate nothing
+c16="$work_dir/case16"
+init_fixture "$c16"
+git -C "$c16/repo" tag -a -m "remote annotated" v3.1.0 HEAD
+git -C "$c16/repo" push -q origin refs/tags/v3.1.0:refs/tags/v3.1.0
+git -C "$c16/repo" tag -d v3.1.0 >/dev/null
+git -C "$c16/repo" tag v3.1.0 HEAD
+local_oid="$(git -C "$c16/repo" rev-parse refs/tags/v3.1.0)"
+remote_oid="$(git --git-dir="$c16/remote.git" rev-parse refs/tags/v3.1.0)"
+assert_fail "lightweight local vs annotated remote must be rejected" \
+  bash -c "cd \"$c16/repo\" && bash \"$target_script\" v3.1.0 main origin"
+[[ "$(git -C "$c16/repo" rev-parse refs/tags/v3.1.0)" == "$local_oid" ]]
+[[ "$(git --git-dir="$c16/remote.git" rev-parse refs/tags/v3.1.0)" == "$remote_oid" ]]
+printf 'PASS: rejects lightweight local vs annotated remote without mutation\n'
+
+# 18. Annotated local tag vs lightweight remote tag: reject and mutate nothing
+c17="$work_dir/case17"
+init_fixture "$c17"
+git -C "$c17/repo" tag v3.2.0 HEAD
+git -C "$c17/repo" push -q origin refs/tags/v3.2.0:refs/tags/v3.2.0
+git -C "$c17/repo" tag -d v3.2.0 >/dev/null
+git -C "$c17/repo" tag -a -m "local annotated" v3.2.0 HEAD
+local_oid="$(git -C "$c17/repo" rev-parse refs/tags/v3.2.0)"
+remote_oid="$(git --git-dir="$c17/remote.git" rev-parse refs/tags/v3.2.0)"
+assert_fail "annotated local vs lightweight remote must be rejected" \
+  bash -c "cd \"$c17/repo\" && bash \"$target_script\" v3.2.0 main origin"
+[[ "$(git -C "$c17/repo" rev-parse refs/tags/v3.2.0)" == "$local_oid" ]]
+[[ "$(git --git-dir="$c17/remote.git" rev-parse refs/tags/v3.2.0)" == "$remote_oid" ]]
+printf 'PASS: rejects annotated local vs lightweight remote without mutation\n'
+
 printf 'ALL TAG HARNESS CHECKS PASSED\n'
