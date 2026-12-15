@@ -6,10 +6,16 @@ import com.keystone.health.core.data.pamedicaid.PaMedicaidValidationException
 import com.keystone.health.core.data.pamedicaid.RuleProvenance
 import com.keystone.health.core.domain.DenialCode
 import com.keystone.health.core.domain.DenialCodeSystem
+import com.keystone.health.core.domain.ContactChannel
+import com.keystone.health.core.domain.ContactEvent
+import com.keystone.health.core.domain.ContactPolicy
 import com.keystone.health.core.domain.Member
 import com.keystone.health.core.domain.PlanType
 import com.keystone.health.core.domain.Region
+import com.keystone.health.core.domain.auditContactFrequency
+import com.keystone.health.core.domain.contactHeatMap
 import java.time.LocalDate
+import java.time.YearMonth
 
 private var checks = 0
 
@@ -140,6 +146,55 @@ fun main() {
         straddling.regionsForCounty("42001") == listOf(Region.EAST, Region.WEST),
         "both regions exposed for straddling county",
     )
+
+    // --- contact frequency (Reg F-style windows) ---
+    val contactDay = LocalDate.of(2026, 12, 1)
+    fun contact(offset: Long, conversation: Boolean = false, exempt: String? = null) =
+        ContactEvent(contactDay.plusDays(offset), ContactChannel.PHONE, conversation, exempt)
+
+    val emptyAudit = auditContactFrequency(emptyList())
+    check(emptyAudit.violations.isEmpty() && emptyAudit.maxContactsInAnyWindow == 0, "empty contact log is clean")
+
+    val sevenAudit = auditContactFrequency((0L..6L).map { contact(it) })
+    check(!sevenAudit.isOverLimit, "exactly 7 contacts in 7 days is not over the limit")
+    check(sevenAudit.maxContactsInAnyWindow == 7, "max window count is 7")
+
+    val eightAudit = auditContactFrequency((0L..6L).map { contact(it) } + contact(0))
+    check(eightAudit.isOverLimit, "8 contacts in 7 days is over the limit")
+    check(eightAudit.violations.first().limit == 7, "default limit is 7")
+    check(eightAudit.violations.first().contactCount == 8, "violation records the count")
+
+    val conversationAudit = auditContactFrequency((0L..3L).map { contact(it, conversation = it == 0L) })
+    check(conversationAudit.isOverLimit, "4 contacts after a conversation is over the limit")
+    check(conversationAudit.violations.first().limit == 3, "conversation lowers the limit to 3")
+
+    check(
+        !auditContactFrequency((0L..2L).map { contact(it, conversation = it == 0L) }).isOverLimit,
+        "3 contacts after a conversation is within the limit",
+    )
+
+    check(
+        !auditContactFrequency((0L..9L).map { contact(it, exempt = "legal notice") }).isOverLimit,
+        "exempt contacts do not count",
+    )
+
+    val mixedExempt = (0L..6L).map { contact(it) } + contact(0) +
+        (0L..2L).map { contact(it, exempt = "court filing") }
+    check(
+        auditContactFrequency(mixedExempt).violations.first().contactCount == 8,
+        "exempt contacts are excluded from the count",
+    )
+
+    check(
+        auditContactFrequency(listOf(contact(4), contact(0), contact(2))).maxContactsInAnyWindow == 3,
+        "unsorted input is ordered first",
+    )
+
+    val heat = contactHeatMap((0L..2L).map { contact(it) } + contact(0), YearMonth.of(2026, 12))
+    check(heat.first { it.date == contactDay }.count == 2, "heat map counts same-day contacts")
+    check(heat.size == 31, "heat map covers every day of December")
+
+    checkFails("contact policy rejects a zero window") { ContactPolicy(windowDays = 0) }
 
     println("OK: $checks checks passed")
 }
