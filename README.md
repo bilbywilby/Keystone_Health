@@ -55,8 +55,8 @@ Keystone_Health/
 
 ## How to use this repository
 
-1. Start with the audit and reference materials in `audit/` and `references/`.
-2. Review the retention guidance in `references/retention_classes.yaml`.
+1. Start with the source inventory in `src/` and the documentation set in `docs/`.
+2. Review the rollback guidance in `runbook/ROLLBACK_MATRIX.md`.
 3. Use the deployment and rollback guidance in `runbook/` before production changes.
 4. Validate schema-driven artifacts with the audit tooling.
 5. Treat the repository as the governance and control documentation, not as a substitute for legal review.
@@ -169,7 +169,7 @@ The Android client lives in `android/app` (Views/XML, no Compose), version `0.2.
 - `scripts/publish_annotated_tag.sh` (with `scripts/test_publish_annotated_tag.sh`) publishes annotated tags only after remote containment checks.
 - `scripts/smoke_test_hooks.sh` exercises the real hooks in an isolated `$TMPDIR` clone.
 
-Python suite: `python3 -m pytest -q` -- 560 tests and 471 subtests, verified 2026-12-15.
+Python suite: `python3 -m pytest -q` (the last verified run is recorded in `HANDOVER.json`).
 
 ## Citation and governance model
 
@@ -189,12 +189,12 @@ The repository includes a structured audit model and validation workflow.
 Example validation command:
 
 ```bash
-python audit/validate_audit.py \
-  --schema schema/quarterly_audit.schema.json \
-  --input audit/quarterly_audit.yaml
+python3 validate_project_handover.py
 ```
 
-The validation layer is meant to catch structural issues, missing fields, and schema mismatches before changes are promoted.
+`validate_audit.py` is also available for audit artifacts; run it with `--help`
+for its current options. The validation layer is meant to catch structural
+issues, missing fields, and schema mismatches before changes are promoted.
 
 ## Evidence handling
 

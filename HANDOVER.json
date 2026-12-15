@@ -192,7 +192,7 @@
     "python_test_suite": {
       "status": "passed",
       "date": "2026-12-15",
-      "evidence": "python3 -m pytest -q: 560 passed, 471 subtests passed in 12.46s"
+      "evidence": "python3 -m pytest -q: 589 passed, 474 subtests passed"
     },
     "hook_smoke_test": {
       "status": "passed",
@@ -215,7 +215,7 @@
   "repository": {
     "path": "/data/user/0/ai.antigem/files/home/Keystone_Health",
     "branch": "feat/fdroid-metadata",
-    "head_at_generation": "b0552c9",
+    "head_at_generation": "068c678",
     "remotes": {
       "antigem-local": "/data/data/ai.antigem/files/home/.antigem",
       "origin": "https://github.com/bilbywilby/Keystone_Health.git"
@@ -235,16 +235,21 @@
     "gradle_wrapper": "8.9",
     "permissions": [],
     "allow_backup": false,
-    "dependencies_info": true,
+    "dependencies_info_disabled": true,
     "fdroid_recipe": "fdroid/metadata/com.keystone.health.yml"
   },
   "documentation": {
-    "privacy": "docs/PRIVACY.md",
-    "privacy_threat_model": "docs/PRIVACY_THREAT_MODEL.md",
-    "pseudonymization": "docs/PSEUDONYMIZATION.md",
-    "accessibility": "docs/ACCESSIBILITY_CHECKLIST.md",
-    "release_architecture": "docs/github-release-architecture.md",
+    "ACCESSIBILITY_CHECKLIST": "docs/ACCESSIBILITY_CHECKLIST.md",
+    "CITATIONS": "docs/CITATIONS.md",
+    "PRIVACY": "docs/PRIVACY.md",
+    "PRIVACY_THREAT_MODEL": "docs/PRIVACY_THREAT_MODEL.md",
+    "PSEUDONYMIZATION": "docs/PSEUDONYMIZATION.md",
+    "RESEARCH": "docs/RESEARCH.md",
     "changelog": "CHANGELOG.md",
-    "adr": "docs/adr/"
+    "github_release_architecture": "docs/github-release-architecture.md",
+    "markdown_summary": "docs/markdown-summary.md",
+    "peepaw_guide": "docs/peepaw-guide.md",
+    "probes": "docs/probes.md",
+    "rollback_matrix": "runbook/ROLLBACK_MATRIX.md"
   }
 }

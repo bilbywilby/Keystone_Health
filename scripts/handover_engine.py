@@ -36,6 +36,10 @@ DOC_TOP_LEVELS = (
     "bin", "data", "runbook", "vault-verifier", ".github", ".githooks",
 )
 PATH_REFERENCE_DOCS = ("README.md", "docs/RESEARCH.md")
+KNOWN_EXTS = {
+    ".py", ".sh", ".kt", ".kts", ".md", ".json", ".yaml", ".yml", ".toml",
+    ".txt", ".xml", ".csv", ".pdf", ".bundle", ".ini",
+}
 
 
 class EngineError(RuntimeError):
@@ -118,7 +122,8 @@ def parse_android(repo: Path) -> dict:
         "gradle_wrapper": one(r"gradle-([0-9.]+)-bin\.zip", wrapper),
         "permissions": sorted(permissions),
         "allow_backup": (allow_backup.group(1).lower() == "true") if allow_backup else None,
-        "dependencies_info": "includeInApk = false" in gradle,
+        "dependencies_info_disabled": "includeInApk = false" in gradle
+        and "includeInBundle = false" in gradle,
         "fdroid_recipe": "fdroid/metadata/com.keystone.health.yml",
     }
 
@@ -146,6 +151,18 @@ def read_manifest(repo: Path) -> dict[str, str]:
             raise EngineError(f"malformed {MANIFEST_NAME} line {line_no}")
         entries[rel] = digest
     return entries
+
+
+def _is_path_candidate(token: str) -> bool:
+    """Heuristic: a backticked token that looks like a repository path."""
+    if token.startswith(("http://", "https://", "~")):
+        return False
+    if token.startswith(DOC_TOP_LEVELS):
+        return True
+    if token.endswith("/") and "/" in token:
+        first = token.split("/")[0]
+        return first.islower() and first.isalpha()
+    return "/" in token and Path(token).suffix in KNOWN_EXTS
 
 
 def check(repo: Path) -> list[str]:
@@ -189,24 +206,13 @@ def check(repo: Path) -> list[str]:
     if recorded != head:
         warnings.append(f"head_at_generation {recorded!r} != current HEAD {head!r} (handover lags by design)")
 
-    readme = repo / "README.md"
-    if readme.is_file():
-        text = readme.read_text(encoding="utf-8")
-        for token in sorted(set(re.findall(r"`([^`]+)`", text))):
-            if not token.startswith(DOC_TOP_LEVELS):
-                continue
-            if token.endswith("_"):
-                continue
-            if not (repo / token).exists():
-                errors.append(f"README references missing path: {token}")
-
-    for doc_rel in PATH_REFERENCE_DOCS[1:]:
+    for doc_rel in PATH_REFERENCE_DOCS:
         doc_path = repo / doc_rel
         if not doc_path.is_file():
             continue
         text = doc_path.read_text(encoding="utf-8")
         for token in sorted(set(re.findall(r"`([^`]+)`", text))):
-            if not token.startswith(DOC_TOP_LEVELS) or token.endswith("_"):
+            if not _is_path_candidate(token):
                 continue
             if not (repo / token).exists():
                 errors.append(f"{doc_rel} references missing path: {token}")
@@ -311,6 +317,16 @@ def generate(repo: Path, run_tests: bool) -> None:
     )
     doc["android"] = parse_android(repo)
 
+    documentation: dict[str, str] = {}
+    for rel in files:
+        if rel == "CHANGELOG.md":
+            documentation["changelog"] = rel
+        elif rel.startswith("docs/") and rel.endswith(".md") and rel.count("/") == 1:
+            documentation[Path(rel).stem.replace("-", "_")] = rel
+        elif rel.startswith("runbook/") and rel.endswith(".md"):
+            documentation[Path(rel).stem.replace("-", "_").lower()] = rel
+    doc["documentation"] = dict(sorted(documentation.items()))
+
     if run_tests:
         doc.setdefault("verification_status", {})["python_test_suite"] = run_pytest(repo)
 
@@ -387,7 +403,12 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "manifest":
             manifest(repo, args.stage_missing)
             return 0
+        # Two-phase: make the tree manifest-consistent before running pytest
+        # (the repo's own manifest test reads MANIFEST.sha256), then record the
+        # evidence and refresh the manifest again.
         generate(repo, run_tests=False)
+        manifest(repo, stage_missing=False)
+        generate(repo, run_tests=True)
         manifest(repo, stage_missing=False)
         return 1 if check(repo) else 0
     except EngineError as exc:
