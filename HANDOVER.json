@@ -76,6 +76,7 @@
     "render_steam_vdf": "scripts/release_pipeline/render_steam_vdf.sh",
     "repo_verify": "scripts/repo_verify.py",
     "report_language_integration": "src/report_language_integration.py",
+    "router_cli": "src/router_cli.py",
     "run_probe": "scripts/linux/run_probe.sh",
     "sb1071_ncci_rules": "src/sb1071_ncci_rules.py",
     "secret_scan": "scripts/secret_scan.py",
@@ -171,6 +172,7 @@
     "tests/test_rate_registry.py",
     "tests/test_render_citations.py",
     "tests/test_repo_verify.py",
+    "tests/test_router_cli.py",
     "tests/test_run_probe.py",
     "tests/test_sb1071_ncci_rules.py",
     "tests/test_schema.py",
@@ -196,7 +198,7 @@
     "python_test_suite": {
       "status": "passed",
       "date": "2026-12-15",
-      "evidence": "python3 -m pytest -q: 613 passed, 519 subtests passed"
+      "evidence": "python3 -m pytest -q: 618 passed, 519 subtests passed"
     },
     "hook_smoke_test": {
       "status": "passed",
@@ -219,7 +221,7 @@
   "repository": {
     "path": "/data/user/0/ai.antigem/files/home/Keystone_Health",
     "branch": "feat/fdroid-metadata",
-    "head_at_generation": "1e4e9cd",
+    "head_at_generation": "4f834ba",
     "remotes": {
       "antigem-local": "/data/data/ai.antigem/files/home/.antigem",
       "origin": "https://github.com/bilbywilby/Keystone_Health.git"
