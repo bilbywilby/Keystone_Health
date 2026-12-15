@@ -89,6 +89,20 @@ Rules:
   shown with text and an icon, not only a warning color.
 - The "Explain" sheet gets focus on open and returns focus to the trigger.
 
+## Material 3 component notes
+
+- Progress indicators: `LinearProgressIndicator` already exposes
+  `progressBarRangeInfo`; never let the wave/animation be the only signal.
+- Morphing badges: put the state in the semantics label; respect reduced motion
+  by cross-fading instead of morphing.
+- Wavy progress: keep a static fallback for reduced-motion and low-power modes.
+- `SearchBar`: its API changed across Material 3 releases -- pin the version and
+  re-check semantics (expanded/collapsed states) after an upgrade.
+- Filter chips: the selected state must be conveyed by text or icon, not only by
+  container color.
+- Every add-on in `docs/M3_ADDONS.md` must pass the P0 gates at the top of this
+  file before release.
+
 ## Verification
 
 Automated (instrumented; requires a device/emulator):

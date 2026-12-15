@@ -215,7 +215,7 @@
   "repository": {
     "path": "/data/user/0/ai.antigem/files/home/Keystone_Health",
     "branch": "feat/fdroid-metadata",
-    "head_at_generation": "a0c5aae",
+    "head_at_generation": "11e10f5",
     "remotes": {
       "antigem-local": "/data/data/ai.antigem/files/home/.antigem",
       "origin": "https://github.com/bilbywilby/Keystone_Health.git"
@@ -247,6 +247,7 @@
     "PSEUDONYMIZATION": "docs/PSEUDONYMIZATION.md",
     "RESEARCH": "docs/RESEARCH.md",
     "changelog": "CHANGELOG.md",
+    "deployment_headroom": "runbook/DEPLOYMENT_HEADROOM.md",
     "github_release_architecture": "docs/github-release-architecture.md",
     "markdown_summary": "docs/markdown-summary.md",
     "peepaw_guide": "docs/peepaw-guide.md",
