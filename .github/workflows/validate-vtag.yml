@@ -1,0 +1,29 @@
+name: Validate v* Release Tag
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  validate-release-tag:
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository with full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Fetch all remote tags for monotonic versionCode comparison
+        run: git fetch --tags --force
+
+      - name: Validate v* tag versionName and strictly increasing versionCode
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          scripts/verify_release_tag.sh "$PWD" "$TAG_NAME"
