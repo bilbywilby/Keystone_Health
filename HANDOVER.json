@@ -44,6 +44,7 @@
     "fdroid_key_backup": "scripts/linux/fdroid_key_backup.sh",
     "fdroid_live_verify": "scripts/linux/fdroid_live_verify.sh",
     "fdroid_repo_build": "scripts/linux/fdroid_repo_build.sh",
+    "federal_external_review": "src/federal_external_review.py",
     "fetch_and_verify": "scripts/release_pipeline/fetch_and_verify.sh",
     "gfe_dispute": "src/gfe_dispute.py",
     "git_bundle": "scripts/release_pipeline/archive_handlers/git_bundle.sh",
@@ -147,6 +148,7 @@
     "tests/test_disclosure_control.py",
     "tests/test_fceua_rules.py",
     "tests/test_fdcpa_rules.py",
+    "tests/test_federal_external_review.py",
     "tests/test_gfe_dispute.py",
     "tests/test_hardening_stress.py",
     "tests/test_ingestion_dark_patterns.py",
@@ -192,7 +194,7 @@
     "python_test_suite": {
       "status": "passed",
       "date": "2026-12-15",
-      "evidence": "python3 -m pytest -q: 589 passed, 474 subtests passed"
+      "evidence": "python3 -m pytest -q: 600 passed, 501 subtests passed"
     },
     "hook_smoke_test": {
       "status": "passed",
@@ -215,7 +217,7 @@
   "repository": {
     "path": "/data/user/0/ai.antigem/files/home/Keystone_Health",
     "branch": "feat/fdroid-metadata",
-    "head_at_generation": "11e10f5",
+    "head_at_generation": "5278f57",
     "remotes": {
       "antigem-local": "/data/data/ai.antigem/files/home/.antigem",
       "origin": "https://github.com/bilbywilby/Keystone_Health.git"
