@@ -1,6 +1,7 @@
 package com.keystone.health.feature.ledger
 
 import com.keystone.health.feature.ledger.LedgerChainVerifier.LedgerEntry
+import java.math.BigDecimal
 
 private var checks = 0
 private val failures = mutableListOf<String>()
@@ -136,6 +137,31 @@ fun main() {
     check(
         !LedgerChainVerifier.verifyChain(single, maxLineBytes = singleBytes - 1),
         "line one byte over the cap fails",
+    )
+
+    // CanonicalJson scale, escaping and mixed-type ordering
+    check(
+        CanonicalJson.encodeValue(BigDecimal("10.0")) == CanonicalJson.encodeValue(BigDecimal("10.00")),
+        "BigDecimal scale is normalized by value",
+    )
+    check(CanonicalJson.encodeValue(BigDecimal("10.0")) == "10", "trailing zeros are stripped")
+    check(
+        CanonicalJson.encodeValue(BigDecimal("-0.00")) == CanonicalJson.encodeValue(BigDecimal("0.00")),
+        "negative zero normalizes to zero",
+    )
+    check(CanonicalJson.encodeValue(BigDecimal("1E+2")) == "100", "exponent is expanded")
+
+    val controlRaw = "a\u0000b\u001fc\nd\te\"f\\g"
+    val controlEncoded = CanonicalJson.encodeValue(controlRaw)
+    check(controlEncoded.none { it.code < 0x20 }, "no raw control characters in canonical output")
+    check(controlEncoded.contains("\\u0000") && controlEncoded.contains("\\u001f"), "control chars use lowercase \\u00xx")
+    check(controlEncoded.contains("\\n") && controlEncoded.contains("\\t"), "short escapes are used")
+
+    val mixedA: Set<Any> = linkedSetOf("beta", 1, BigDecimal("2.0"), true)
+    val mixedB: Set<Any> = linkedSetOf(true, BigDecimal("2.0"), 1, "beta")
+    check(
+        CanonicalJson.encodeValue(mixedA) == CanonicalJson.encodeValue(mixedB),
+        "mixed-type sets order canonically without ClassCastException",
     )
 
     if (failures.isNotEmpty()) {

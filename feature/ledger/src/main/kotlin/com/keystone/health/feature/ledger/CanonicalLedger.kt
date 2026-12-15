@@ -40,7 +40,15 @@ object CanonicalJson {
         is Double, is Float -> throw IllegalArgumentException(
             "Floating-point values are not allowed; use BigDecimal",
         )
-        is BigDecimal -> value.toPlainString()
+        is BigDecimal -> {
+            // Value-based normalization so 10.0, 10.00 and 1E+1 agree.
+            // Money that must keep scale 2 should be pre-canonicalized to a String.
+            if (value.compareTo(BigDecimal.ZERO) == 0) {
+                "0"
+            } else {
+                value.stripTrailingZeros().toPlainString()
+            }
+        }
         is String -> escapeString(value)
         is Set<*> -> value.map { encodeValue(it) }.sorted()
             .joinToString(prefix = "[", postfix = "]", separator = ",")
