@@ -13,7 +13,9 @@ import java.nio.file.Path
 private fun token(raw: String?): String? =
     raw?.trim()?.uppercase()?.takeIf { it.isNotEmpty() && it != "0" && it != "1" }
 
-fun main() {
+fun main(args: Array<String>) {
+    val vectorPath = Path.of(args.firstOrNull() ?: "parity_verify/fixtures/routing_vectors.vectors")
+
     val evaluator = RouterEvaluator { _, rawFields, inputs ->
         // Only the facts this fixture carries; everything else stays unknown.
         val answers = ScopingAnswers(
@@ -74,9 +76,7 @@ fun main() {
         )
     }
 
-    val report = ParityTestRunner(evaluator).runFromPath(
-        Path.of("parity_verify/fixtures/routing_vectors.vectors"),
-    )
+    val report = ParityTestRunner(evaluator).runFromPath(vectorPath)
     println(report.formatReport())
     check(report.totalCases == 2) { "expected 2 cases, got ${report.totalCases}" }
     check(report.allPassed) { "parity suite failed" }
