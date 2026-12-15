@@ -14,9 +14,10 @@ class TestRtkRequests(unittest.TestCase):
         self.assertIn("cms", agencies)
         # citation metadata present (ADR-0002 discipline)
         for key, entry in agencies.items():
-            self.assertIn("citation", entry, key)
-            self.assertIn("source", entry, key)
-            self.assertIn("verified", entry, key)
+            for field in ("citation", "source", "source_url", "source_date", "verified"):
+                self.assertIn(field, entry, key)
+            self.assertIsInstance(entry["citation"], str)
+            self.assertTrue(entry["citation"].strip())
             self.assertFalse(entry["verified"])
         # returned copy
         agencies["x"] = {"name": "x", "note": "x"}
@@ -50,3 +51,9 @@ class TestRtkRequests(unittest.TestCase):
         self.assertEqual(obj.agency_name, AGENCIES["cms"]["name"])
         self.assertEqual(obj.records, ("Record A",))
         self.assertIn("Centers for Medicare & Medicaid Services", obj.body)
+
+    def test_build_request_is_deterministic(self) -> None:
+        a = build_request("pa_insurance_department", ["Rate filings"], "Jane Doe", "jane@example.org", "2026-12-15")
+        b = build_request("pa_insurance_department", ["Rate filings"], "Jane Doe", "jane@example.org", "2026-12-15")
+        self.assertEqual(a, b)
+        self.assertIn("2026-12-15", a)

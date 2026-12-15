@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import tempfile
@@ -125,3 +126,27 @@ class TestDisputePacketExport(unittest.TestCase):
         self.assertIn(android_packet["packet_spec_version"], schema["properties"]["packet_spec_version"]["enum"])
         self.assertFalse(android_packet["pii_included"])
         self.assertTrue(all(isinstance(k, str) and isinstance(v, str) for k, v in android_packet["fields"].items()))
+
+    def test_manifest_hashes_verify_written_files(self) -> None:
+        packet = build_claim_packet(self._sample_claim(), as_of="2026-12-15")
+        with tempfile.TemporaryDirectory() as td:
+            packet_dir = write_dispute_packet(packet, td, force=False)
+            manifest = json.loads((packet_dir / "manifest.json").read_text())
+            for entry in manifest["files"]:
+                name = entry["name"]
+                p = packet_dir / name
+                self.assertTrue(p.exists(), name)
+                data = p.read_bytes()
+                self.assertEqual(entry["bytes"], len(data), name)
+                self.assertEqual(entry["sha256"], hashlib.sha256(data).hexdigest(), name)
+
+    def test_permissions_are_restrictive(self) -> None:
+        if os.name != "posix":
+            self.skipTest("POSIX permissions only")
+        packet = build_claim_packet(self._sample_claim(), as_of="2026-12-15")
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / "packets"
+            packet_dir = write_dispute_packet(packet, out, force=False)
+            self.assertEqual(packet_dir.stat().st_mode & 0o777, 0o700)
+            for name in ("summary.json", "report.md", "checklist.md", "manifest.json"):
+                self.assertEqual((packet_dir / name).stat().st_mode & 0o777, 0o600)
