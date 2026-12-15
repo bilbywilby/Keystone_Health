@@ -24,13 +24,16 @@ Validator: `scripts/verify_research_index.py`
 The index currently covers the privacy and de-identification foundations the
 audit design leans on:
 
-- Dwork, C. (2006). Differential privacy. In *Automata, Languages and Programming* (ICALP 2006), LNCS 4052 (pp. 1-12). Springer. https://doi.org/10.1007/11681878_1
+- Dwork, C. (2006). Differential privacy. In *Automata, Languages and Programming* (ICALP 2006), LNCS 4052 (pp. 1-12). Springer. https://doi.org/10.1007/11787006_1
 - Machanavajjhala, A., Kifer, D., Gehrke, J., & Venkitasubramaniam, M. (2007). l-Diversity: Privacy beyond k-anonymity. *ACM Transactions on Knowledge Discovery from Data, 1*(1), Article 3. https://doi.org/10.1145/1217299.1217302
 - Sweeney, L. (2002). k-anonymity: A model for protecting privacy. *International Journal of Uncertainty, Fuzziness and Knowledge-Based Systems, 10*(5), 557-570. https://doi.org/10.1142/S0218488502001648
 
-Every entry is `verified: false` until its identifier has been resolved and the
-metadata checked against the publisher record. DOIs above are recorded from
-prior knowledge and must be resolved before any report cites them.
+Every entry was resolved against Crossref on 2026-12-15 (title, authors and
+venue checked) and is now `verified: true` with a `verified_date`. Two
+literature traps worth keeping in the notes: Sweeney published two IJUFKS
+10(5) papers in 2002 (this index cites the model paper, pp. 557-570), and
+Dwork's solo ICALP survey (`10.1007/11787006_1`) is a different work from the
+four-author TCC noise-calibration paper (`10.1007/11681878_14`).
 
 ## Access and download policy
 

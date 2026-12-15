@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "updated": "2026-12-15",
   "papers": [
     {
@@ -13,8 +13,9 @@
       "identifier_type": "doi",
       "identifier": "10.1142/S0218488502001648",
       "oa_status": "unknown",
-      "verified": false,
-      "notes": "Basis for the k-anonymity suppression gate."
+      "verified": true,
+      "verified_date": "2026-12-15",
+      "notes": "Crossref confirms this DOI is the IJUFKS 10(5) model paper, pp. 557-570. The companion 'Achieving k-anonymity privacy protection using generalization and suppression' is a different paper (10.1142/S021848850200165X, pp. 571-588). Basis for the k-anonymity suppression gate."
     },
     {
       "id": "dwork-2006-differential-privacy",
@@ -25,10 +26,11 @@
       "venue": "Automata, Languages and Programming (ICALP 2006), LNCS 4052, 1-12",
       "topics": ["differential-privacy", "privacy"],
       "identifier_type": "doi",
-      "identifier": "10.1007/11681878_1",
+      "identifier": "10.1007/11787006_1",
       "oa_status": "unknown",
-      "verified": false,
-      "notes": "Basis for the epsilon ledger and noisy aggregates."
+      "verified": true,
+      "verified_date": "2026-12-15",
+      "notes": "Crossref confirms the solo-author ICALP 2006 'Differential Privacy' (LNCS 4052, pp. 1-12). The four-author TCC 2006 noise-calibration paper 'Calibrating Noise to Sensitivity' is a different work: 10.1007/11681878_14. Basis for the epsilon ledger and noisy aggregates."
     },
     {
       "id": "machanavajjhala-2007-l-diversity",
@@ -46,8 +48,9 @@
       "identifier_type": "doi",
       "identifier": "10.1145/1217299.1217302",
       "oa_status": "unknown",
-      "verified": false,
-      "notes": "Shows why k-anonymity alone is insufficient (attribute disclosure)."
+      "verified": true,
+      "verified_date": "2026-12-15",
+      "notes": "Crossref confirms TKDD 1(1), Article 3, 2007, four authors. Shows why k-anonymity alone is insufficient (attribute disclosure)."
     }
   ]
 }

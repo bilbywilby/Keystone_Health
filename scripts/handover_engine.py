@@ -35,6 +35,7 @@ DOC_TOP_LEVELS = (
     "src", "scripts", "tests", "docs", "android", "fdroid", "fastlane",
     "bin", "data", "runbook", "vault-verifier", ".github", ".githooks",
 )
+PATH_REFERENCE_DOCS = ("README.md", "docs/RESEARCH.md")
 
 
 class EngineError(RuntimeError):
@@ -199,6 +200,17 @@ def check(repo: Path) -> list[str]:
             if not (repo / token).exists():
                 errors.append(f"README references missing path: {token}")
 
+    for doc_rel in PATH_REFERENCE_DOCS[1:]:
+        doc_path = repo / doc_rel
+        if not doc_path.is_file():
+            continue
+        text = doc_path.read_text(encoding="utf-8")
+        for token in sorted(set(re.findall(r"`([^`]+)`", text))):
+            if not token.startswith(DOC_TOP_LEVELS) or token.endswith("_"):
+                continue
+            if not (repo / token).exists():
+                errors.append(f"{doc_rel} references missing path: {token}")
+
     manifest_path = repo / MANIFEST_NAME
     if not manifest_path.is_file():
         errors.append(f"{MANIFEST_NAME} is missing")
@@ -334,7 +346,9 @@ def manifest(repo: Path, stage_missing: bool) -> None:
     missing = untracked_files(repo)
     if missing and stage_missing:
         subprocess.run(["git", "-C", str(repo), "add", "--", *missing], check=True)
-        print(f"staged {len(missing)} untracked file(s)")
+        print(f"staged {len(missing)} untracked file(s):", file=sys.stderr)
+        for rel in missing:
+            print(f"  {rel}", file=sys.stderr)
         missing = untracked_files(repo)
     if missing:
         print(f"warning: {len(missing)} untracked file(s) are not in the manifest (use --stage-missing): {missing[:5]}", file=sys.stderr)
