@@ -115,6 +115,29 @@ one.
 - Deletion: member-initiated deletion removes local records; published
   snapshots are superseded and marked retracted.
 
+## Android permissions and platform boundaries
+
+Default posture: zero dangerous permissions. Every capability below is either
+permission-free or degrades gracefully.
+
+| Capability | Permission | Decision |
+|---|---|---|
+| Read imported documents | none (SAF `OpenDocument`) | Required path; no storage permission |
+| Pick images | none (Android Photo Picker) | Never request `READ_MEDIA_IMAGES` |
+| Photograph a letter | none with an external camera (`TakePicture` + `FileProvider`) | In-app CameraX preview would require `CAMERA` plus runtime consent |
+| Export deadlines | none (write `.ics` through SAF) | Avoid `READ/WRITE_CALENDAR` |
+| Notifications | `POST_NOTIFICATIONS` (runtime, API 33+) | Request in context; on denial keep an in-app banner and list |
+| Exact reminders | `SCHEDULE_EXACT_ALARM` (special access) | Inexact `WorkManager` alarms by default; never block the feature |
+| Biometric unlock | `USE_BIOMETRIC` (normal) | Required by `BiometricPrompt`; allow device credential fallback |
+| Network | `INTERNET` (normal) | Only when community features are explicitly enabled |
+| Location | none | Manual county/region selection |
+| Background work | none / `WorkManager` | No foreground service unless truly needed |
+
+Also enforced: minimal exported components with permission guards, immutable
+`PendingIntent`s, `allowBackup=false` with data-extraction rules, `FLAG_SECURE`
+on sensitive screens, Keystore-backed keys plus SQLCipher for the local
+database, and no PII in logs or notifications.
+
 ## Unverified legal assumptions
 
 Keep these `verified = false` until sourced:
