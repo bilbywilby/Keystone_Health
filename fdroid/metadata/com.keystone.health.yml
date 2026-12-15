@@ -16,37 +16,41 @@ PrivacyPolicy: https://github.com/bilbywilby/Keystone_Health/blob/main/docs/PRIV
 
 AutoName: Keystone Health Audit
 
-Summary: Baseline launcher and local digest helper; zero permissions
+Summary: Offline PA medical-bill, EOB and denial audit checks with zero permissions
 
 Description: |-
-  Keystone Health for Android provides the baseline application shell and local digest utility for Keystone Health.
-  
+  Keystone Health Audit helps Pennsylvania health-insurance members review
+  medical bills and explanation of benefits (EOB) records locally on the
+  device.
+
   What this version includes:
-  - LocalDigest helper for local digest calculation on device.
-  - Minimal launcher activity and adaptive icon under package com.keystone.health.
-  - Zero requested Android permissions and android:allowBackup="false".
-  
+  - Good Faith Estimate comparison with exact-cent arithmetic for the federal
+    $400 patient-provider dispute threshold.
+  - Denial-reason and unexplained-zero-payment pattern checks for review.
+  - Scrubbed JSONL ledger import/export through Android's document picker
+    (no storage permission).
+  - Salted HMAC-SHA256 tokenization of identifiers before storage.
+
+  The app runs offline with no network access, no telemetry and no Android
+  permissions, and cloud backup is disabled. Findings are variance flags for
+  review, not legal conclusions or legal advice.
+
   Privacy policy:
   https://github.com/bilbywilby/Keystone_Health/blob/main/docs/PRIVACY.md
-
 
 RepoType: git
 Repo: https://github.com/bilbywilby/Keystone_Health.git
 
 Builds:
-  - versionName: 0.1.0
-    versionCode: 1
-    # Release tag containing the CI-verified android/ build.
-    commit: v0.2.0-beta.1
-    # REQUIRED: the Android application module must live here.
+  - versionName: 0.2.1
+    versionCode: 5
+    # tag v0.2.1
+    commit: eb0347b7158665889914887d01436a84e7aa3bf0
     subdir: android
     gradle:
       - yes
-    # REQUIRED once Chaquopy or the Python engine is embedded:
-    # prebuild: ...
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags
-UpdateCheckData: android/app/build.gradle.kts|versionCode\s*=\s*(\d+)|.|versionName\s*=\s*"([^"]+)"
-CurrentVersion: 0.2.0-beta.1
-CurrentVersionCode: 4
+CurrentVersion: 0.2.1
+CurrentVersionCode: 5
