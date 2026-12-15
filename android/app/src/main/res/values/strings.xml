@@ -20,6 +20,12 @@
     <string name="export_packet_button">Export dispute packet (JSON)</string>
     <string name="export_packet_result">Dispute packet exported.</string>
     <string name="export_packet_empty">Run a check first, then export a dispute packet.</string>
+    <string name="open_packet_button">Open dispute packet</string>
+    <string name="packet_viewer_title">Dispute packet</string>
+    <string name="packet_viewer_empty">No packet loaded. Use Open to select a packet summary.json.</string>
+    <string name="packet_viewer_open">Open summary.json</string>
+    <string name="packet_viewer_load_failed">Could not load packet: %1$s</string>
+
     <string name="import_result">Imported: %1$d valid, %2$d invalid</string>
     <string name="import_entries">Imported %1$d scrubbed ledger entries.</string>
     <string name="transfer_failed">Transfer failed: %1$s</string>

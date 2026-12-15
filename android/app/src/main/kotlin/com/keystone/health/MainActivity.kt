@@ -133,6 +133,10 @@ class MainActivity : Activity() {
             }
             startActivityForResult(intent, CREATE_PACKET_REQUEST)
         }
+
+        findViewById<Button>(R.id.open_packet_viewer_button).setOnClickListener {
+            startActivity(Intent(this, PacketViewerActivity::class.java))
+        }
     }
 
     @Deprecated("Deprecated in Java")
