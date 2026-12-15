@@ -21,18 +21,27 @@ __all__ = [
     "list_agencies",
 ]
 
-AGENCIES: dict[str, dict[str, str]] = {
+AGENCIES: dict[str, dict[str, str | bool]] = {
     "pa_insurance_department": {
         "name": "Pennsylvania Insurance Department",
         "note": "Open-records officer contact published on the agency website",
+        "citation": "65 P.S. § 67.101 et seq. (Pennsylvania Right-to-Know Law)",
+        "source": "Pennsylvania Office of Open Records / agency RTKL contact page (verify current).",
+        "verified": False,
     },
     "pa_department_of_health": {
         "name": "Pennsylvania Department of Health",
         "note": "Open-records officer contact published on the agency website",
+        "citation": "65 P.S. § 67.101 et seq. (Pennsylvania Right-to-Know Law)",
+        "source": "Pennsylvania Office of Open Records / agency RTKL contact page (verify current).",
+        "verified": False,
     },
     "cms": {
         "name": "Centers for Medicare & Medicaid Services",
         "note": "FOIA request via CMS FOIA office",
+        "citation": "5 U.S.C. § 552 (Freedom of Information Act)",
+        "source": "HHS/CMS FOIA guidance (verify current).",
+        "verified": False,
     },
 }
 

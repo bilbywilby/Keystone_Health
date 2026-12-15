@@ -12,6 +12,12 @@ class TestRtkRequests(unittest.TestCase):
         agencies = list_agencies()
         self.assertIn("pa_insurance_department", agencies)
         self.assertIn("cms", agencies)
+        # citation metadata present (ADR-0002 discipline)
+        for key, entry in agencies.items():
+            self.assertIn("citation", entry, key)
+            self.assertIn("source", entry, key)
+            self.assertIn("verified", entry, key)
+            self.assertFalse(entry["verified"])
         # returned copy
         agencies["x"] = {"name": "x", "note": "x"}
         self.assertNotIn("x", AGENCIES)
