@@ -52,8 +52,15 @@ git -C "$CLONE_DIR" config user.email "smoke@example.invalid"
 git -C "$CLONE_DIR" config core.hooksPath ".githooks"
 chmod 0700 "$CLONE_DIR/.githooks/pre-commit" "$CLONE_DIR/.githooks/pre-push"
 
+# Isolate HOME so the hook's ~/bin parity check reads the clone's bin set,
+# not the developer's real ~/bin.
+SMOKE_HOME="$WORK_DIR/home"
+mkdir -p "$SMOKE_HOME/bin"
+chmod 0700 "$SMOKE_HOME" "$SMOKE_HOME/bin"
+cp -a "$CLONE_DIR/bin/." "$SMOKE_HOME/bin/"
+
 git -C "$CLONE_DIR" add -A
-git -C "$CLONE_DIR" commit -m "chore: smoke test baseline" >/dev/null
+HOME="$SMOKE_HOME" git -C "$CLONE_DIR" commit -m "chore: smoke test baseline" >/dev/null
 
 VERSION_NAME="$(
   sed -nE 's/^[[:space:]]*versionName[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' \
@@ -72,7 +79,7 @@ PUSH_LOG="$WORK_DIR/push.log"
 chmod 0600 "$PUSH_LOG"
 
 set +e
-git -C "$CLONE_DIR" push -u origin HEAD:refs/heads/master --tags >"$PUSH_LOG" 2>&1
+HOME="$SMOKE_HOME" git -C "$CLONE_DIR" push -u origin HEAD:refs/heads/master --tags >"$PUSH_LOG" 2>&1
 push_rc=$?
 set -e
 
