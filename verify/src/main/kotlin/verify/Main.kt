@@ -355,6 +355,35 @@ fun main() {
         "unknown self-pay status is indeterminate for PPDR",
     )
 
+    // The four scenarios from the external router test, against the real Kotlin router.
+    val mixedScope = scope(PlanType.COMMERCIAL, basis = DenialBasis.MIXED)
+    check(mixedScope.isApplicable(AppealTrack.PLAN_INTERNAL_APPEAL), "mixed denial: internal appeal applies")
+    check(
+        mixedScope.first { it.track == AppealTrack.STATE_EXTERNAL_REVIEW } is TrackDecision.Indeterminate,
+        "mixed denial: state review is indeterminate",
+    )
+    check(
+        mixedScope.isExcluded(AppealTrack.MEDICAID_EXTERNAL_GRIEVANCE),
+        "mixed denial: Medicaid grievance is excluded",
+    )
+
+    val medicaidUnknownMode = scope(PlanType.MEDICAID_MANAGED_CARE, managedCare = null)
+    check(
+        medicaidUnknownMode.isApplicable(AppealTrack.PLAN_INTERNAL_APPEAL),
+        "Medicaid unknown mode: internal appeal applies",
+    )
+    check(
+        medicaidUnknownMode.isExcluded(AppealTrack.STATE_EXTERNAL_REVIEW),
+        "Medicaid unknown mode: state review is excluded",
+    )
+    check(
+        medicaidUnknownMode.first { it.track == AppealTrack.STATE_FAIR_HEARING } is TrackDecision.Indeterminate,
+        "Medicaid unknown mode: fair hearing is indeterminate",
+    )
+
+    check(outOfState.isExcluded(AppealTrack.MEDICAID_EXTERNAL_GRIEVANCE), "non-PA: Medicaid grievance is excluded")
+    check(outOfState.isExcluded(AppealTrack.STATE_FAIR_HEARING), "non-PA: fair hearing is excluded")
+
     checkFails("scoping rejects a malformed state code") { ScopingAnswers(issuingStateCode = "Pennsylvania") }
 
     println("OK: $checks checks passed")
