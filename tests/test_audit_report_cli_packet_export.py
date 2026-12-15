@@ -70,3 +70,23 @@ class TestAuditReportCliPacketExport(unittest.TestCase):
             proc = subprocess.run(cmd, cwd=str(repo), env=env, capture_output=True, text=True)
             self.assertEqual(proc.returncode, 0, msg=proc.stdout + "\n" + proc.stderr)
             self.assertFalse(out.exists())
+
+    def test_packet_dir_preflight_blocks_before_audit(self) -> None:
+        # Existing export target must trigger exit 5 preflight before claim load/audit.
+        repo = Path(__file__).resolve().parents[1]
+        env = os.environ.copy()
+        env["KEYSTONE_PII_HMAC_KEY"] = "0" * 64
+        env["KEYSTONE_PII_HMAC_SALT"] = "1" * 64
+        with tempfile.TemporaryDirectory() as td:
+            existing = Path(td) / "packets"
+            existing.mkdir()  # existing target
+            bad_input = Path(td) / "does-not-matter.json"  # would be input error if loaded
+            cmd = [
+                sys.executable, "-m", "src.audit_report_cli",
+                "-i", str(bad_input),
+                "--as-of", "2026-12-15",
+                "--export-packet-dir", str(existing),
+            ]
+            proc = subprocess.run(cmd, cwd=str(repo), env=env, capture_output=True, text=True)
+            self.assertEqual(proc.returncode, 5, msg=proc.stdout + "\n" + proc.stderr)
+            self.assertIn("Refusing to overwrite", proc.stderr)

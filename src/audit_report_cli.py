@@ -1452,7 +1452,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "--force",
         "--overwrite",
         action="store_true",
-        help="Allow overwriting existing -o/--output or --export-csv files.",
+        help="Allow overwriting existing -o/--output, --export-csv, or --export-packet-dir targets.",
     )
     parser.add_argument(
         "--fail-on-critical",
@@ -1474,6 +1474,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         for target, label in (
             (args.output, "report output"),
             (args.export_csv, "CSV export"),
+            (args.export_packet_dir, "dispute packet export directory"),
         ):
             problem = _check_overwrite_target(target, force=args.force, label=label)
             if problem:

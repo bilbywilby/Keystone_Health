@@ -137,7 +137,7 @@ rollups. Status lines and warnings go to stderr so stdout stays pipeable.
 | 2 | CLI usage, argument parsing, or input/environment error. |
 | 3 | `--fail-on-critical` triggered; takes precedence over 4. |
 | 4 | `--strict-notice-readiness` triggered (blocking prerequisites). |
-| 5 | Overwrite blocked (-o/--output or --export-csv target exists without --force). |
+| 5 | Overwrite blocked (-o/--output, --export-csv, or --export-packet-dir target exists without --force). |
 | 6 | Dispute packet export failed (`--export-packet-dir`). |
 
 The output is informational tooling, not legal advice. See `src/audit_report_cli.py`.
