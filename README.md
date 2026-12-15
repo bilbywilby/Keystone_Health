@@ -57,9 +57,8 @@ Keystone_Health/
 
 1. Start with the source inventory in `src/` and the documentation set in `docs/`.
 2. Review the rollback guidance in `runbook/ROLLBACK_MATRIX.md`.
-3. Use the deployment and rollback guidance in `runbook/` before production changes.
-4. Validate schema-driven artifacts with the audit tooling.
-5. Treat the repository as the governance and control documentation, not as a substitute for legal review.
+3. Validate repository state with `python3 scripts/handover_engine.py check` before committing.
+4. Treat the repository as the governance and control documentation, not as a substitute for legal review.
 
 ## Audit Report CLI (`src/audit_report_cli.py`)
 
