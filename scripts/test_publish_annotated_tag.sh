@@ -184,7 +184,7 @@ printf 'PASS: publishes to custom remote and isolates non-target remotes\n'
 # 12. Rejects invalid tag names under git check-ref-format
 c11="$work_dir/case11"
 init_fixture "$c11"
-for bad_tag in "v1..0" "v1.0.0/" "v1.0.0~1" "bad tag"; do
+for bad_tag in "v1..0" "v1.0.0/" "v1.0.0~1" "bad tag" "v2.7.0^1" "v2.7.0:colon" "v2.7.0?q" "v2.7.0*star" "v2.7.0[br" 'v2.7.0\backslash' ".v2.7.0" "v2.7.0.lock" "v2.7.0@{0}"; do
   assert_fail "invalid tag name '$bad_tag' must be rejected" bash -c "cd \"$c11/repo\" && bash \"$target_script\" \"$bad_tag\" main origin"
 done
 [[ -z "$(git ls-remote --tags "$c11/remote.git")" ]]
@@ -194,7 +194,7 @@ printf 'PASS: rejects invalid tag names via git check-ref-format\n'
 c12="$work_dir/case12"
 init_fixture "$c12"
 git -C "$c12/repo" tag -a -m "release v2.5.0" v2.5.0 HEAD
-for bad_branch in "main.lock" "bad..branch" "bad^branch" "release/"; do
+for bad_branch in "main.lock" "bad..branch" "bad^branch" "release/" "branch~1" "branch:colon" "branch?q" "branch*star" "branch[br" 'branch\backslash' "refs/heads/.hidden" "branch@{0}"; do
   assert_fail "invalid branch name '$bad_branch' must be rejected" bash -c "cd \"$c12/repo\" && bash \"$target_script\" v2.5.0 \"$bad_branch\" origin"
 done
 [[ -z "$(git ls-remote --tags "$c12/remote.git" refs/tags/v2.5.0)" ]]
