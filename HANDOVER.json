@@ -253,5 +253,10 @@
     "peepaw_guide": "docs/peepaw-guide.md",
     "probes": "docs/probes.md",
     "rollback_matrix": "runbook/ROLLBACK_MATRIX.md"
-  }
+  },
+  "next_session_runbook": [
+    "md-notes device session: apply the await guards for openNote, deleteNote, exportNote and backupAll, the import-failure banner with the propagated written count, and the openNote failure recipe (rename a note after the list renders, tap it, expect banner + refreshed list)",
+    "decide ownership of $TMPDIR/dsh-workspace-changes-* (~1.1 GB, last written 2026-12-12): delete only after the owner confirms",
+    "decide whether the All_files.md compliance package is imported (its schema is truncated and tools/hash_chain_verify.py has a malformed code fence -- fix before landing) or formally dropped"
+  ]
 }
