@@ -1,9 +1,30 @@
-#!/usr/bin/env bash
+#!/bin/sh
 # Run the keystone-m3 pure-JVM audit test suites through the verified harness.
-set -euo pipefail
+set -eu
 umask 077
 
-REPO_ROOT="$(git rev-parse --show-toplevel)"
+# /usr/bin/env may be absent (Termux, minimal proot/chroot). /bin/sh always
+# exists, so enter via sh and re-exec under bash when executed directly.
+if [ -z "${_JVM_AUDIT_BASH_REEXEC:-}" ] && [ -z "${BASH_VERSION:-}" ]; then
+  if command -v bash >/dev/null 2>&1; then
+    BASH_BIN="$(command -v bash)"
+  elif [ -n "${PREFIX:-}" ] && [ -x "${PREFIX}/bin/bash" ]; then
+    BASH_BIN="${PREFIX}/bin/bash"
+  elif [ -x /bin/bash ]; then
+    BASH_BIN=/bin/bash
+  else
+    echo "error: bash not found (needed by this script)" >&2
+    exit 2
+  fi
+  _JVM_AUDIT_BASH_REEXEC=1
+  export _JVM_AUDIT_BASH_REEXEC
+  exec "$BASH_BIN" "$0" "$@"
+fi
+
+set -o pipefail
+
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd -P)"
+REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd -P)"
 cd "$REPO_ROOT"
 
 required_paths=(
