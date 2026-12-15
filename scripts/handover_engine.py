@@ -35,7 +35,7 @@ DOC_TOP_LEVELS = (
     "src", "scripts", "tests", "docs", "android", "fdroid", "fastlane",
     "bin", "data", "runbook", "vault-verifier", ".github", ".githooks",
 )
-PATH_REFERENCE_DOCS = ("README.md", "docs/RESEARCH.md")
+PATH_REFERENCE_DOCS = ("README.md", "docs/RESEARCH.md", "docs/M3_ADDONS.md")
 KNOWN_EXTS = {
     ".py", ".sh", ".kt", ".kts", ".md", ".json", ".yaml", ".yml", ".toml",
     ".txt", ".xml", ".csv", ".pdf", ".bundle", ".ini",

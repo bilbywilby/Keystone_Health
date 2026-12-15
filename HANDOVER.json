@@ -215,7 +215,7 @@
   "repository": {
     "path": "/data/user/0/ai.antigem/files/home/Keystone_Health",
     "branch": "feat/fdroid-metadata",
-    "head_at_generation": "068c678",
+    "head_at_generation": "a0c5aae",
     "remotes": {
       "antigem-local": "/data/data/ai.antigem/files/home/.antigem",
       "origin": "https://github.com/bilbywilby/Keystone_Health.git"
@@ -241,6 +241,7 @@
   "documentation": {
     "ACCESSIBILITY_CHECKLIST": "docs/ACCESSIBILITY_CHECKLIST.md",
     "CITATIONS": "docs/CITATIONS.md",
+    "M3_ADDONS": "docs/M3_ADDONS.md",
     "PRIVACY": "docs/PRIVACY.md",
     "PRIVACY_THREAT_MODEL": "docs/PRIVACY_THREAT_MODEL.md",
     "PSEUDONYMIZATION": "docs/PSEUDONYMIZATION.md",

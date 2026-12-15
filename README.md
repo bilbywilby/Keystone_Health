@@ -244,6 +244,7 @@ Relevant materials include:
 - `docs/RESEARCH.md` -- research paper index, access policy and derivations
 - `docs/research/papers.json` + `scripts/verify_research_index.py` -- machine-readable index and its validator
 - `docs/CITATIONS.md` -- generated APA 7 references for the research index
+- `docs/M3_ADDONS.md` -- Material 3 add-on catalog and API verification register
 - `runbook/ROLLBACK_MATRIX.md` -- emergency rollback decision table
 - `CHANGELOG.md` -- release history
 
