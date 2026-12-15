@@ -63,6 +63,7 @@
     "legal_language": "src/legal_language.py",
     "mart_export_integration": "src/mart_export_integration.py",
     "mart_json_writer": "src/mart_json_writer.py",
+    "master_engine": "src/master_engine.py",
     "mpfs_fmv": "src/mpfs_fmv.py",
     "orchestration_engine": "src/or_engine.py",
     "overturn_schema": "src/overturn_schema.py",
@@ -154,6 +155,7 @@
     "tests/test_ledger_reader.py",
     "tests/test_legal_language.py",
     "tests/test_mart_json_writer.py",
+    "tests/test_master_engine.py",
     "tests/test_mpfs_fmv.py",
     "tests/test_ncci_ptp_parser.py",
     "tests/test_or_engine_and_pond.py",
@@ -211,7 +213,7 @@
   "repository": {
     "path": "/data/user/0/ai.antigem/files/home/Keystone_Health",
     "branch": "feat/fdroid-metadata",
-    "head_at_generation": "99d0273",
+    "head_at_generation": "2dfae39",
     "remotes": {
       "antigem-local": "/data/data/ai.antigem/files/home/.antigem",
       "origin": "https://github.com/bilbywilby/Keystone_Health.git"
