@@ -80,6 +80,15 @@ class ReleaseTagTests(unittest.TestCase):
         self.assertEqual(result.returncode, 0)
         self.assertIn("skip", result.stdout)
 
+    def test_annotated_tag_resolves_to_commit(self):
+        commit = self.commit(1, "1.0.0")
+        self.git(["git", "-C", str(self.repo), "tag", "-a", "v1.0.0", commit, "-m", "release"])
+
+        result = self.verify("v1.0.0")
+
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("versionCode=1", result.stdout)
+
     def test_missing_tag_is_an_error(self):
         result = self.verify("v9.9.9")
         self.assertEqual(result.returncode, 2)
