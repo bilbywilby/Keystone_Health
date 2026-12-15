@@ -64,7 +64,7 @@ def _normalize_token(value: Any) -> str | None:
     return cleaned
 
 
-def _normalize_exhaustion(facts: Mapping[str, Any]) -> bool | None:
+def normalize_exhaustion(facts: Mapping[str, Any]) -> bool | None:
     """Resolve internalAppealExhausted including deemed exhaustion or expedited exceptions."""
     deemed = _normalize_optional_bool(facts.get("deemedExhausted"))
     expedited = _normalize_optional_bool(facts.get("expeditedExternalReviewEligible"))
@@ -115,7 +115,7 @@ def resolve_self_funded_federal_external_review(facts: Mapping[str, Any]) -> Tra
         # Covers mixed clinical/benefit notices, benefit caps, or unmapped bases.
         return "Indeterminate"
 
-    exhausted = _normalize_exhaustion(facts)
+    exhausted = normalize_exhaustion(facts)
     if exhausted is None:
         return "Indeterminate"
     if not exhausted:

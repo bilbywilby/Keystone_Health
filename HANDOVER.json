@@ -17,6 +17,7 @@
     "advocacy_letter_generator": "src/advocacy_v1_letter_gen.py",
     "annas_archive": "scripts/release_pipeline/targets/annas_archive.sh",
     "apk": "scripts/release_pipeline/archive_handlers/apk.sh",
+    "appeal_router": "src/appeal_router.py",
     "artifact_scan": "src/artifact_scan.py",
     "audit-brand-assets": "bin/audit-brand-assets.sh",
     "audit_engine": "src/audit_engine.py",
@@ -132,6 +133,7 @@
     "android/app/src/test/kotlin/com/keystone/health/ledger/SafLedgerStoreHostTest.kt",
     "android/app/src/test/kotlin/com/keystone/health/ledger/ScrubbedLedgerCodecTest.kt",
     "tests/test_advocacy_v1_letter_gen.py",
+    "tests/test_appeal_router.py",
     "tests/test_artifact_scan.py",
     "tests/test_audit_engine.py",
     "tests/test_audit_report_cli.py",
@@ -194,7 +196,7 @@
     "python_test_suite": {
       "status": "passed",
       "date": "2026-12-15",
-      "evidence": "python3 -m pytest -q: 600 passed, 501 subtests passed"
+      "evidence": "python3 -m pytest -q: 609 passed, 512 subtests passed"
     },
     "hook_smoke_test": {
       "status": "passed",
@@ -217,7 +219,7 @@
   "repository": {
     "path": "/data/user/0/ai.antigem/files/home/Keystone_Health",
     "branch": "feat/fdroid-metadata",
-    "head_at_generation": "5278f57",
+    "head_at_generation": "0616ca1",
     "remotes": {
       "antigem-local": "/data/data/ai.antigem/files/home/.antigem",
       "origin": "https://github.com/bilbywilby/Keystone_Health.git"
