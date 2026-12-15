@@ -127,5 +127,39 @@ class PublishAnnotatedTagTests(unittest.TestCase):
         self.assertEqual(remote_before, remote_after)
 
 
+    def test_lightweight_remote_tag_is_rejected_and_preserved(self) -> None:
+        self._git(["tag", "v0.2.3", self.c2], cwd=self.work_dir)
+        self._git(["push", "-q", "origin", "refs/tags/v0.2.3:refs/tags/v0.2.3"], cwd=self.work_dir)
+        lightweight_sha = self._git(
+            ["--git-dir", str(self.remote_dir), "rev-parse", "refs/tags/v0.2.3"],
+            cwd=self.work_dir,
+        )
+
+        self._git(["tag", "-d", "v0.2.3"], cwd=self.work_dir)
+        self._git(["tag", "-a", "v0.2.3", "-m", "annotated replacement", self.c2], cwd=self.work_dir)
+
+        res = self._run_script("v0.2.3", "main")
+        self.assertNotEqual(res.returncode, 0)
+
+        remote_after = self._git(
+            ["--git-dir", str(self.remote_dir), "rev-parse", "refs/tags/v0.2.3"],
+            cwd=self.work_dir,
+        )
+        self.assertEqual(lightweight_sha, remote_after)
+
+    def test_missing_remote_target_branch_fails(self) -> None:
+        self._git(["tag", "-a", "v0.2.4", "-m", "tag for missing branch"], cwd=self.work_dir)
+
+        res = self._run_script("v0.2.4", "release/nonexistent")
+        self.assertNotEqual(res.returncode, 0)
+        self.assertIn("not found", res.stderr)
+
+        remote_tags = self._git(
+            ["--git-dir", str(self.remote_dir), "for-each-ref", "--format=%(refname)", "refs/tags"],
+            cwd=self.work_dir,
+        )
+        self.assertNotIn("refs/tags/v0.2.4", remote_tags.splitlines())
+
+
 if __name__ == "__main__":
     unittest.main()
