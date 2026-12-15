@@ -1,0 +1,103 @@
+package com.keystone.health.feature.ledger
+
+import com.keystone.health.feature.ledger.LedgerChainVerifier.LedgerEntry
+
+private var checks = 0
+private val failures = mutableListOf<String>()
+
+private fun check(condition: Boolean, message: String) {
+    checks++
+    if (!condition) failures += message
+}
+
+private fun checkFails(message: String, block: () -> Unit) {
+    checks++
+    try {
+        block()
+    } catch (expected: IllegalArgumentException) {
+        return
+    }
+    failures += message
+}
+
+fun main() {
+    // Money and percentage canonicalization
+    check(CanonicalJson.canonicalMoney("150") == "150.00", "150 -> 150.00")
+    check(CanonicalJson.canonicalMoney(" 1.5 ") == "1.50", "1.5 -> 1.50")
+    check(CanonicalJson.canonicalMoney("1.005") == "1.01", "1.005 HALF_UP -> 1.01")
+    check(CanonicalJson.canonicalPercentage("0.2") == "0.2000", "0.2 -> 0.2000")
+    check(CanonicalJson.canonicalPercentage("20", scale = 2) == "20.00", "20 -> 20.00")
+
+    for (bad in listOf("", "  ", "1e2", "1E2")) {
+        checkFails("reject exponent/blank money '$bad'") { CanonicalJson.canonicalMoney(bad) }
+    }
+    for (bad in listOf("NaN", "Infinity", "-Infinity", "1,000.00", "12.34.56")) {
+        checkFails("reject money '$bad'") { CanonicalJson.canonicalMoney(bad) }
+    }
+
+    // Deterministic map ordering and compact separators
+    val left = linkedMapOf<String, Any?>("b" to 2, "a" to 1)
+    val right = linkedMapOf<String, Any?>("a" to 1, "b" to 2)
+    check(CanonicalJson.encodeValue(left) == CanonicalJson.encodeValue(right), "map key order is canonical")
+    check(CanonicalJson.encodeValue(left) == """{"a":1,"b":2}""", "compact separators, sorted keys")
+
+    // String escaping
+    val escaped = CanonicalJson.encodeValue("A\u0001B\nC")
+    check(escaped == "\"A\\u0001B\\nC\"", "control chars and newlines escaped: $escaped")
+
+    // GAP: equal sets with different iteration order encode differently
+    val setOne = linkedSetOf("b", "a")
+    val setTwo = linkedSetOf("a", "b")
+    check(setOne == setTwo, "sets are equal")
+    check(
+        CanonicalJson.encodeValue(setOne) == CanonicalJson.encodeValue(setTwo),
+        "equal sets encode identically",
+    )
+
+    checkFails("Double values are rejected") { CanonicalJson.encodeValue(150.0) }
+    checkFails("NaN is rejected") { CanonicalJson.encodeValue(Double.NaN) }
+
+    // Hash chain
+    val payloads = listOf(
+        linkedMapOf<String, Any?>("claimId" to "CLM-1", "amount" to "120.00"),
+        linkedMapOf<String, Any?>("claimId" to "CLM-2", "amount" to "245.00"),
+        linkedMapOf<String, Any?>("claimId" to "CLM-3", "amount" to "0.00"),
+    )
+    val chain = mutableListOf<LedgerEntry>()
+    var previous = LedgerChainVerifier.GENESIS_HASH
+    payloads.forEachIndexed { index, payload ->
+        val sequence = index + 1L
+        val hash = LedgerChainVerifier.computeEntryHash(sequence, previous, payload)
+        chain += LedgerEntry(sequence, previous, payload, hash)
+        previous = hash
+    }
+    check(LedgerChainVerifier.verifyChain(chain), "valid chain verifies")
+    check(LedgerChainVerifier.verifyChain(emptyList()), "NOTE: empty chain is vacuously true")
+    check(
+        LedgerChainVerifier.computeEntryHash(1, LedgerChainVerifier.GENESIS_HASH, linkedMapOf("b" to 2, "a" to 1)) ==
+            LedgerChainVerifier.computeEntryHash(1, LedgerChainVerifier.GENESIS_HASH, linkedMapOf("a" to 1, "b" to 2)),
+        "payload key order does not change the hash",
+    )
+
+    val tampered = chain.toMutableList()
+    tampered[1] = tampered[1].copy(
+        payloadFields = linkedMapOf("claimId" to "CLM-2", "amount" to "999.00"),
+    )
+    check(!LedgerChainVerifier.verifyChain(tampered), "payload tamper detected")
+
+    val badPrev = chain.toMutableList()
+    badPrev[2] = badPrev[2].copy(prevHash = LedgerChainVerifier.GENESIS_HASH)
+    check(!LedgerChainVerifier.verifyChain(badPrev), "prevHash tamper detected")
+
+    val badSequence = chain.toMutableList()
+    badSequence[0] = badSequence[0].copy(sequence = 2L)
+    check(!LedgerChainVerifier.verifyChain(badSequence), "sequence gap detected")
+
+    check(!LedgerChainVerifier.verifyChain(chain, maxLineBytes = 10), "line-size cap enforced")
+
+    if (failures.isNotEmpty()) {
+        failures.forEach { println("FAIL: $it") }
+        kotlin.system.exitProcess(1)
+    }
+    println("OK: $checks canonical-ledger checks passed")
+}

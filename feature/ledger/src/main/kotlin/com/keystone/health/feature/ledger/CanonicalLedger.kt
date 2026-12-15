@@ -1,0 +1,130 @@
+package com.keystone.health.feature.ledger
+
+import java.math.BigDecimal
+import java.math.RoundingMode
+import java.nio.charset.StandardCharsets
+import java.security.MessageDigest
+import java.util.TreeMap
+
+object CanonicalJson {
+    private val exponentRegex = Regex("""[eE]""")
+
+    fun canonicalMoney(raw: String): String {
+        val trimmed = raw.trim()
+        require(trimmed.isNotEmpty()) { "Empty money string" }
+        require(!exponentRegex.containsMatchIn(trimmed)) { "Exponent notation forbidden: $raw" }
+        val bd = try {
+            BigDecimal(trimmed)
+        } catch (ex: NumberFormatException) {
+            throw IllegalArgumentException("Invalid decimal: $raw", ex)
+        }
+        return bd.setScale(2, RoundingMode.HALF_UP).toPlainString()
+    }
+
+    fun canonicalPercentage(raw: String, scale: Int = 4): String {
+        val trimmed = raw.trim()
+        require(trimmed.isNotEmpty()) { "Empty percentage string" }
+        require(!exponentRegex.containsMatchIn(trimmed)) { "Exponent notation forbidden: $raw" }
+        val bd = try {
+            BigDecimal(trimmed)
+        } catch (ex: NumberFormatException) {
+            throw IllegalArgumentException("Invalid percentage: $raw", ex)
+        }
+        return bd.setScale(scale, RoundingMode.HALF_UP).toPlainString()
+    }
+
+    fun encodeValue(value: Any?): String = when (value) {
+        null -> "null"
+        is Boolean -> if (value) "true" else "false"
+        is Int, is Long, is Short, is Byte -> value.toString()
+        is Double, is Float -> throw IllegalArgumentException(
+            "Floating-point values are not allowed; use BigDecimal",
+        )
+        is BigDecimal -> value.toPlainString()
+        is String -> escapeString(value)
+        is Set<*> -> value.map { encodeValue(it) }.sorted()
+            .joinToString(prefix = "[", postfix = "]", separator = ",")
+        is Iterable<*> -> value.joinToString(prefix = "[", postfix = "]", separator = ",") { encodeValue(it) }
+        is Map<*, *> -> {
+            val sorted = TreeMap<String, Any?>()
+            for ((k, v) in value) {
+                require(k is String) { "Object keys must be strings" }
+                sorted[k] = v
+            }
+            sorted.entries.joinToString(prefix = "{", postfix = "}", separator = ",") { (k, v) ->
+                "${escapeString(k)}:${encodeValue(v)}"
+            }
+        }
+        else -> throw IllegalArgumentException("Unsupported type: ${value::class.qualifiedName}")
+    }
+
+    fun sha256Hex(canonicalJson: String): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(canonicalJson.toByteArray(StandardCharsets.UTF_8))
+        return digest.joinToString("") { "%02x".format(it) }
+    }
+
+    fun escapeString(s: String): String = buildString(s.length + 2) {
+        append('"')
+        for (ch in s) {
+            when (ch) {
+                '"' -> append("\\\"")
+                '\\' -> append("\\\\")
+                '\b' -> append("\\b")
+                '\u000C' -> append("\\f")
+                '\n' -> append("\\n")
+                '\r' -> append("\\r")
+                '\t' -> append("\\t")
+                else -> if (ch.code < 0x20) {
+                    append("\\u%04x".format(ch.code))
+                } else {
+                    append(ch)
+                }
+            }
+        }
+        append('"')
+    }
+}
+
+object LedgerChainVerifier {
+    const val GENESIS_HASH = "0000000000000000000000000000000000000000000000000000000000000000"
+
+    data class LedgerEntry(
+        val sequence: Long,
+        val prevHash: String,
+        val payloadFields: Map<String, Any?>,
+        val entryHash: String
+    )
+
+    fun computeEntryHash(sequence: Long, prevHash: String, payloadFields: Map<String, Any?>): String {
+        val envelope = linkedMapOf<String, Any?>(
+            "sequence" to sequence,
+            "prevHash" to prevHash,
+            "payload" to payloadFields
+        )
+        return CanonicalJson.sha256Hex(CanonicalJson.encodeValue(envelope))
+    }
+
+    fun verifyChain(entries: List<LedgerEntry>, maxLineBytes: Int = 1_048_576): Boolean {
+        var expectedPrev = GENESIS_HASH
+        var expectedSeq = 1L
+        for (entry in entries) {
+            if (entry.sequence != expectedSeq) return false
+            if (entry.prevHash != expectedPrev) return false
+            val expectedHash = computeEntryHash(entry.sequence, entry.prevHash, entry.payloadFields)
+            if (entry.entryHash != expectedHash) return false
+            val encodedLine = CanonicalJson.encodeValue(
+                linkedMapOf(
+                    "sequence" to entry.sequence,
+                    "prevHash" to entry.prevHash,
+                    "payload" to entry.payloadFields,
+                    "entryHash" to entry.entryHash
+                )
+            )
+            if (encodedLine.toByteArray(StandardCharsets.UTF_8).size > maxLineBytes) return false
+            expectedPrev = entry.entryHash
+            expectedSeq++
+        }
+        return true
+    }
+}
