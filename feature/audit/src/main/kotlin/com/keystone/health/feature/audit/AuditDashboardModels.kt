@@ -15,6 +15,9 @@ private val HUNDRED: BigDecimal = BigDecimal("100")
 private val ZERO: BigDecimal = BigDecimal.ZERO
 private val RATING_AREA = Regex("RA[1-9]")
 
+/** Display value when there is no prior amount; check [AllowedVariance.varianceDefined]. */
+val UNDEFINED_VARIANCE: BigDecimal = BigDecimal("999.99")
+
 private fun money(value: BigDecimal): BigDecimal = value.setScale(2, RoundingMode.HALF_UP)
 
 // ---------------------------------------------------------------------------
@@ -89,6 +92,14 @@ data class AllowedVariance(
     val delta: BigDecimal
         get() = money(eobAllowed - expectedAllowed)
 
+    /**
+     * False when there is no prior amount to measure against. [variancePct] then
+     * returns [UNDEFINED_VARIANCE] for display, which is why callers must check
+     * this flag instead of treating 999.99 as a measurement.
+     */
+    val varianceDefined: Boolean
+        get() = priorAllowed > ZERO
+
     val variancePct: BigDecimal
         get() = when {
             priorAllowed > ZERO ->
@@ -96,7 +107,7 @@ data class AllowedVariance(
                     .divide(priorAllowed, 8, RoundingMode.HALF_UP)
                     .multiply(HUNDRED)
                     .setScale(2, RoundingMode.HALF_UP)
-            eobAllowed > ZERO -> BigDecimal("999.99")
+            eobAllowed > ZERO -> UNDEFINED_VARIANCE
             else -> BigDecimal("0.00")
         }
 
@@ -258,10 +269,14 @@ class AppealChecklist private constructor(
         require(checked.all { key -> items.any { it.key == key } }) { "checked unknown item" }
     }
 
+    companion object {
+        const val MAX_UNDO_DEPTH: Int = 20
+    }
+
     fun toggle(key: String): AppealChecklist {
         require(items.any { it.key == key }) { "unknown item: $key" }
         val next = if (key in checked) checked - key else checked + key
-        return AppealChecklist(items, next, history + listOf(checked))
+        return AppealChecklist(items, next, (history + listOf(checked)).takeLast(MAX_UNDO_DEPTH))
     }
 
     fun undo(): AppealChecklist? =

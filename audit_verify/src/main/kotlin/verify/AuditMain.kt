@@ -15,6 +15,7 @@ import com.keystone.health.feature.audit.PaneMode
 import com.keystone.health.feature.audit.PseudonymLineage
 import com.keystone.health.feature.audit.RatingAreaComparison
 import com.keystone.health.feature.audit.RuleReference
+import com.keystone.health.feature.audit.UNDEFINED_VARIANCE
 import com.keystone.health.feature.audit.VarianceFlag
 import com.keystone.health.feature.audit.WaterfallSlice
 import com.keystone.health.feature.audit.WindowWidth
@@ -180,6 +181,70 @@ fun main() {
     check(AdaptivePaneState.fromWidthDp(599).mode == PaneMode.SINGLE, "compact is single pane")
     check(AdaptivePaneState.fromWidthDp(600).mode == PaneMode.LIST_DETAIL, "medium is list-detail")
     check(AdaptivePaneState.fromWidthDp(840).select("C1").selectedId == "C1", "selection is stored")
+
+    // --- resilience edge cases ---
+
+    // Zero and negative financial inputs
+    val zeroOop = OopInputs(zero, zero, zero, zero, zero)
+    check(zeroOop.patientResponsibility.compareTo(zero) == 0, "zero OOP inputs yield zero share")
+    check(zeroOop.slices().values.all { it.compareTo(zero) == 0 }, "zero OOP slices")
+    checkFails("negative billed rejected") { OopInputs(BigDecimal("-1"), zero, zero, zero, zero) }
+    checkFails("negative coinsurance rejected") {
+        OopInputs(zero, zero, zero, BigDecimal("-0.01"), zero)
+    }
+
+    // Repeating decimals use explicit scale + HALF_UP
+    check(
+        OopInputs(BigDecimal("1.00"), BigDecimal("1.00"), zero, BigDecimal("33.33"), BigDecimal("10.00"))
+            .coinsurance.compareTo(BigDecimal("0.33")) == 0,
+        "one-third coinsurance rounds HALF_UP to 0.33",
+    )
+    val repeating = AllowedVariance(BigDecimal("3.00"), BigDecimal("4.00"), BigDecimal("4.00"))
+    check(repeating.variancePct.compareTo(BigDecimal("33.33")) == 0, "1/3 variance is 33.33")
+
+    // Sentinel vs measured value
+    val undefined = AllowedVariance(zero, BigDecimal("10.00"), BigDecimal("10.00"))
+    check(!undefined.varianceDefined, "zero prior is undefined variance")
+    check(undefined.variancePct.compareTo(UNDEFINED_VARIANCE) == 0, "zero prior uses the sentinel")
+    val measured = AllowedVariance(BigDecimal("100.00"), BigDecimal("1099.99"), BigDecimal("1099.99"))
+    check(measured.varianceDefined, "prior > 0 is defined")
+    check(
+        measured.variancePct.compareTo(UNDEFINED_VARIANCE) == 0,
+        "a real 999.99% collides with the sentinel",
+    )
+
+    // Undo depth is bounded
+    var deepChecklist = AppealChecklist(listOf(ChecklistItem("a", "A")))
+    repeat(AppealChecklist.MAX_UNDO_DEPTH + 5) { deepChecklist = deepChecklist.toggle("a") }
+    var undoCount = 0
+    while (true) {
+        val next = deepChecklist.undo() ?: break
+        deepChecklist = next
+        undoCount++
+    }
+    check(
+        undoCount == AppealChecklist.MAX_UNDO_DEPTH,
+        "undo depth bounded at ${AppealChecklist.MAX_UNDO_DEPTH}, got $undoCount",
+    )
+
+    // Invalid step transitions are ignored
+    val idle = LedgerStepState()
+    check(idle.exportStarted() == idle, "export cannot start outside REVIEW")
+    check(idle.exported(10) == idle, "export cannot finish outside EXPORT")
+    val failedStep = LedgerStepState(step = LedgerStep.EXPORT, busy = true).failed("disk")
+    check(failedStep.step == LedgerStep.EXPORT && !failedStep.busy, "failure keeps step, clears busy")
+    check(failedStep.reset() == LedgerStepState(), "reset restores the initial state")
+
+    // Pseudonym and provenance edges
+    checkFails("short digest rejected") { PseudonymLineage("salt-v1", "member", "ab") }
+    checkFails("blank domain rejected") { PseudonymLineage("salt-v1", " ", digest) }
+    checkFails("file scheme rejected") { rule.copy(sourceUrl = "file:///tmp/statute") }
+    checkFails("zero versionCode rejected") { BuildProvenance("1.0.0", 0, "v1.0.0", true, true) }
+    check(!provenance.copy(gitTag = "  ").isTraceable, "blank tag is not traceable")
+
+    // Adaptive breakpoints
+    check(AdaptivePaneState.fromWidthDp(0).width == WindowWidth.COMPACT, "0dp is compact")
+    check(AdaptivePaneState.fromWidthDp(-5).width == WindowWidth.COMPACT, "negative width is compact")
 
     if (failures.isNotEmpty()) {
         failures.forEach { println("FAIL: $it") }
