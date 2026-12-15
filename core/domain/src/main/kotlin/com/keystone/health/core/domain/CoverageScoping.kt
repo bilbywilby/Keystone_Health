@@ -33,6 +33,9 @@ enum class DenialBasis {
     MEDICAL_NECESSITY,
     BENEFIT_EXCLUSION,
     ADMINISTRATIVE,
+
+    /** The notice mixes clinical and non-clinical bases across service lines. */
+    MIXED,
     UNKNOWN,
 }
 
@@ -219,6 +222,10 @@ private fun stateExternalReviewDecision(answers: ScopingAnswers): TrackDecision 
         DenialBasis.UNKNOWN -> TrackDecision.Indeterminate(
             AppealTrack.STATE_EXTERNAL_REVIEW,
             listOf("denial basis (medical necessity vs. benefit/administrative)"),
+        )
+        DenialBasis.MIXED -> TrackDecision.Indeterminate(
+            AppealTrack.STATE_EXTERNAL_REVIEW,
+            listOf("clinical vs. non-clinical line split"),
         )
         else -> TrackDecision.Excluded(
             AppealTrack.STATE_EXTERNAL_REVIEW,

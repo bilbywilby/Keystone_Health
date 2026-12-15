@@ -294,6 +294,11 @@ fun main() {
             .first { it.track == AppealTrack.STATE_EXTERNAL_REVIEW } is TrackDecision.Indeterminate,
         "unknown denial basis is indeterminate",
     )
+    check(
+        scope(PlanType.COMMERCIAL, basis = DenialBasis.MIXED)
+            .first { it.track == AppealTrack.STATE_EXTERNAL_REVIEW } is TrackDecision.Indeterminate,
+        "mixed denial basis is indeterminate",
+    )
 
     val selfFundedScope = scope(PlanType.COMMERCIAL, selfFunded = true)
     check(
