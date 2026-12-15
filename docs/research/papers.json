@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "updated": "2026-12-15",
+  "papers": [
+    {
+      "id": "sweeney-2002-k-anonymity",
+      "kind": "paper",
+      "title": "k-anonymity: A model for protecting privacy",
+      "authors": ["Latanya Sweeney"],
+      "year": 2002,
+      "venue": "International Journal of Uncertainty, Fuzziness and Knowledge-Based Systems, 10(5), 557-570",
+      "topics": ["de-identification", "privacy"],
+      "identifier_type": "doi",
+      "identifier": "10.1142/S0218488502001648",
+      "oa_status": "unknown",
+      "verified": false,
+      "notes": "Basis for the k-anonymity suppression gate."
+    },
+    {
+      "id": "dwork-2006-differential-privacy",
+      "kind": "paper",
+      "title": "Differential privacy",
+      "authors": ["Cynthia Dwork"],
+      "year": 2006,
+      "venue": "Automata, Languages and Programming (ICALP 2006), LNCS 4052, 1-12",
+      "topics": ["differential-privacy", "privacy"],
+      "identifier_type": "doi",
+      "identifier": "10.1007/11681878_1",
+      "oa_status": "unknown",
+      "verified": false,
+      "notes": "Basis for the epsilon ledger and noisy aggregates."
+    },
+    {
+      "id": "machanavajjhala-2007-l-diversity",
+      "kind": "paper",
+      "title": "l-Diversity: Privacy beyond k-anonymity",
+      "authors": [
+        "Ashwin Machanavajjhala",
+        "Daniel Kifer",
+        "Johannes Gehrke",
+        "Muthuramakrishnan Venkitasubramaniam"
+      ],
+      "year": 2007,
+      "venue": "ACM Transactions on Knowledge Discovery from Data, 1(1), Article 3",
+      "topics": ["de-identification", "privacy"],
+      "identifier_type": "doi",
+      "identifier": "10.1145/1217299.1217302",
+      "oa_status": "unknown",
+      "verified": false,
+      "notes": "Shows why k-anonymity alone is insufficient (attribute disclosure)."
+    }
+  ]
+}

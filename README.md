@@ -242,6 +242,8 @@ Relevant materials include:
 - `docs/probes.md` -- hosting/TLS probe taxonomy
 - `docs/peepaw-guide.md` -- download and verification guide for non-specialists
 - `docs/schemas/` -- JSON schemas for project handover artifacts
+- `docs/RESEARCH.md` -- research paper index, access policy and derivations
+- `docs/research/papers.json` + `scripts/verify_research_index.py` -- machine-readable index and its validator
 - `runbook/ROLLBACK_MATRIX.md` -- emergency rollback decision table
 - `CHANGELOG.md` -- release history
 
