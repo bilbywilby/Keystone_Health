@@ -60,6 +60,12 @@ while read -r local_ref local_sha remote_ref remote_sha; do
         continue
       fi
       tag="${remote_ref#refs/tags/}"
+      # Never move a tag that already exists on the remote with another object.
+      if [ "${remote_sha}" != "0000000000000000000000000000000000000000" ] &&
+         [ "${remote_sha}" != "${local_sha}" ]; then
+        echo "error: refusing to move existing tag ${tag} (remote ${remote_sha}, local ${local_sha})" >&2
+        exit 1
+      fi
       bash "${REPO_ROOT}/scripts/verify_release_tag.sh" "${REPO_ROOT}" "${tag}"
       ;;
   esac
