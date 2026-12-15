@@ -1,0 +1,36 @@
+{
+  "project_parameters": {
+    "task": {
+      "description": "Maintain GPLv2-compliant codebase operations while integrating new features",
+      "objective": "Document licensing constraints and ensure all distributions meet copyleft requirements",
+      "scope": "Full codebase review, dependency analysis, distribution workflow verification",
+      "priority": "Critical - legal compliance risk mitigation"
+    },
+    "tech": {
+      "stack_components": [
+        {"component": "Core Application", "license": "GPLv2", "status": "active"},
+        {"component": "Build System", "technology": "Makefile / CMake", "compliance_requirement": "Must preserve license notices in generated artifacts"},
+        {"component": "Runtime Dependencies", "verification_needed": "Check all libraries for license compatibility"}
+      ],
+      "deployment_modes": [
+        {"mode": "Internal Deployment", "source_release_required": false, "reason": "Not distributed to external parties"},
+        {"mode": "Public Distribution", "source_release_required": true, "reason": "Triggers GPL copyleft obligations"},
+        {"mode": "SaaS / Backend Service", "source_release_required": false, "reason": "GPLv2 does not cover network-only access (unlike AGPL)"}
+      ]
+    },
+    "constraints": {
+      "licensing_rules": [
+        {"rule_id": "GPL-COPYLEFT-01", "requirement": "All derivative works must be GPLv2 licensed", "violation_consequence": "Copyright infringement exposure"},
+        {"rule_id": "GPL-SOURCE-02", "requirement": "Complete source code must accompany binary distribution", "includes": ["application code", "build scripts", "compile control mechanisms"]},
+        {"rule_id": "GPL-LINKING-03", "requirement": "Proprietary linking to GPLv2 libraries creates derivative work", "solution_options": ["Separate process communication", "LGPL alternatives", "Dual licensing"]},
+        {"rule_id": "GPL-COMPAT-04", "requirement": "Incompatible with Apache 2.0 in combined works", "examples_blocked": ["Mixing Apache 2.0 middleware", "Apache-licensed components in GPLv2 binary"]},
+        {"rule_id": "GPL-PATENT-05", "requirement": "Contributor patents automatically licensed to recipients", "restriction": "Cannot impose separate patent royalties on recipients"}
+      ],
+      "distribution_triggers": {
+        "trigger": "Physical or digital transfer of executable code to another party",
+        "non_triggers": ["Internal company use", "Network services without code transfer", "Private development builds"]
+      }
+    },
+    "metadata": {"license_version": "GPLv2", "compliance_framework": "FSF Open Source Compliance Guidelines", "review_status": "Pending legal validation"}
+  }
+}
