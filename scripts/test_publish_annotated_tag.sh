@@ -3,59 +3,139 @@
 set -euo pipefail
 umask 077
 
-SCRIPT="${1:-$(cd "$(dirname "$0")" && pwd)/publish_annotated_tag.sh}"
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+target_script="${1:-${script_dir}/publish_annotated_tag.sh}"
+[[ -f "$target_script" ]] || {
+  printf 'error: target script not found: %s\n' "$target_script" >&2
+  exit 2
+}
 
-WORK="$(mktemp -d "${TMPDIR:-/tmp}/tag-harness.XXXXXX")"
-chmod 0700 "$WORK"
-trap 'rm -rf "$WORK"' EXIT
+work_dir="$(mktemp -d "${TMPDIR:-/tmp}/tag-harness.XXXXXX")"
+cleanup() {
+  rm -rf "$work_dir"
+}
+trap cleanup EXIT
 
-git init --bare -q "$WORK/remote.git"
-git init -q -b main "$WORK/repo"
-git -C "$WORK/repo" config user.name "Test Runner"
-git -C "$WORK/repo" config user.email "test@example.invalid"
-git -C "$WORK/repo" remote add origin "$WORK/remote.git"
+init_fixture() {
+  local case_dir="$1"
+  mkdir -p "$case_dir/remote.git" "$case_dir/repo"
+  git init --bare -q "$case_dir/remote.git"
+  git init -q -b main "$case_dir/repo"
+  git -C "$case_dir/repo" config user.name "Test Harness"
+  git -C "$case_dir/repo" config user.email "harness@example.invalid"
+  git -C "$case_dir/repo" config commit.gpgsign false
+  git -C "$case_dir/repo" remote add origin "$case_dir/remote.git"
 
-printf 'init\n' > "$WORK/repo/file.txt"
-git -C "$WORK/repo" add file.txt
-git -C "$WORK/repo" commit -q -m "c1"
-printf 'second\n' > "$WORK/repo/file.txt"
-git -C "$WORK/repo" commit -q -am "c2"
-git -C "$WORK/repo" push -q -u origin main
+  printf 'one\n' > "$case_dir/repo/file.txt"
+  git -C "$case_dir/repo" add file.txt
+  git -C "$case_dir/repo" commit -q -m "commit 1"
 
-# The script inspects the current repository, so run from the scratch repo.
-cd "$WORK/repo"
+  printf 'two\n' > "$case_dir/repo/file.txt"
+  git -C "$case_dir/repo" add file.txt
+  git -C "$case_dir/repo" commit -q -m "commit 2"
 
-# Case 1: publish, advance the branch, re-run (must be idempotent)
-git tag -a v0.2.1 -m "release v0.2.1"
-bash "$SCRIPT" v0.2.1 main
-printf 'third\n' > file.txt
-git commit -q -am "c3"
-git push -q origin main
-bash "$SCRIPT" v0.2.1 main
-echo "PASS: matching annotated tag with advanced branch tip"
+  git -C "$case_dir/repo" push -q -u origin main
+}
 
-# Case 2: new tag whose commit is not contained in the remote branch
-git checkout -q -b side HEAD~1
-printf 'side\n' > side.txt
-git add side.txt
-git commit -q -m "side commit"
-git tag -a v0.2.2 -m "off-branch tag"
-if bash "$SCRIPT" v0.2.2 main 2>/dev/null; then
-  echo "FAIL: expected non-zero exit when tag commit is not on main" >&2
-  exit 1
-fi
-echo "PASS: rejects uncontained tag commit"
+assert_fail() {
+  local desc="$1"
+  shift
+  if "$@" >/dev/null 2>&1; then
+    printf 'FAIL (unexpected success): %s\n' "$desc" >&2
+    exit 1
+  fi
+}
 
-# Case 3: divergent remote tag object must be rejected without overwriting
-git checkout -q main
-before="$(git --git-dir="$WORK/remote.git" rev-parse refs/tags/v0.2.1)"
-git tag -f -a v0.2.1 -m "different tag object" HEAD~1 >/dev/null
-if bash "$SCRIPT" v0.2.1 main 2>/dev/null; then
-  echo "FAIL: expected non-zero exit on divergent remote tag" >&2
-  exit 1
-fi
-after="$(git --git-dir="$WORK/remote.git" rev-parse refs/tags/v0.2.1)"
-[ "$before" = "$after" ]
-echo "PASS: rejects divergent remote tag and preserves remote ref"
+# 1. Matching annotated tag on older commit with advanced remote branch tip
+c1="$work_dir/case1"
+init_fixture "$c1"
+base_sha="$(git -C "$c1/repo" rev-parse HEAD~1)"
+printf 'three\n' > "$c1/repo/file.txt"
+git -C "$c1/repo" add file.txt
+git -C "$c1/repo" commit -q -m "commit 3"
+git -C "$c1/repo" push -q origin main
+git -C "$c1/repo" tag -a -m "release v1.0.0" v1.0.0 "$base_sha"
 
-echo "ALL TAG HARNESS CHECKS PASSED"
+(cd "$c1/repo" && bash "$target_script" v1.0.0 main origin >/dev/null)
+remote_v1="$(git ls-remote --tags "$c1/remote.git" refs/tags/v1.0.0 | awk '{print $1}')"
+local_v1="$(git -C "$c1/repo" rev-parse refs/tags/v1.0.0)"
+[[ -n "$remote_v1" && "$remote_v1" == "$local_v1" ]]
+printf 'PASS: matching annotated tag with advanced branch tip\n'
+
+# 2. Already published matching tag exits cleanly without re-pushing
+(cd "$c1/repo" && bash "$target_script" v1.0.0 main origin >/dev/null)
+printf 'PASS: idempotent when matching annotated tag is already published\n'
+
+# 3. Rejects lightweight tag
+c2="$work_dir/case2"
+init_fixture "$c2"
+git -C "$c2/repo" tag v0.9.0 HEAD
+assert_fail "lightweight tag must be rejected" bash -c "cd \"$c2/repo\" && bash \"$target_script\" v0.9.0 main origin"
+[[ -z "$(git ls-remote --tags "$c2/remote.git" refs/tags/v0.9.0)" ]]
+printf 'PASS: rejects lightweight tag\n'
+
+# 4. Rejects tag pointing to uncontained commit
+c3="$work_dir/case3"
+init_fixture "$c3"
+git -C "$c3/repo" checkout -q -b side HEAD~1
+printf 'side\n' > "$c3/repo/side.txt"
+git -C "$c3/repo" add side.txt
+git -C "$c3/repo" commit -q -m "side commit"
+git -C "$c3/repo" tag -a -m "uncontained v1.1.0" v1.1.0 HEAD
+git -C "$c3/repo" checkout -q main
+
+assert_fail "uncontained tag must be rejected" bash -c "cd \"$c3/repo\" && bash \"$target_script\" v1.1.0 main origin"
+[[ -z "$(git ls-remote --tags "$c3/remote.git" refs/tags/v1.1.0)" ]]
+printf 'PASS: rejects uncontained tag commit\n'
+
+# 5. Rejects divergent remote tag and preserves remote ref
+c4="$work_dir/case4"
+init_fixture "$c4"
+git -C "$c4/repo" tag -a -m "remote v2.0.0" v2.0.0 HEAD
+git -C "$c4/repo" push -q origin refs/tags/v2.0.0:refs/tags/v2.0.0
+orig_remote_v2="$(git ls-remote --tags "$c4/remote.git" refs/tags/v2.0.0 | awk '{print $1}')"
+
+git -C "$c4/repo" tag -d v2.0.0 >/dev/null
+git -C "$c4/repo" tag -a -m "different v2.0.0" v2.0.0 HEAD~1
+
+assert_fail "divergent tag must be rejected" bash -c "cd \"$c4/repo\" && bash \"$target_script\" v2.0.0 main origin"
+after_remote_v2="$(git ls-remote --tags "$c4/remote.git" refs/tags/v2.0.0 | awk '{print $1}')"
+[[ "$orig_remote_v2" == "$after_remote_v2" ]]
+printf 'PASS: rejects divergent remote tag and preserves remote ref\n'
+
+# 6. Rejects when target branch does not exist on remote
+c5="$work_dir/case5"
+init_fixture "$c5"
+git -C "$c5/repo" tag -a -m "release v2.1.0" v2.1.0 HEAD
+
+assert_fail "missing remote branch must be rejected" bash -c "cd \"$c5/repo\" && bash \"$target_script\" v2.1.0 nonexistent-branch origin"
+[[ -z "$(git ls-remote --tags "$c5/remote.git" refs/tags/v2.1.0)" ]]
+printf 'PASS: rejects missing remote branch and leaves remote tag absent\n'
+
+# 7. Rejects invocation outside a Git repository and succeeds from inside
+c6="$work_dir/case6"
+outside_dir="$work_dir/outside-non-git"
+mkdir -p "$outside_dir"
+init_fixture "$c6"
+git -C "$c6/repo" tag -a -m "release v2.2.0" v2.2.0 HEAD
+
+assert_fail "invocation outside a git work tree must fail" bash -c "cd \"$outside_dir\" && bash \"$target_script\" v2.2.0 main origin"
+[[ -z "$(git ls-remote --tags "$c6/remote.git" refs/tags/v2.2.0)" ]]
+[[ -z "$(ls -A "$outside_dir")" ]]
+
+(cd "$c6/repo" && bash "$target_script" v2.2.0 main origin >/dev/null)
+remote_v22="$(git ls-remote --tags "$c6/remote.git" refs/tags/v2.2.0 | awk '{print $1}')"
+local_v22="$(git -C "$c6/repo" rev-parse refs/tags/v2.2.0)"
+[[ -n "$remote_v22" && "$remote_v22" == "$local_v22" ]]
+printf 'PASS: rejects out-of-repo invocation and succeeds inside repository\n'
+
+# 8. Published tag stays idempotent after the branch is deleted
+c7="$work_dir/case7"
+init_fixture "$c7"
+git -C "$c7/repo" tag -a -m "release v3.0.0" v3.0.0 HEAD
+(cd "$c7/repo" && bash "$target_script" v3.0.0 main origin >/dev/null)
+git -C "$c7/repo" push -q origin --delete main
+(cd "$c7/repo" && bash "$target_script" v3.0.0 main origin >/dev/null)
+printf 'PASS: published tag is idempotent even when the branch is gone\n'
+
+printf 'ALL TAG HARNESS CHECKS PASSED\n'
