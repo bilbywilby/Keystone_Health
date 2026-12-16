@@ -1,0 +1,95 @@
+{
+  "jurisdiction": "PA",
+  "session_year": 2026,
+  "entries": [
+    {
+      "act_id": "2026-85",
+      "act_number": 85,
+      "bill_number": "HB 2464",
+      "short_title_en": "Substance Use Disorder Treatment Coverage (Act 85 of 2026 / HB 2464)",
+      "short_title_es": "Cobertura para el Tratamiento de Trastornos por Uso de Sustancias (Ley 85 de 2026 / HB 2464)",
+      "effective_date": "2026-12-21",
+      "enacted_date": "2026-10-22",
+      "what_it_does_en": "Updates Pennsylvania's commercial insurance rules governing coverage for inpatient detoxification, non-hospital residential rehabilitation, and outpatient substance-use disorder treatment, replacing outdated statutory terminology with modern clinical definitions.",
+      "what_it_does_es": "Actualiza las normas de seguros comerciales de Pensilvania que rigen la cobertura de desintoxicaci\u00f3n para pacientes hospitalizados, rehabilitaci\u00f3n residencial no hospitalaria y tratamiento ambulatorio por trastornos por uso de sustancias, reemplazando t\u00e9rminos legales obsoletos por definiciones cl\u00ednicas actuales.",
+      "what_you_need_to_know_en": [
+        "Clinical Certification: Before non-hospital residential or outpatient substance-use disorder benefits apply, a licensed physician or licensed psychologist must certify your condition and refer you to treatment.",
+        "Facility Standards: Covered residential treatment programs must hold state licensure and meet Pennsylvania staffing standards.",
+        "Parity Rights: Under federal and state mental health parity rules, insurers that cover substance-use disorder services cannot impose stricter financial or treatment limits than they apply to comparable medical or surgical care."
+      ],
+      "what_you_need_to_know_es": [
+        "Certificaci\u00f3n cl\u00ednica: Antes de que se apliquen los beneficios residenciales no hospitalarios o ambulatorios, un m\u00e9dico con licencia o un psic\u00f3logo con licencia debe certificar su condici\u00f3n y derivarlo a tratamiento.",
+        "Est\u00e1ndares de los centros: Los programas de tratamiento residencial cubiertos deben contar con licencia estatal y cumplir con los est\u00e1ndares de personal de Pensilvania.",
+        "Derechos de paridad: Seg\u00fan las leyes federales y estatales de paridad de salud mental, las aseguradoras que cubren servicios por uso de sustancias no pueden imponer l\u00edmites financieros o de tratamiento m\u00e1s estrictos que los aplicados a la atenci\u00f3n m\u00e9dica o quir\u00fargica comparable."
+      ],
+      "action_steps_en": [
+        "Keep a copy of your physician's or psychologist's written certification and referral before starting residential or outpatient care.",
+        "Verify that your treatment facility is state-licensed."
+      ],
+      "action_steps_es": [
+        "Conserve una copia de la certificaci\u00f3n escrita y la derivaci\u00f3n de su m\u00e9dico o psic\u00f3logo antes de iniciar atenci\u00f3n residencial o ambulatoria.",
+        "Verifique que el centro de tratamiento tenga licencia estatal."
+      ],
+      "summary": "Updates SUD benefit definitions and clinical certification rules for inpatient detox, residential, and outpatient care.",
+      "domain": "health_insurance_benefits"
+    },
+    {
+      "act_id": "2026-98",
+      "act_number": 98,
+      "bill_number": "SB 804",
+      "short_title_en": "Medical Device & IV Bag Chemical Restrictions (Act 98 of 2026 / SB 804)",
+      "short_title_es": "Restricciones Qu\u00edmicas en Dispositivos M\u00e9dicos y Bolsas Intravenosas (Ley 98 de 2026 / SB 804)",
+      "effective_date": "2027-01-20",
+      "enacted_date": "2026-10-22",
+      "what_it_does_en": "Phases out intentionally added DEHP (a chemical plasticizer) from intravenous (IV) solution containers and IV tubing used in medical care, while separately phasing out PFAS (\"forever chemicals\") in Class B firefighting foam and requiring PFAS labels on firefighter protective gear.",
+      "what_it_does_es": "Elimina gradualmente el DEHP (un plastificante qu\u00edmico) a\u00f1adido intencionalmente en bolsas de soluciones intravenosas (IV) y tubos IV utilizados en la atenci\u00f3n m\u00e9dica, al tiempo que proh\u00edbe gradualmente los qu\u00edmicos PFAS en espumas contra incendios Clase B y exige etiquetas de PFAS en el equipo de protecci\u00f3n de bomberos.",
+      "what_you_need_to_know_en": [
+        "IV Solution Bags: Manufacturers must notify customers of DEHP-free container development by December 31, 2026, and are prohibited from manufacturing, selling, or distributing DEHP IV solution containers in Pennsylvania starting January 1, 2030.",
+        "IV Tubing: Restrictions on intentionally added DEHP in IV tubing take effect January 1, 2035.",
+        "Exemptions: Certain specialized medical products (such as blood bags, apheresis kits, and FDA-exempt devices) follow specific statutory exceptions."
+      ],
+      "what_you_need_to_know_es": [
+        "Bolsas de soluci\u00f3n intravenosa: Los fabricantes deben notificar a los clientes sobre el desarrollo de envases sin DEHP antes del 31 de diciembre de 2026, y est\u00e1n prohibidos de fabricar, vender o distribuir bolsas IV con DEHP en Pensilvania a partir del 1 de enero de 2030.",
+        "Tubos intravenosos: Las restricciones sobre el DEHP a\u00f1adido intencionalmente en tubos IV entran en vigor el 1 de enero de 2035.",
+        "Exenciones: Ciertos productos m\u00e9dicos especializados (como bolsas de sangre, equipos de af\u00e9resis y dispositivos exentos por la FDA) siguen excepciones legales espec\u00edficas."
+      ],
+      "action_steps_en": [
+        "Patients undergoing frequent or prolonged IV infusions (such as chemotherapy, dialysis, or neonatal care) can ask their hospital or infusion center about the availability of DEHP-free IV bags and tubing during the transition period."
+      ],
+      "action_steps_es": [
+        "Los pacientes que reciben infusiones intravenosas frecuentes o prolongadas (como quimioterapia, di\u00e1lisis o cuidados neonatales) pueden consultar a su hospital o centro de infusi\u00f3n sobre la disponibilidad de bolsas y tubos IV sin DEHP durante el per\u00edodo de transici\u00f3n."
+      ],
+      "summary": "Phases out DEHP in IV bags/tubing and restricts PFAS in Class B firefighting foam and gear.",
+      "domain": "medical_devices_and_environment"
+    },
+    {
+      "act_id": "2025-88",
+      "act_number": 52,
+      "bill_number": "SB 88",
+      "short_title_en": "No-Cost Breast Cancer Screening & Diagnostic Imaging (Act 52 of 2025 / SB 88)",
+      "short_title_es": "Pruebas de Detecci\u00f3n e Im\u00e1genes Diagn\u00f3sticas de C\u00e1ncer de Mama Sin Costo (Ley 52 de 2025 / SB 88)",
+      "effective_date": "2026-01-01",
+      "enacted_date": "2025-11-24",
+      "what_it_does_en": "Expands Pennsylvania's breast imaging protections (building on Act 1 of 2023) so patients with state-regulated health plans pay $0 out of pocket (no deductible, copayment, or coinsurance) for required diagnostic and supplemental breast imaging.",
+      "what_it_does_es": "Ampl\u00eda las protecciones de im\u00e1genes mamarias de Pensilvania (complementando la Ley 1 de 2023) para que los pacientes con planes regulados por el estado paguen $0 de su bolsillo (sin deducible, copago ni coseguro) por estudios diagn\u00f3sticos y complementarios requeridos.",
+      "what_you_need_to_know_en": [
+        "Covered Services at $0 Cost-Sharing: Diagnostic mammograms, diagnostic breast MRIs, and diagnostic breast ultrasounds, as well as supplemental screenings for individuals assessed at average or elevated risk (including annual mammograms for eligible patients under age 40).",
+        "Eligible Plans: Applies when your state-regulated policy is issued or renewed on or after the law's effective schedule."
+      ],
+      "what_you_need_to_know_es": [
+        "Servicios cubiertos con $0 de costo compartido: Mamograf\u00edas diagn\u00f3sticas, resonancias magn\u00e9ticas (MRI) mamarias diagn\u00f3sticas y ecograf\u00edas (ultrasonidos) mamarias diagn\u00f3sticas, adem\u00e1s de pruebas complementarias para personas con riesgo promedio o elevado (incluidas mamograf\u00edas anuales para pacientes elegibles menores de 40 a\u00f1os).",
+        "Planos elegibles: Se aplica cuando su p\u00f3liza regulada por el estado se emite o renueva en o despu\u00e9s de la fecha de entrada en vigor correspondiente."
+      ],
+      "action_steps_en": [
+        "Ask your employer's HR department or check your plan's Evidence of Coverage to confirm whether your policy is state-regulated (fully insured in PA) rather than self-insured.",
+        "If you are billed a copay or deductible for covered diagnostic breast imaging, contact your insurer or file a consumer complaint with the Pennsylvania Insurance Department."
+      ],
+      "action_steps_es": [
+        "Consulte con el departamento de Recursos Humanos de su empleador o revise la Evidencia de Cobertura de su plan para confirmar si su p\u00f3liza est\u00e1 regulada por el estado (totalmente asegurada en Pensilvania) y no es autoasegurada.",
+        "Si le facturan un copago o deducible por estudios diagn\u00f3sticos cubiertos, comun\u00edquese con su aseguradora o presente una queja ante el Departamento de Seguros de Pensilvania."
+      ],
+      "summary": "Expands $0 cost-sharing for diagnostic and supplemental breast imaging under state-regulated health plans.",
+      "domain": "health_insurance_benefits"
+    }
+  ]
+}

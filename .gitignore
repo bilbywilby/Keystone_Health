@@ -1,0 +1,8 @@
+# Kotlin/Python build artifacts
+build/
+*.jar
+*.class
+__pycache__/
+*.pyc
+exports/
+git_bundles_test/
