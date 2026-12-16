@@ -8,3 +8,11 @@ __pycache__/
 *.tmp
 *.swp
 .DS_Store
+
+# Local runtime state, caches and working data (not source)
+.antigem/
+android/
+backups/
+data/
+scratch/
+firetv_adb_status.txt

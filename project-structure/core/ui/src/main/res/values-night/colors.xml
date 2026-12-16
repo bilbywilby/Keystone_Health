@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark mode colors -->
+    <color name="material_3_background">#1A1A2E</color>
+    <color name="material_3_surface">#16213E</color>
+    <color name="material_3_on_surface">#FAFAFA</color>
+    <color name="material_3_primary">#03DAC6</color>
+    <color name="material_3_on_primary">#212121</color>
+    <color name="material_3_secondary">#6750A4</color>
+    <color name="material_3_on_secondary">#FAFAFA</color>
+</resources>
