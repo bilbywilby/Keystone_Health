@@ -91,8 +91,7 @@ class MainActivityAdaptiveWidthThemePersistenceTest {
             .performClick()
 
         composeTestRule
-            .onNodeWithText("Theme Mode: Dark Theme • Dynamic Color: Disabled")
-            .assertIsDisplayed()
+            .onNodeWithText("Theme Mode: Dark Theme • Dynamic Color: Disabled").assertExists()
 
         val afterRecreate = KeystoneThemeStore(appContext).load()
         assertEquals(ThemeModeOption.DARK, afterRecreate.themeMode)

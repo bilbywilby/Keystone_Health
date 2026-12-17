@@ -418,11 +418,12 @@ fun AdaptiveTwoPaneInspector(
     detailPane: @Composable () -> Unit,
 ) {
     BoxWithConstraints(modifier.fillMaxWidth()) {
+        val availableHeight = maxHeight
         if (maxWidth >= 720.dp) {
             Row(Modifier.fillMaxWidth()) {
                 Box(Modifier.weight(0.45f)) { listPane() }
                 HorizontalDivider(
-                    modifier = Modifier.width(1.dp).height(maxHeight),
+                    modifier = Modifier.width(1.dp).height(availableHeight),
                 )
                 Box(Modifier.weight(0.55f)) { detailPane() }
             }

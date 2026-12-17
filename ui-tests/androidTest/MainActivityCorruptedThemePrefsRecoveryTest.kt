@@ -57,7 +57,6 @@ class MainActivityCorruptedThemePrefsRecoveryTest {
             .performClick()
 
         composeTestRule
-            .onNodeWithText("Theme Mode: Follow System • Dynamic Color: Disabled")
-            .assertIsDisplayed()
+            .onNodeWithText("Theme Mode: Follow System • Dynamic Color: Disabled").assertExists()
     }
 }

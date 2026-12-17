@@ -287,7 +287,7 @@ private fun MetricCell(
 }
 
 @Composable
-private fun LineItemRow(
+internal fun LineItemRow(
     item: ClaimLineItem,
     modifier: Modifier = Modifier
 ) {

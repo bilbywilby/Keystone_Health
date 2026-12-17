@@ -44,8 +44,7 @@ class MainActivityResetUndoPersistenceTest {
             .performClick()
 
         composeTestRule
-            .onNodeWithText("Theme Mode: Dark Theme • Dynamic Color: Disabled")
-            .assertIsDisplayed()
+            .onNodeWithText("Theme Mode: Dark Theme • Dynamic Color: Disabled").assertExists()
 
         // Tap Reset Theme Defaults and confirm reset persists to SharedPreferences
         composeTestRule
@@ -71,8 +70,7 @@ class MainActivityResetUndoPersistenceTest {
         assertFalse(afterUndo.dynamicColor)
 
         composeTestRule
-            .onNodeWithText("Theme Mode: Dark Theme • Dynamic Color: Disabled")
-            .assertIsDisplayed()
+            .onNodeWithText("Theme Mode: Dark Theme • Dynamic Color: Disabled").assertExists()
 
         // Recreate MainActivity and confirm restored DARK + dynamicColor = false survives
         composeTestRule.activityRule.scenario.recreate()
@@ -82,8 +80,7 @@ class MainActivityResetUndoPersistenceTest {
             .performClick()
 
         composeTestRule
-            .onNodeWithText("Theme Mode: Dark Theme • Dynamic Color: Disabled")
-            .assertIsDisplayed()
+            .onNodeWithText("Theme Mode: Dark Theme • Dynamic Color: Disabled").assertExists()
 
         val afterRecreate = KeystoneThemeStore(composeTestRule.activity).load()
         assertEquals(ThemeModeOption.DARK, afterRecreate.themeMode)

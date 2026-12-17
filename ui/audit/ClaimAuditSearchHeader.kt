@@ -28,17 +28,17 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SearchBar
-import androidx.compose.material3.SearchBarDefaults
-import androidx.compose.material3.SearchBarValue
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -47,7 +47,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
 
 enum class ClaimSortOption(val label: String) {
     DEADLINE("Deadline"),
@@ -126,8 +125,7 @@ fun ClaimAuditSearchAndSortHeader(
     onCommitQuery: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val searchBarState = rememberSearchBarState()
-    val scope = rememberCoroutineScope()
+    var expanded by rememberSaveable { mutableStateOf(false) }
 
     val activeQuery = textFieldState.text.toString().trim()
     val filteredSuggestions = remember(recentSuggestions, activeQuery) {
@@ -145,9 +143,7 @@ fun ClaimAuditSearchAndSortHeader(
     fun selectSuggestion(queryValue: String) {
         textFieldState.applyQuery(queryValue)
         onCommitQuery(queryValue)
-        scope.launch {
-            searchBarState.animateTo(SearchBarValue.Collapsed)
-        }
+        expanded = false
     }
 
     Column(
@@ -157,45 +153,37 @@ fun ClaimAuditSearchAndSortHeader(
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         SearchBar(
-            state = searchBarState,
-            inputField = {
-                SearchBarDefaults.InputField(
-                    textFieldState = textFieldState,
-                    searchBarState = searchBarState,
-                    modifier = Modifier.semantics {
-                        contentDescription = "Search claims by CPT code, provider, or claim ID"
-                    },
-                    onSearch = { submitted ->
-                        onCommitQuery(submitted)
-                        scope.launch {
-                            searchBarState.animateTo(SearchBarValue.Collapsed)
+            query = textFieldState.text.toString(),
+            onQueryChange = { textFieldState.setTextAndPlaceCursorAtEnd(it) },
+            onSearch = { submitted ->
+                onCommitQuery(submitted)
+                expanded = false
+            },
+            active = expanded,
+            onActiveChange = { expanded = it },
+            placeholder = {
+                Text("Search CPT code, provider, or carrier")
+            },
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Outlined.Search,
+                    contentDescription = null
+                )
+            },
+            trailingIcon = {
+                if (textFieldState.text.isNotEmpty()) {
+                    IconButton(
+                        onClick = { textFieldState.clearText() },
+                        modifier = Modifier.semantics {
+                            contentDescription = "Clear search query"
                         }
-                    },
-                    placeholder = {
-                        Text("Search CPT code, provider, or carrier")
-                    },
-                    leadingIcon = {
+                    ) {
                         Icon(
-                            imageVector = Icons.Outlined.Search,
+                            imageVector = Icons.Outlined.Clear,
                             contentDescription = null
                         )
-                    },
-                    trailingIcon = {
-                        if (textFieldState.text.isNotEmpty()) {
-                            IconButton(
-                                onClick = { textFieldState.clearText() },
-                                modifier = Modifier.semantics {
-                                    contentDescription = "Clear search query"
-                                }
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Clear,
-                                    contentDescription = null
-                                )
-                            }
-                        }
                     }
-                )
+                }
             },
             content = {
                 Column(
@@ -313,7 +301,11 @@ fun ClaimAuditSearchAndSortHeader(
                     }
                 }
             },
-            modifier = Modifier.fillMaxWidth()
+            modifier = Modifier
+                .fillMaxWidth()
+                .semantics {
+                    contentDescription = "Search claims by CPT code, provider, or claim ID"
+                }
         )
 
         Row(

@@ -7,6 +7,7 @@ package com.keystone.health.ui.audit
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -77,9 +78,7 @@ class KeystoneClaimCardActionsUiTest {
         }
 
         // Expand CLM-5001 so its appeal packet control renders
-        composeTestRule
-            .onNodeWithContentDescription("Expand claim CLM-5001 details")
-            .performClick()
+        composeTestRule.scrollToAndClick(hasContentDescription("Expand claim CLM-5001 details"))
 
         composeTestRule
             .onNodeWithText("45 CFR 149.110")
@@ -88,9 +87,7 @@ class KeystoneClaimCardActionsUiTest {
 
         assertEquals("45 CFR 149.110", openedStatute)
 
-        composeTestRule
-            .onNodeWithContentDescription("Start appeal packet for claim CLM-5001")
-            .performClick()
+        composeTestRule.scrollToAndClick(hasContentDescription("Start appeal packet for claim CLM-5001"))
 
         assertEquals(targetClaim, appealStartedClaim)
     }

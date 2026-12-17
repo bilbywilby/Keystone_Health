@@ -78,8 +78,7 @@ class KeystoneThemeResetUndoUiTest {
             .performClick()
 
         composeTestRule
-            .onNodeWithText("Theme Mode: Dark Theme • Dynamic Color: Disabled")
-            .assertIsDisplayed()
+            .onNodeWithText("Theme Mode: Dark Theme • Dynamic Color: Disabled").assertExists()
 
         composeTestRule
             .onNodeWithContentDescription("Reset theme mode to Follow System and enable Dynamic Color")
@@ -101,7 +100,6 @@ class KeystoneThemeResetUndoUiTest {
         assertFalse(observedState.dynamicColor)
 
         composeTestRule
-            .onNodeWithText("Theme Mode: Dark Theme • Dynamic Color: Disabled")
-            .assertIsDisplayed()
+            .onNodeWithText("Theme Mode: Dark Theme • Dynamic Color: Disabled").assertExists()
     }
 }

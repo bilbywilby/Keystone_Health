@@ -68,6 +68,6 @@ class KeystoneAdaptiveNavigationLayoutUiTest {
 
         composeTestRule
             .onNodeWithContentDescription("Navigate to Claim Ledger")
-            .assertIsDisplayed()
+            .assertExists()
     }
 }

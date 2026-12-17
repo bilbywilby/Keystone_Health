@@ -23,18 +23,15 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
-class KeystoneThemeStorePersistenceUiTest {
+class KeystoneTopAppBarThemeMenuPersistenceUiTest {
 
     @get:Rule
     val composeTestRule = createComposeRule()
 
     @Test
-    fun resetAndUndoPersistThroughKeystoneThemeStoreToSharedPreferences() {
+    fun selectingThemeModeAndTogglingDynamicColorFromTopAppBarPersistsToStore() {
         val prefs = InMemorySharedPreferences()
         val store = KeystoneThemeStore(prefs)
-        store.saveThemeMode(ThemeModeOption.DARK)
-        store.saveDynamicColor(false)
-
         val initialLoaded = store.load()
 
         composeTestRule.setContent {
@@ -55,7 +52,7 @@ class KeystoneThemeStorePersistenceUiTest {
                         manifestVerified = true,
                         offlineRulesetVersion = "PA-PY2027-v2.1",
                         localClaimCount = 0,
-                        lastVerifiedTimestamp = "Verified in UI persistence test"
+                        lastVerifiedTimestamp = "Verified in menu persistence test"
                     ),
                     themePreferences = themePreferences,
                     onSelectThemeMode = { selected ->
@@ -85,37 +82,39 @@ class KeystoneThemeStorePersistenceUiTest {
             }
         }
 
+        // Open TopAppBar theme menu and select Light Theme
+        composeTestRule
+            .onNodeWithContentDescription("Theme and dynamic color options")
+            .performClick()
+
+        composeTestRule
+            .onNodeWithText(ThemeModeOption.LIGHT.label)
+            .assertIsDisplayed()
+            .performClick()
+
+        assertEquals(ThemeModeOption.LIGHT, KeystoneThemeStore(prefs).load().themeMode)
+
+        // Re-open TopAppBar theme menu and toggle Dynamic Color off
+        composeTestRule
+            .onNodeWithContentDescription("Theme and dynamic color options")
+            .performClick()
+
+        composeTestRule
+            .onNodeWithText("Dynamic Color")
+            .assertIsDisplayed()
+            .performClick()
+
+        val persistedAfterToggle = KeystoneThemeStore(prefs).load()
+        assertEquals(ThemeModeOption.LIGHT, persistedAfterToggle.themeMode)
+        assertFalse(persistedAfterToggle.dynamicColor)
+
+        // Navigate to Audit Integrity and confirm active persisted configuration renders
         composeTestRule
             .onNodeWithContentDescription("Navigate to Audit Integrity")
             .performClick()
 
         composeTestRule
-            .onNodeWithText("Theme Mode: Dark Theme • Dynamic Color: Disabled")
-            .assertIsDisplayed()
-
-        composeTestRule
-            .onNodeWithContentDescription("Reset theme mode to Follow System and enable Dynamic Color")
-            .performClick()
-
-        val afterResetStore = KeystoneThemeStore(prefs).load()
-        assertEquals(ThemeModeOption.SYSTEM, afterResetStore.themeMode)
-        assertTrue(afterResetStore.dynamicColor)
-
-        composeTestRule
-            .onNodeWithText("Theme reset to Follow System with Dynamic Color enabled.")
-            .assertIsDisplayed()
-
-        composeTestRule
-            .onNodeWithText("Undo")
-            .assertIsDisplayed()
-            .performClick()
-
-        val afterUndoStore = KeystoneThemeStore(prefs).load()
-        assertEquals(ThemeModeOption.DARK, afterUndoStore.themeMode)
-        assertFalse(afterUndoStore.dynamicColor)
-
-        composeTestRule
-            .onNodeWithText("Theme Mode: Dark Theme • Dynamic Color: Disabled")
-            .assertIsDisplayed()
+            .onNodeWithText("Theme Mode: Light Theme • Dynamic Color: Disabled").assertExists()
+        assertTrue(KeystoneThemeStore(prefs).currentPreferences.themeMode == ThemeModeOption.LIGHT)
     }
 }

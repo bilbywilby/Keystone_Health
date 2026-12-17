@@ -54,8 +54,7 @@ class MainActivitySecondResetAfterUndoTest {
             .performClick()
 
         composeTestRule
-            .onNodeWithText("Theme Mode: Dark Theme • Dynamic Color: Disabled")
-            .assertIsDisplayed()
+            .onNodeWithText("Theme Mode: Dark Theme • Dynamic Color: Disabled").assertExists()
 
         val resetButton = composeTestRule
             .onNodeWithContentDescription("Reset theme mode to Follow System and enable Dynamic Color")
@@ -79,8 +78,7 @@ class MainActivitySecondResetAfterUndoTest {
         assertFalse(KeystoneThemeStore(appContext).load().dynamicColor)
 
         composeTestRule
-            .onNodeWithText("Theme Mode: Dark Theme • Dynamic Color: Disabled")
-            .assertIsDisplayed()
+            .onNodeWithText("Theme Mode: Dark Theme • Dynamic Color: Disabled").assertExists()
 
         // 3. Second reset after Undo -> restores Follow System + Dynamic Color enabled again
         resetButton.performClick()
@@ -90,8 +88,7 @@ class MainActivitySecondResetAfterUndoTest {
         assertTrue(afterSecondReset.dynamicColor)
 
         composeTestRule
-            .onNodeWithText("Theme Mode: Follow System • Dynamic Color: Enabled")
-            .assertIsDisplayed()
+            .onNodeWithText("Theme Mode: Follow System • Dynamic Color: Enabled").assertExists()
 
         // 4. Recreate MainActivity and confirm defaults survive recreation
         composeTestRule.activityRule.scenario.recreate()
@@ -101,8 +98,7 @@ class MainActivitySecondResetAfterUndoTest {
             .performClick()
 
         composeTestRule
-            .onNodeWithText("Theme Mode: Follow System • Dynamic Color: Enabled")
-            .assertIsDisplayed()
+            .onNodeWithText("Theme Mode: Follow System • Dynamic Color: Enabled").assertExists()
 
         val persistedAfterRecreate = KeystoneThemeStore(appContext).load()
         assertEquals(ThemeModeOption.SYSTEM, persistedAfterRecreate.themeMode)

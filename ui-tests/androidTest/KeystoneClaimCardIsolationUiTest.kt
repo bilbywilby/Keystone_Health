@@ -8,9 +8,9 @@ package com.keystone.health.ui.audit
 // is asserted on the line-item rows, which only render when expanded.
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -85,9 +85,7 @@ class KeystoneClaimCardIsolationUiTest {
         }
 
         // Expand only CLM-6001 and trigger its appeal packet action
-        composeTestRule
-            .onNodeWithContentDescription("Expand claim CLM-6001 details")
-            .performClick()
+        composeTestRule.scrollToAndClick(hasContentDescription("Expand claim CLM-6001 details"))
 
         composeTestRule
             .onNodeWithText("45 CFR 149.110")
@@ -98,9 +96,7 @@ class KeystoneClaimCardIsolationUiTest {
             .onNodeWithText("27447 • Knee arthroplasty")
             .assertDoesNotExist()
 
-        composeTestRule
-            .onNodeWithContentDescription("Start appeal packet for claim CLM-6001")
-            .performClick()
+        composeTestRule.scrollToAndClick(hasContentDescription("Start appeal packet for claim CLM-6001"))
 
         assertEquals(1, appealInvokeCount)
         assertEquals(firstClaim, appealStartedClaim)

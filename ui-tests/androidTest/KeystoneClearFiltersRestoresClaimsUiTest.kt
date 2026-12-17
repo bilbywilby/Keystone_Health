@@ -8,9 +8,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
@@ -90,25 +92,26 @@ class KeystoneClearFiltersRestoresClaimsUiTest {
         }
 
         // All three claims render initially on Claim Ledger
-        composeTestRule.onNodeWithText("CLM-2001").assertIsDisplayed()
-        composeTestRule.onNodeWithText("CLM-2002").assertIsDisplayed()
-        composeTestRule.onNodeWithText("CLM-2003").assertIsDisplayed()
+        composeTestRule.assertClaimDisplayed("CLM-2001")
+        composeTestRule.assertClaimDisplayed("CLM-2002")
+        composeTestRule.assertClaimDisplayed("CLM-2003")
 
         // Narrow down via search query and rating-area filter chip
         val searchField = composeTestRule
-            .onNodeWithContentDescription("Search claims by CPT code, provider, or claim ID")
+            .onNode(hasSetTextAction())
 
         searchField.performTextInput("CLM-2001")
+        searchField.performImeAction()
         composeTestRule.onNodeWithText("RA2").performClick()
-        composeTestRule.onNodeWithText("CLM-2001").assertIsDisplayed()
+        composeTestRule.assertClaimDisplayed("CLM-2001")
 
         // Toggle off RA2 chip and clear search input text
         composeTestRule.onNodeWithText("RA2").performClick()
         searchField.performTextClearance()
 
         // Confirm full claim set is restored
-        composeTestRule.onNodeWithText("CLM-2001").assertIsDisplayed()
-        composeTestRule.onNodeWithText("CLM-2002").assertIsDisplayed()
-        composeTestRule.onNodeWithText("CLM-2003").assertIsDisplayed()
+        composeTestRule.assertClaimDisplayed("CLM-2001")
+        composeTestRule.assertClaimDisplayed("CLM-2002")
+        composeTestRule.assertClaimDisplayed("CLM-2003")
     }
 }

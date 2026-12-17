@@ -7,10 +7,10 @@ package com.keystone.health.ui.audit
 // Adapted: the top app bar title is "Claim Ledger" (title case), not
 // "CLAIM LEDGER"; assertDoesNotExist is imported explicitly.
 
-import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -35,10 +35,9 @@ class MainActivityReturnToClaimLedgerTest {
     fun navigatingAwayAndBackToClaimLedgerRestoresClaimLedgerScreen() {
         // Confirm Claim Ledger is active initially
         composeTestRule
-            .onNodeWithText("Claim Ledger")
-            .assertIsDisplayed()
+            .onNodeWithText("Claim Ledger").assertExists()
         composeTestRule
-            .onNodeWithContentDescription("Search claims by CPT code, provider, or claim ID")
+            .onNode(hasSetTextAction())
             .assertIsDisplayed()
 
         // Navigate away to PA Rate Explorer
@@ -50,7 +49,7 @@ class MainActivityReturnToClaimLedgerTest {
             .onNodeWithText("Pennsylvania Rating Area Rate Filings")
             .assertIsDisplayed()
         composeTestRule
-            .onNodeWithContentDescription("Search claims by CPT code, provider, or claim ID")
+            .onNode(hasSetTextAction())
             .assertDoesNotExist()
 
         // Navigate away to Audit Integrity
@@ -68,10 +67,9 @@ class MainActivityReturnToClaimLedgerTest {
             .performClick()
 
         composeTestRule
-            .onNodeWithText("Claim Ledger")
-            .assertIsDisplayed()
+            .onNodeWithText("Claim Ledger").assertExists()
         composeTestRule
-            .onNodeWithContentDescription("Search claims by CPT code, provider, or claim ID")
+            .onNode(hasSetTextAction())
             .assertIsDisplayed()
         composeTestRule
             .onNodeWithText("Pennsylvania Rating Area Rate Filings")

@@ -5,13 +5,13 @@ package com.keystone.health.ui.audit
 // Gradle project layout is set up.
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
-import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
@@ -19,14 +19,14 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
-class KeystoneEmptyClaimFilterUiTest {
+class KeystoneTabStatePreservationUiTest {
 
     @get:Rule
     val composeTestRule = createComposeRule()
 
     private val sampleClaims = listOf(
         ClaimAuditRecord(
-            claimId = "CLM-3001",
+            claimId = "CLM-1001",
             providerName = "Lehigh Valley Physician Group",
             carrierName = "Keystone Commercial Health",
             ratingArea = "RA2",
@@ -37,10 +37,12 @@ class KeystoneEmptyClaimFilterUiTest {
             totalAllowedCents = 13_200,
             patientResponsibilityCents = 4_800,
             statuteCitations = listOf("45 CFR 149.110"),
-            lineItems = listOf(ClaimLineItem("L1", "99214", "Office visit", 1, 24_500, 13_200, 12_000))
+            lineItems = listOf(
+                ClaimLineItem("L1", "99214", "Office visit", 1, 24_500, 13_200, 12_000)
+            )
         ),
         ClaimAuditRecord(
-            claimId = "CLM-3002",
+            claimId = "CLM-1002",
             providerName = "Penn State Health Milton S. Hershey",
             carrierName = "Keystone Commercial Health",
             ratingArea = "RA7",
@@ -51,12 +53,14 @@ class KeystoneEmptyClaimFilterUiTest {
             totalAllowedCents = 0,
             patientResponsibilityCents = 840_000,
             statuteCitations = listOf("PA SB 1071"),
-            lineItems = listOf(ClaimLineItem("L2", "27447", "Knee arthroplasty", 1, 840_000, 0, 780_000))
+            lineItems = listOf(
+                ClaimLineItem("L2", "27447", "Knee arthroplasty", 1, 840_000, 0, 780_000)
+            )
         )
     )
 
     @Test
-    fun showsEmptyStateWhenSearchAndFiltersMatchNoClaims() {
+    fun switchingTabsPreservesClaimLedgerSearchAndFilterState() {
         composeTestRule.setContent {
             MaterialTheme {
                 KeystoneAdaptiveAuditScaffold(
@@ -65,7 +69,7 @@ class KeystoneEmptyClaimFilterUiTest {
                         manifestVerified = true,
                         offlineRulesetVersion = "PA-PY2027-v2.1",
                         localClaimCount = sampleClaims.size,
-                        lastVerifiedTimestamp = "Verified in empty-state test"
+                        lastVerifiedTimestamp = "Verified in tab state test"
                     ),
                     themePreferences = ThemePreferencesState(),
                     onSelectThemeMode = {},
@@ -76,28 +80,42 @@ class KeystoneEmptyClaimFilterUiTest {
             }
         }
 
-        // Verify initial records render before filtering
-        composeTestRule.onNodeWithText("CLM-3001").assertIsDisplayed()
-        composeTestRule.onNodeWithText("CLM-3002").assertIsDisplayed()
+        // Start on Claim Ledger and verify both sample claims render initially
+        composeTestRule.assertClaimDisplayed("CLM-1001")
+        composeTestRule.assertClaimDisplayed("CLM-1002")
 
-        // Apply a rating area filter and a non-matching search term
-        val searchField = composeTestRule
-            .onNodeWithContentDescription("Search claims by CPT code, provider, or claim ID")
+        // Apply a search query in the Claim Ledger search field
+        val searchField = composeTestRule.onNode(hasSetTextAction())
+        searchField.performTextInput("CLM-1001")
+        searchField.performImeAction()
 
+        // Apply rating area filter chip
         composeTestRule.onNodeWithText("RA2").performClick()
-        searchField.performTextInput("NONEXISTENT-99999")
 
-        // Filtered records are no longer displayed and empty-state guidance is visible
-        composeTestRule.onNodeWithText("CLM-3001").assertDoesNotExist()
-        composeTestRule.onNodeWithText("CLM-3002").assertDoesNotExist()
+        // CLM-1002 no longer matches the RA2 filter
+        composeTestRule.onNodeWithText("CLM-1002", substring = true).assertDoesNotExist()
+
+        // Switch away to PA Rate Explorer, then Audit Integrity
         composeTestRule
-            .onNodeWithText("No claims match", substring = true, ignoreCase = true)
+            .onNodeWithContentDescription("Navigate to PA Rate Explorer")
+            .performClick()
+        composeTestRule
+            .onNodeWithText("Pennsylvania Rating Area Rate Filings")
             .assertIsDisplayed()
 
-        // Clearing filter and search restores records
-        composeTestRule.onNodeWithText("RA2").performClick()
-        searchField.performTextClearance()
-        composeTestRule.onNodeWithText("CLM-3001").assertIsDisplayed()
-        composeTestRule.onNodeWithText("CLM-3002").assertIsDisplayed()
+        composeTestRule
+            .onNodeWithContentDescription("Navigate to Audit Integrity")
+            .performClick()
+        composeTestRule
+            .onNodeWithText("Local Ledger & Manifest Verification")
+            .assertIsDisplayed()
+
+        // Return to Claim Ledger and verify filtered state still shows CLM-1001 only
+        composeTestRule
+            .onNodeWithContentDescription("Navigate to Claim Ledger")
+            .performClick()
+
+        composeTestRule.assertClaimDisplayed("CLM-1001")
+        composeTestRule.onNodeWithText("CLM-1002", substring = true).assertDoesNotExist()
     }
 }

@@ -35,8 +35,11 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val systemDark = isSystemInDarkTheme()
-            var themeMode by rememberSaveable { mutableStateOf(initialPrefs.themeMode) }
-            var dynamicColorEnabled by rememberSaveable { mutableStateOf(initialPrefs.dynamicColor) }
+            // The store is the source of truth: every change is persisted, so a
+            // recreated activity re-reads it from disk instead of restoring stale
+            // saved state.
+            var themeMode by remember { mutableStateOf(initialPrefs.themeMode) }
+            var dynamicColorEnabled by remember { mutableStateOf(initialPrefs.dynamicColor) }
 
             val effectiveDarkTheme = when (themeMode) {
                 ThemeModeOption.SYSTEM -> systemDark

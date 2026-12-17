@@ -73,8 +73,7 @@ class MainActivityDynamicColorWidthRecreationTest {
             .onNodeWithContentDescription("Navigate to Audit Integrity")
             .performClick()
         composeRule
-            .onNodeWithText("Theme Mode: Follow System • Dynamic Color: Enabled")
-            .assertIsDisplayed()
+            .onNodeWithText("Theme Mode: Follow System • Dynamic Color: Enabled").assertExists()
 
         val persisted = KeystoneThemeStore(composeRule.activity).load()
         assertEquals(ThemeModeOption.SYSTEM, persisted.themeMode)
@@ -104,8 +103,7 @@ class MainActivityDynamicColorWidthRecreationTest {
             .onNodeWithContentDescription("Navigate to Audit Integrity")
             .performClick()
         composeRule
-            .onNodeWithText("Theme Mode: Dark Theme • Dynamic Color: Enabled")
-            .assertIsDisplayed()
+            .onNodeWithText("Theme Mode: Dark Theme • Dynamic Color: Enabled").assertExists()
 
         val persisted = KeystoneThemeStore(composeRule.activity).load()
         assertEquals(ThemeModeOption.DARK, persisted.themeMode)

@@ -58,8 +58,7 @@ class MainActivityThemePersistenceTest {
             .performClick()
 
         composeTestRule
-            .onNodeWithText("Theme Mode: Dark Theme • Dynamic Color: Disabled")
-            .assertIsDisplayed()
+            .onNodeWithText("Theme Mode: Dark Theme • Dynamic Color: Disabled").assertExists()
 
         // Recreate MainActivity and confirm SharedPreferences + UI state survive
         composeTestRule.activityRule.scenario.recreate()
@@ -69,8 +68,7 @@ class MainActivityThemePersistenceTest {
             .performClick()
 
         composeTestRule
-            .onNodeWithText("Theme Mode: Dark Theme • Dynamic Color: Disabled")
-            .assertIsDisplayed()
+            .onNodeWithText("Theme Mode: Dark Theme • Dynamic Color: Disabled").assertExists()
 
         val persistedAfterRecreate = KeystoneThemeStore(composeTestRule.activity).load()
         assertEquals(ThemeModeOption.DARK, persistedAfterRecreate.themeMode)

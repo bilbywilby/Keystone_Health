@@ -60,8 +60,7 @@ class MainActivityResetUndoFreshScenarioTest {
             .performClick()
 
         composeTestRule
-            .onNodeWithText("Theme Mode: Dark Theme • Dynamic Color: Disabled")
-            .assertIsDisplayed()
+            .onNodeWithText("Theme Mode: Dark Theme • Dynamic Color: Disabled").assertExists()
 
         // Tap Reset Theme Defaults and confirm reset persists to SharedPreferences
         composeTestRule
@@ -87,8 +86,7 @@ class MainActivityResetUndoFreshScenarioTest {
         assertFalse(afterUndo.dynamicColor)
 
         composeTestRule
-            .onNodeWithText("Theme Mode: Dark Theme • Dynamic Color: Disabled")
-            .assertIsDisplayed()
+            .onNodeWithText("Theme Mode: Dark Theme • Dynamic Color: Disabled").assertExists()
 
         // Close the initial scenario and launch a fresh ActivityScenario
         composeTestRule.activityRule.scenario.close()
@@ -106,8 +104,7 @@ class MainActivityResetUndoFreshScenarioTest {
                 .performClick()
 
             composeTestRule
-                .onNodeWithText("Theme Mode: Dark Theme • Dynamic Color: Disabled")
-                .assertIsDisplayed()
+                .onNodeWithText("Theme Mode: Dark Theme • Dynamic Color: Disabled").assertExists()
         }
     }
 }

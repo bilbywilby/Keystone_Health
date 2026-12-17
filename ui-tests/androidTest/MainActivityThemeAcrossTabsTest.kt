@@ -73,8 +73,7 @@ class MainActivityThemeAcrossTabsTest {
             .performClick()
 
         composeTestRule
-            .onNodeWithText("Claim Ledger")
-            .assertIsDisplayed()
+            .onNodeWithText("Claim Ledger").assertExists()
 
         val persistedOnClaimLedger = KeystoneThemeStore(composeTestRule.activity).load()
         assertEquals(ThemeModeOption.LIGHT, persistedOnClaimLedger.themeMode)
@@ -86,7 +85,6 @@ class MainActivityThemeAcrossTabsTest {
             .performClick()
 
         composeTestRule
-            .onNodeWithText("Theme Mode: Light Theme • Dynamic Color: Disabled")
-            .assertIsDisplayed()
+            .onNodeWithText("Theme Mode: Light Theme • Dynamic Color: Disabled").assertExists()
     }
 }

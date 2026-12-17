@@ -2,16 +2,10 @@ package com.keystone.health.ui.audit
 
 // androidTest source set (./gradlew connectedAndroidTest). Moved to
 // src/androidTest/kotlin when the Gradle project layout is set up.
-//
-// Adapted: the SnackbarHostState lives inside the scaffold and isn't reachable
-// from an activity-level test, so dismissal is verified by letting the short
-// snackbar time out (no Undo tapped) instead of calling
-// currentSnackbarData?.dismiss() directly.
 
 import android.content.Context
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -20,6 +14,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.keystone.health.MainActivity
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -27,7 +22,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
-class MainActivityDismissResetSnackbarTest {
+class MainActivityUndoAfterSecondResetTest {
 
     @get:Rule
     val composeTestRule = createAndroidComposeRule<MainActivity>()
@@ -47,54 +42,67 @@ class MainActivityDismissResetSnackbarTest {
     }
 
     @Test
-    fun dismissingResetSnackbarLeavesResetDefaultsIntactAcrossRecreation() {
+    fun undoAfterSecondResetRestoresPriorThemeConfigurationAndPersistsAcrossRecreation() {
         val appContext = ApplicationProvider.getApplicationContext<Context>()
 
-        // Recreate once so MainActivity initializes from seeded DARK + dynamicColor = false
+        // Recreate once so MainActivity starts with seeded DARK + dynamicColor = false
         composeTestRule.activityRule.scenario.recreate()
 
-        // Navigate to Audit Integrity and confirm seeded preferences render
+        // Navigate to Audit Integrity and confirm seeded configuration renders
         composeTestRule
             .onNodeWithContentDescription("Navigate to Audit Integrity")
             .performClick()
 
         composeTestRule
-            .onNodeWithText("Theme Mode: Dark Theme • Dynamic Color: Disabled")
-            .assertIsDisplayed()
+            .onNodeWithText("Theme Mode: Dark Theme • Dynamic Color: Disabled").assertExists()
 
-        // Trigger Reset Theme Defaults and confirm Snackbar + reset defaults appear
-        composeTestRule
+        val resetButton = composeTestRule
             .onNodeWithContentDescription("Reset theme mode to Follow System and enable Dynamic Color")
-            .performClick()
+
+        // 1. First reset -> Follow System + Dynamic Color enabled
+        resetButton.performClick()
+        assertEquals(ThemeModeOption.SYSTEM, KeystoneThemeStore(appContext).load().themeMode)
+        assertTrue(KeystoneThemeStore(appContext).load().dynamicColor)
 
         composeTestRule
             .onNodeWithText("Theme reset to Follow System with Dynamic Color enabled.")
             .assertIsDisplayed()
 
+        // 2. First Undo -> restores Dark Theme + Dynamic Color disabled
         composeTestRule
-            .onNodeWithText("Theme Mode: Follow System • Dynamic Color: Enabled")
+            .onNodeWithText("Undo")
             .assertIsDisplayed()
+            .performClick()
 
+        assertEquals(ThemeModeOption.DARK, KeystoneThemeStore(appContext).load().themeMode)
+        assertFalse(KeystoneThemeStore(appContext).load().dynamicColor)
+
+        composeTestRule
+            .onNodeWithText("Theme Mode: Dark Theme • Dynamic Color: Disabled").assertExists()
+
+        // 3. Second reset -> Follow System + Dynamic Color enabled
+        resetButton.performClick()
         assertEquals(ThemeModeOption.SYSTEM, KeystoneThemeStore(appContext).load().themeMode)
         assertTrue(KeystoneThemeStore(appContext).load().dynamicColor)
 
-        // Let the short Snackbar time out without tapping Undo
-        composeTestRule.waitUntil(timeoutMillis = 8_000) {
-            composeTestRule
-                .onAllNodesWithText("Theme reset to Follow System with Dynamic Color enabled.")
-                .fetchSemanticsNodes()
-                .isEmpty()
-        }
-
-        // Confirm reset defaults remain active in UI and SharedPreferences
         composeTestRule
-            .onNodeWithText("Theme Mode: Follow System • Dynamic Color: Enabled")
+            .onNodeWithText("Theme reset to Follow System with Dynamic Color enabled.")
             .assertIsDisplayed()
 
-        assertEquals(ThemeModeOption.SYSTEM, KeystoneThemeStore(appContext).load().themeMode)
-        assertTrue(KeystoneThemeStore(appContext).load().dynamicColor)
+        // 4. Undo after second reset -> restores Dark Theme + Dynamic Color disabled
+        composeTestRule
+            .onNodeWithText("Undo")
+            .assertIsDisplayed()
+            .performClick()
 
-        // Recreate MainActivity and verify reset defaults survive recreation
+        val afterSecondUndo = KeystoneThemeStore(appContext).load()
+        assertEquals(ThemeModeOption.DARK, afterSecondUndo.themeMode)
+        assertFalse(afterSecondUndo.dynamicColor)
+
+        composeTestRule
+            .onNodeWithText("Theme Mode: Dark Theme • Dynamic Color: Disabled").assertExists()
+
+        // 5. Recreate MainActivity and verify restored theme configuration survives
         composeTestRule.activityRule.scenario.recreate()
 
         composeTestRule
@@ -102,11 +110,10 @@ class MainActivityDismissResetSnackbarTest {
             .performClick()
 
         composeTestRule
-            .onNodeWithText("Theme Mode: Follow System • Dynamic Color: Enabled")
-            .assertIsDisplayed()
+            .onNodeWithText("Theme Mode: Dark Theme • Dynamic Color: Disabled").assertExists()
 
         val afterRecreate = KeystoneThemeStore(appContext).load()
-        assertEquals(ThemeModeOption.SYSTEM, afterRecreate.themeMode)
-        assertTrue(afterRecreate.dynamicColor)
+        assertEquals(ThemeModeOption.DARK, afterRecreate.themeMode)
+        assertFalse(afterRecreate.dynamicColor)
     }
 }

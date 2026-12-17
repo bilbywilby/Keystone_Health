@@ -3,31 +3,31 @@ package com.keystone.health.ui.audit
 // androidTest source set: needs the Compose test rule and AndroidJUnit4
 // (./gradlew connectedAndroidTest). Moved to src/androidTest/kotlin when the
 // Gradle project layout is set up.
-//
-// Adapted: statute citation chips are always visible on the card, so the test
-// asserts on the line-item rows, which are the content gated by expansion.
 
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextClearance
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextInput
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
-class KeystoneClaimCardExpandCollapseUiTest {
+class KeystoneEmptyClaimFilterUiTest {
 
     @get:Rule
     val composeTestRule = createComposeRule()
 
     private val sampleClaims = listOf(
         ClaimAuditRecord(
-            claimId = "CLM-4001",
+            claimId = "CLM-3001",
             providerName = "Lehigh Valley Physician Group",
             carrierName = "Keystone Commercial Health",
             ratingArea = "RA2",
@@ -41,7 +41,7 @@ class KeystoneClaimCardExpandCollapseUiTest {
             lineItems = listOf(ClaimLineItem("L1", "99214", "Office visit", 1, 24_500, 13_200, 12_000))
         ),
         ClaimAuditRecord(
-            claimId = "CLM-4002",
+            claimId = "CLM-3002",
             providerName = "Penn State Health Milton S. Hershey",
             carrierName = "Keystone Commercial Health",
             ratingArea = "RA7",
@@ -57,7 +57,7 @@ class KeystoneClaimCardExpandCollapseUiTest {
     )
 
     @Test
-    fun expandingAndCollapsingClaimAuditCardTogglesLineItemDetails() {
+    fun showsEmptyStateWhenSearchAndFiltersMatchNoClaims() {
         composeTestRule.setContent {
             MaterialTheme {
                 KeystoneAdaptiveAuditScaffold(
@@ -66,7 +66,7 @@ class KeystoneClaimCardExpandCollapseUiTest {
                         manifestVerified = true,
                         offlineRulesetVersion = "PA-PY2027-v2.1",
                         localClaimCount = sampleClaims.size,
-                        lastVerifiedTimestamp = "Verified in card expand/collapse test"
+                        lastVerifiedTimestamp = "Verified in empty-state test"
                     ),
                     themePreferences = ThemePreferencesState(),
                     onSelectThemeMode = {},
@@ -77,26 +77,29 @@ class KeystoneClaimCardExpandCollapseUiTest {
             }
         }
 
-        // Initially collapsed: claim header IDs are visible, line-item rows are hidden
-        composeTestRule.onNodeWithText("CLM-4001").assertIsDisplayed()
-        composeTestRule.onNodeWithText("CLM-4002").assertIsDisplayed()
-        composeTestRule.onNodeWithText("99214 • Office visit").assertDoesNotExist()
-        composeTestRule.onNodeWithText("27447 • Knee arthroplasty").assertDoesNotExist()
+        // Verify initial records render before filtering
+        composeTestRule.assertClaimDisplayed("CLM-3001")
+        composeTestRule.assertClaimDisplayed("CLM-3002")
 
-        // Expand CLM-4001 card to reveal its line-item details
+        // Apply a rating area filter and a non-matching search term
+        val searchField = composeTestRule
+            .onNode(hasSetTextAction())
+
+        composeTestRule.onNodeWithText("RA2").performClick()
+        searchField.performTextInput("NONEXISTENT-99999")
+        searchField.performImeAction()
+
+        // Filtered records are no longer displayed and empty-state guidance is visible
+        composeTestRule.onNodeWithText("CLM-3001", substring = true).assertDoesNotExist()
+        composeTestRule.onNodeWithText("CLM-3002", substring = true).assertDoesNotExist()
         composeTestRule
-            .onNodeWithContentDescription("Expand claim CLM-4001 details")
-            .performClick()
+            .onNodeWithText("No claims match", substring = true, ignoreCase = true)
+            .assertIsDisplayed()
 
-        composeTestRule.onNodeWithText("99214 • Office visit").assertIsDisplayed()
-        // The other claim card stays collapsed
-        composeTestRule.onNodeWithText("27447 • Knee arthroplasty").assertDoesNotExist()
-
-        // Collapse CLM-4001 card and confirm expanded details are removed
-        composeTestRule
-            .onNodeWithContentDescription("Collapse claim CLM-4001 details")
-            .performClick()
-
-        composeTestRule.onNodeWithText("99214 • Office visit").assertDoesNotExist()
+        // Clearing filter and search restores records
+        composeTestRule.onNodeWithText("RA2").performClick()
+        searchField.performTextClearance()
+        composeTestRule.assertClaimDisplayed("CLM-3001")
+        composeTestRule.assertClaimDisplayed("CLM-3002")
     }
 }

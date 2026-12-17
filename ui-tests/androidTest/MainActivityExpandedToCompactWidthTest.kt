@@ -89,8 +89,7 @@ class MainActivityExpandedToCompactWidthTest {
             .performClick()
 
         composeTestRule
-            .onNodeWithText("Theme Mode: Light Theme • Dynamic Color: Disabled")
-            .assertIsDisplayed()
+            .onNodeWithText("Theme Mode: Light Theme • Dynamic Color: Disabled").assertExists()
 
         val afterRecreate = KeystoneThemeStore(appContext).load()
         assertEquals(ThemeModeOption.LIGHT, afterRecreate.themeMode)

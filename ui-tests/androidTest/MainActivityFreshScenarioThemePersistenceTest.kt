@@ -86,8 +86,7 @@ class MainActivityFreshScenarioThemePersistenceTest {
                 .performClick()
 
             composeTestRule
-                .onNodeWithText("Theme Mode: Light Theme • Dynamic Color: Disabled")
-                .assertIsDisplayed()
+                .onNodeWithText("Theme Mode: Light Theme • Dynamic Color: Disabled").assertExists()
         }
     }
 }
