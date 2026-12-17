@@ -6,3 +6,11 @@ __pycache__/
 *.pyc
 exports/
 git_bundles_test/
+
+# Gradle
+.gradle/
+app/build/
+local.properties
+
+# The wrapper jar is source, not a build artifact
+!gradle/wrapper/gradle-wrapper.jar
