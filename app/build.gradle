@@ -5,14 +5,20 @@ plugins {
     id "com.chaquo.python"
 }
 
-// Release signing is read from keystore.properties (gitignored) so no secret
-// ever lives in the repository. Without it, `assembleRelease` produces an
-// unsigned APK for a later zipalign + apksigner pass.
+// Release signing is read from keystore.properties (gitignored) or from
+// KH_KS_* environment variables, so no secret ever lives in the repository.
+// Without either, `assembleRelease` produces an unsigned APK for a later
+// zipalign + apksigner pass.
 def keystorePropertiesFile = rootProject.file("keystore.properties")
 def keystoreProperties = new Properties()
 if (keystorePropertiesFile.exists()) {
     keystorePropertiesFile.withInputStream { stream -> keystoreProperties.load(stream) }
 }
+def releaseStoreFile = keystoreProperties["storeFile"] ?: System.getenv("KH_KS_STORE_FILE")
+def releaseStorePass = keystoreProperties["storePassword"] ?: System.getenv("KH_KS_STORE_PASS")
+def releaseKeyAlias = keystoreProperties["keyAlias"] ?: System.getenv("KH_KS_KEY_ALIAS")
+def releaseKeyPass = keystoreProperties["keyPassword"] ?: System.getenv("KH_KS_KEY_PASS")
+def hasReleaseSigning = releaseStoreFile != null && file(releaseStoreFile).exists()
 
 android {
     namespace = "com.keystone.health"
@@ -46,6 +52,17 @@ android {
         }
     }
 
+    signingConfigs {
+        release {
+            if (hasReleaseSigning) {
+                storeFile file(releaseStoreFile)
+                storePassword releaseStorePass
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPass
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled = false
@@ -53,7 +70,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            if (keystorePropertiesFile.exists()) {
+            if (hasReleaseSigning) {
                 signingConfig signingConfigs.release
             }
         }
@@ -62,17 +79,6 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
-    }
-
-    signingConfigs {
-        release {
-            if (keystorePropertiesFile.exists()) {
-                storeFile file(keystoreProperties["storeFile"])
-                storePassword keystoreProperties["storePassword"]
-                keyAlias keystoreProperties["keyAlias"]
-                keyPassword keystoreProperties["keyPassword"]
-            }
-        }
     }
 
     kotlinOptions {
