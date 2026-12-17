@@ -5,6 +5,15 @@ plugins {
     id "com.chaquo.python"
 }
 
+// Release signing is read from keystore.properties (gitignored) so no secret
+// ever lives in the repository. Without it, `assembleRelease` produces an
+// unsigned APK for a later zipalign + apksigner pass.
+def keystorePropertiesFile = rootProject.file("keystore.properties")
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withInputStream { stream -> keystoreProperties.load(stream) }
+}
+
 android {
     namespace = "com.keystone.health"
     compileSdk = 36
@@ -44,12 +53,26 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            if (keystorePropertiesFile.exists()) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    signingConfigs {
+        release {
+            if (keystorePropertiesFile.exists()) {
+                storeFile file(keystoreProperties["storeFile"])
+                storePassword keystoreProperties["storePassword"]
+                keyAlias keystoreProperties["keyAlias"]
+                keyPassword keystoreProperties["keyPassword"]
+            }
+        }
     }
 
     kotlinOptions {
@@ -70,6 +93,13 @@ android {
             // bcprov and jspecify both ship this multi-release entry.
             excludes += ["META-INF/versions/9/OSGI-INF/MANIFEST.MF"]
         }
+    }
+
+    lint {
+        // AGP 8.7.3's lint crashes inside NonNullableMutableLiveDataDetector
+        // (IncompatibleClassChangeError) with the current dependency set; the
+        // full lint task remains available for manual runs.
+        checkReleaseBuilds = false
     }
 
     // Production sources: the shared ui/ and src/ trees beside app/.
