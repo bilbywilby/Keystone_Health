@@ -1,0 +1,27 @@
+{
+  "record_id": "FX-SOL-001",
+  "source_type": "collection_letter",
+  "patient": {
+    "name": "Jane Q. Doe",
+    "dob": "1980-01-02",
+    "ssn": "123-45-6789",
+    "mrn": "MRN-42",
+    "address": "12 Elm St",
+    "state": "PA"
+  },
+  "provider": {
+    "name": "Keystone Community Hospital",
+    "npi": "1234567893",
+    "facility_type": "hospital",
+    "nonprofit_hospital": true,
+    "state": "PA"
+  },
+  "debt": {
+    "principal_cents": 125000,
+    "date_of_service": "2019-03-01",
+    "statement_date": "2024-01-15",
+    "initial_communication_date": "2024-01-20",
+    "validation_notice_sent": "2024-02-01",
+    "collection_agency": "Example Collections LLC"
+  }
+}

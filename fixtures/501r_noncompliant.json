@@ -1,0 +1,26 @@
+{
+  "record_id": "FX-501R-003",
+  "source_type": "billing_statement",
+  "patient": {
+    "name": "Ana Rivera",
+    "dob": "1990-05-14",
+    "ssn": "555-12-3434",
+    "address": "88 Pine Rd",
+    "state": "PA"
+  },
+  "provider": {
+    "name": "Keystone Community Hospital",
+    "npi": "1234567893",
+    "facility_type": "hospital",
+    "nonprofit_hospital": true,
+    "state": "PA"
+  },
+  "debt": {
+    "principal_cents": 480000,
+    "statement_date": "2024-01-01",
+    "eca_date": "2024-03-01",
+    "eca_type": "credit_reporting",
+    "collection_agency": "Example Collections LLC",
+    "financial_assistance_pending": true
+  }
+}

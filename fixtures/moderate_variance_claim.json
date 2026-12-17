@@ -1,0 +1,23 @@
+{
+  "record_id": "FX-MOD-005",
+  "source_type": "collection_letter",
+  "patient": {
+    "name": "Moderate Member",
+    "dob": "1965-09-09",
+    "ssn": "222-33-4444",
+    "address": "9 Side St",
+    "state": "PA"
+  },
+  "provider": {
+    "name": "Keystone Health",
+    "npi": "1234567893"
+  },
+  "debt": {
+    "principal_cents": 65000,
+    "date_of_service": "2025-06-01",
+    "statement_date": "2026-01-10",
+    "initial_communication_date": "2026-01-01",
+    "validation_notice_sent": "2026-02-15",
+    "collection_agency": "Example Collections LLC"
+  }
+}
