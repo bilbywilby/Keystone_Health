@@ -20,13 +20,13 @@ First signed release of the Keystone Health patient audit workspace for Pennsylv
 - **Source manifest (`MANIFEST.sha256`):** full-tree manifest verified with `LC_ALL=C sha256sum -c MANIFEST.sha256 --quiet`.
 - **Release artifact:**
   - Attached package: `keystone-health-v1.0.0-signed.apk` (50,899,715 bytes)
-  - SHA-256: `e1f84f8ddcd50355b90b438a41cb591622e23763680c98d8fbafae9e15d94b98`
+  - SHA-256: `f12ec12eddbe58a0b02a02c2c697d241e0345bda71d806b159101bd3ba4fe00b`
   - Signing certificate SHA-256: `d00d5069aebac468d4cd54261ccbd7eec32bdb7e1992fb5d9f62eb324e387952` (`CN=Keystone Health Release, O=bilbywilby, C=US`)
   - Verified with `apksigner verify --verbose --print-certs` (APK Signature Scheme v2: true)
   - `SHA256SUMS.txt` is attached alongside the APK.
 
 ## Known limitations
 
-- Not aligned with native `zipalign` (unavailable for arm64 Termux); the APK installs and runs on the target device.
+- Aligned with `scripts/zipalign_arm64.py` (pure Python; Google's native `zipalign` has no arm64 build): stored entries 4-byte aligned, `.so` entries 4096-byte page aligned.
 - Some Compose instrumentation tests still fail on the device run (UI assertion timing); the JVM suites are green.
 - Not legal advice; statutory content is informational.
