@@ -157,7 +157,8 @@ fun ClaimAuditFeedRoute(
             ClaimAuditCard(
                 claim = claim,
                 onInspectDetails = { selected -> inspectedClaimId = selected.claimId },
-                onOpenStatute = onOpenStatute
+                onOpenStatute = onOpenStatute,
+                onStartAppealPacket = onStartAppealPacket
             )
         }
     }

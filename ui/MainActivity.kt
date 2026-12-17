@@ -82,10 +82,20 @@ class MainActivity : ComponentActivity() {
                             themeStore.saveDynamicColor(enabled)
                         },
                         onResetThemePreferences = {
-                            themeMode = ThemeModeOption.SYSTEM
-                            dynamicColorEnabled = true
-                            themeStore.saveThemeMode(ThemeModeOption.SYSTEM)
-                            themeStore.saveDynamicColor(true)
+                            themeStore.resetToDefaults()
+                            themeMode = themeStore.currentPreferences.themeMode
+                            dynamicColorEnabled = themeStore.currentPreferences.dynamicColor
+                        },
+                        onRestoreThemePreferences = { previous ->
+                            if (!themeStore.undoLastReset()) {
+                                themeMode = previous.themeMode
+                                dynamicColorEnabled = previous.dynamicColor
+                                themeStore.saveThemeMode(previous.themeMode)
+                                themeStore.saveDynamicColor(previous.dynamicColor)
+                            } else {
+                                themeMode = themeStore.currentPreferences.themeMode
+                                dynamicColorEnabled = themeStore.currentPreferences.dynamicColor
+                            }
                         },
                         onOpenStatute = { citation ->
                             // Route to statutory reference reader for `citation`

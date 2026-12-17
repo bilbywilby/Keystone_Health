@@ -1,46 +1,52 @@
 package com.keystone.health.ui.audit
 
-// Requires: android.content.SharedPreferences (no extra dependency) and
-// androidx.compose.runtime.Immutable.
+// Requires: android.content.SharedPreferences (no extra dependency).
 
 import android.content.Context
-import androidx.compose.runtime.Immutable
+import android.content.SharedPreferences
 
-@Immutable
-data class PersistedThemePrefs(
-    val themeMode: ThemeModeOption,
-    val dynamicColor: Boolean
-)
-
-class KeystoneThemeStore(context: Context) {
-    private val prefs = context.applicationContext.getSharedPreferences(
-        PREFS_NAME,
-        Context.MODE_PRIVATE
+class KeystoneThemeStore internal constructor(
+    private val controller: PersistedThemeController
+) {
+    constructor(context: Context) : this(
+        controller = PersistedThemeController(
+            prefs = context.applicationContext.getSharedPreferences(
+                PREFS_NAME,
+                Context.MODE_PRIVATE
+            )
+        )
     )
 
+    internal constructor(prefs: SharedPreferences) : this(
+        controller = PersistedThemeController(prefs = prefs)
+    )
+
+    val currentPreferences: ThemePreferencesState
+        get() = controller.current
+
     fun load(): PersistedThemePrefs {
-        val rawMode = prefs.getString(KEY_THEME_MODE, ThemeModeOption.SYSTEM.name)
-            .orEmpty()
-        val parsedMode = runCatching { ThemeModeOption.valueOf(rawMode) }
-            .getOrDefault(ThemeModeOption.SYSTEM)
-        val dynamic = prefs.getBoolean(KEY_DYNAMIC_COLOR, true)
+        val state = controller.reloadFromStorage()
         return PersistedThemePrefs(
-            themeMode = parsedMode,
-            dynamicColor = dynamic
+            themeMode = state.themeMode,
+            dynamicColor = state.dynamicColor
         )
     }
 
     fun saveThemeMode(mode: ThemeModeOption) {
-        prefs.edit().putString(KEY_THEME_MODE, mode.name).apply()
+        controller.selectThemeMode(mode)
     }
 
     fun saveDynamicColor(enabled: Boolean) {
-        prefs.edit().putBoolean(KEY_DYNAMIC_COLOR, enabled).apply()
+        controller.toggleDynamicColor(enabled)
     }
+
+    fun resetToDefaults() {
+        controller.resetToDefaults()
+    }
+
+    fun undoLastReset(): Boolean = controller.undoLastReset()
 
     private companion object {
         const val PREFS_NAME = "keystone_theme_prefs"
-        const val KEY_THEME_MODE = "theme_mode"
-        const val KEY_DYNAMIC_COLOR = "dynamic_color"
     }
 }

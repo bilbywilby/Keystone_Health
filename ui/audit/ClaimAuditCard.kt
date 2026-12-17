@@ -57,6 +57,7 @@ fun ClaimAuditCard(
     claim: ClaimAuditRecord,
     onInspectDetails: (ClaimAuditRecord) -> Unit,
     onOpenStatute: (String) -> Unit,
+    onStartAppealPacket: (ClaimAuditRecord) -> Unit,
     modifier: Modifier = Modifier
 ) {
     var expanded by rememberSaveable(claim.claimId) { mutableStateOf(false) }
@@ -87,7 +88,7 @@ fun ClaimAuditCard(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "${claim.carrierName} • ${claim.ratingArea} • DOS ${claim.serviceDate}",
+                        text = "${claim.carrierName} • ${claim.ratingArea} • DOS ${claim.serviceDate} • ${claim.claimId}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -187,7 +188,14 @@ fun ClaimAuditCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 TextButton(
-                    onClick = { expanded = !expanded }
+                    onClick = { expanded = !expanded },
+                    modifier = Modifier.semantics {
+                        contentDescription = if (expanded) {
+                            "Collapse claim ${claim.claimId} details"
+                        } else {
+                            "Expand claim ${claim.claimId} details"
+                        }
+                    }
                 ) {
                     Icon(
                         imageVector = if (expanded) {
@@ -236,6 +244,14 @@ fun ClaimAuditCard(
                             )
                         }
                         LineItemRow(item = item)
+                    }
+                    TextButton(
+                        onClick = { onStartAppealPacket(claim) },
+                        modifier = Modifier.semantics {
+                            contentDescription = "Start appeal packet for claim ${claim.claimId}"
+                        }
+                    ) {
+                        Text("Prep appeal packet")
                     }
                 }
             }

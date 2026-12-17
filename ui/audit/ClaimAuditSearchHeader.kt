@@ -162,6 +162,9 @@ fun ClaimAuditSearchAndSortHeader(
                 SearchBarDefaults.InputField(
                     textFieldState = textFieldState,
                     searchBarState = searchBarState,
+                    modifier = Modifier.semantics {
+                        contentDescription = "Search claims by CPT code, provider, or claim ID"
+                    },
                     onSearch = { submitted ->
                         onCommitQuery(submitted)
                         scope.launch {

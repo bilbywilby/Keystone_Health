@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Keystone Export Viewer</title>
+  <link rel="stylesheet" href="/_antigem/ui.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="ag-page">
+    <header class="ag-appbar">
+      <h1 class="ag-appbar-title">Export Viewer</h1>
+      <div class="ag-appbar-actions">
+        <button class="ag-btn ag-btn-icon" id="clearBtn" aria-label="Clear imported data">✕</button>
+      </div>
+    </header>
+
+    <main class="ag-content">
+      <section class="ag-card ag-card-filled">
+        <div class="ag-card-title">Manifest</div>
+        <div class="ag-card-sub" id="manifestSub">No MANIFEST.sha256 imported.</div>
+        <div class="ag-card-actions">
+          <button class="ag-btn ag-btn-tonal" id="importManifestBtn">Import manifest</button>
+          <button class="ag-btn" id="verifyBtn" disabled>Verify</button>
+        </div>
+      </section>
+
+      <section class="ag-card ag-card-outlined">
+        <div class="ag-card-title">Artifacts</div>
+        <div class="ag-card-sub" id="artifactsSub">No artifacts imported.</div>
+        <div class="ag-card-actions">
+          <button class="ag-btn ag-btn-tonal" id="importArtifactsBtn">Import artifacts</button>
+        </div>
+      </section>
+
+      <section id="summaryCard" class="hidden"></section>
+      <div id="entryList"></div>
+
+      <section class="ag-card ag-card-outlined hidden" id="previewCard">
+        <div class="ag-card-title" id="previewTitle"></div>
+        <pre class="preview" id="previewBody"></pre>
+        <div class="ag-card-actions">
+          <button class="ag-btn ag-btn-text" id="previewClose">Close</button>
+        </div>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

@@ -1,7 +1,7 @@
 package com.keystone.health.ui.audit
 
 // Requires: androidx.compose.material3 (1.5.0+), androidx.compose.material3:material3-adaptive,
-// androidx.window:window-core, material-icons-extended.
+// androidx.window:window-core, material-icons-extended, kotlinx-coroutines.
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
@@ -36,29 +36,36 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowWidthSizeClass
+import kotlinx.coroutines.launch
 
 enum class AuditDestination(
     val title: String,
     val label: String,
-    val selectedIcon: ImageVector,
-    val unselectedIcon: ImageVector
+    val selectedIcon: androidx.compose.ui.graphics.vector.ImageVector,
+    val unselectedIcon: androidx.compose.ui.graphics.vector.ImageVector
 ) {
     RATE_EXPLORER(
         title = "PA Rate Explorer",
@@ -80,7 +87,7 @@ enum class AuditDestination(
     )
 }
 
-@Immutable
+@androidx.compose.runtime.Immutable
 data class AuditIntegritySummary(
     val manifestVerified: Boolean = true,
     val offlineRulesetVersion: String = "PA-PY2027-v2.1",
@@ -88,17 +95,7 @@ data class AuditIntegritySummary(
     val lastVerifiedTimestamp: String = "Not yet verified"
 )
 
-enum class ThemeModeOption(val label: String) {
-    SYSTEM("Follow System"),
-    LIGHT("Light Theme"),
-    DARK("Dark Theme")
-}
-
-@Immutable
-data class ThemePreferencesState(
-    val themeMode: ThemeModeOption = ThemeModeOption.SYSTEM,
-    val dynamicColor: Boolean = true
-)
+// ThemeModeOption and ThemePreferencesState live in ThemePreferences.kt.
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -108,6 +105,10 @@ fun KeystoneAdaptiveAuditScaffold(
     themePreferences: ThemePreferencesState,
     onSelectThemeMode: (ThemeModeOption) -> Unit,
     onToggleDynamicColor: (Boolean) -> Unit,
+    onRestoreThemePreferences: (ThemePreferencesState) -> Unit = { previous ->
+        onSelectThemeMode(previous.themeMode)
+        onToggleDynamicColor(previous.dynamicColor)
+    },
     onResetThemePreferences: () -> Unit = {
         onSelectThemeMode(ThemeModeOption.SYSTEM)
         onToggleDynamicColor(true)
@@ -121,11 +122,11 @@ fun KeystoneAdaptiveAuditScaffold(
             modifier = mod
         )
     },
-    auditIntegrityContent: @Composable (Modifier) -> Unit = { mod ->
+    auditIntegrityContent: @Composable (Modifier, () -> Unit) -> Unit = { mod, triggerResetWithSnackbar ->
         AuditIntegrityPlaceholder(
             summary = integritySummary,
             themePreferences = themePreferences,
-            onResetThemePreferences = onResetThemePreferences,
+            onResetThemePreferences = triggerResetWithSnackbar,
             modifier = mod
         )
     }
@@ -140,6 +141,27 @@ fun KeystoneAdaptiveAuditScaffold(
         WindowWidthSizeClass.COMPACT
 
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
+    // Keeps each destination's rememberSaveable state (search, filters, sort)
+    // alive while another destination is composed.
+    val saveableStateHolder = rememberSaveableStateHolder()
+
+    val handleResetTheme: () -> Unit = {
+        val snapshotBeforeReset = themePreferences
+        onResetThemePreferences()
+        scope.launch {
+            snackbarHostState.currentSnackbarData?.dismiss()
+            val result = snackbarHostState.showSnackbar(
+                message = "Theme reset to Follow System with Dynamic Color enabled.",
+                actionLabel = "Undo",
+                duration = SnackbarDuration.Short
+            )
+            if (result == SnackbarResult.ActionPerformed) {
+                onRestoreThemePreferences(snapshotBeforeReset)
+            }
+        }
+    }
 
     Row(
         modifier = modifier
@@ -148,7 +170,9 @@ fun KeystoneAdaptiveAuditScaffold(
     ) {
         if (useNavigationRail) {
             NavigationRail(
-                modifier = Modifier.fillMaxHeight(),
+                modifier = Modifier
+                    .fillMaxHeight()
+                    .testTag("nav-rail"),
                 containerColor = MaterialTheme.colorScheme.surfaceContainerLow
             ) {
                 AuditDestination.entries.forEach { destination ->
@@ -184,6 +208,9 @@ fun KeystoneAdaptiveAuditScaffold(
             modifier = Modifier
                 .weight(1f)
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
+            snackbarHost = {
+                SnackbarHost(hostState = snackbarHostState)
+            },
             topBar = {
                 LargeTopAppBar(
                     title = {
@@ -273,7 +300,9 @@ fun KeystoneAdaptiveAuditScaffold(
             bottomBar = {
                 if (!useNavigationRail) {
                     NavigationBar(
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("nav-bar")
                     ) {
                         AuditDestination.entries.forEach { destination ->
                             val selected = destination == currentDestination
@@ -310,20 +339,22 @@ fun KeystoneAdaptiveAuditScaffold(
                     .fillMaxSize()
                     .padding(innerPadding)
             ) {
-                when (currentDestination) {
-                    AuditDestination.RATE_EXPLORER -> {
-                        rateExplorerContent(Modifier.fillMaxSize())
-                    }
-                    AuditDestination.CLAIM_LEDGER -> {
-                        FilteredClaimAuditScreen(
-                            claims = claims,
-                            onOpenStatute = onOpenStatute,
-                            onStartAppealPacket = onStartAppealPacket,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
-                    AuditDestination.AUDIT_INTEGRITY -> {
-                        auditIntegrityContent(Modifier.fillMaxSize())
+                saveableStateHolder.SaveableStateProvider(currentDestination.name) {
+                    when (currentDestination) {
+                        AuditDestination.RATE_EXPLORER -> {
+                            rateExplorerContent(Modifier.fillMaxSize())
+                        }
+                        AuditDestination.CLAIM_LEDGER -> {
+                            FilteredClaimAuditScreen(
+                                claims = claims,
+                                onOpenStatute = onOpenStatute,
+                                onStartAppealPacket = onStartAppealPacket,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
+                        AuditDestination.AUDIT_INTEGRITY -> {
+                            auditIntegrityContent(Modifier.fillMaxSize(), handleResetTheme)
+                        }
                     }
                 }
             }
