@@ -26,6 +26,8 @@ class MainActivityThemePersistenceTest {
 
     @Before
     fun resetThemeStoreBeforeEachTest() {
+        composeTestRule.activity.requestedOrientation =
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         val store = KeystoneThemeStore(composeTestRule.activity)
         store.resetToDefaults()
     }

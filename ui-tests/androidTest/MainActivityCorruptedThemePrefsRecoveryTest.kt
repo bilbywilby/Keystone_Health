@@ -27,6 +27,8 @@ class MainActivityCorruptedThemePrefsRecoveryTest {
 
     @Before
     fun seedCorruptedThemeModeInSharedPreferences() {
+        composeTestRule.activity.requestedOrientation =
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         val prefs = composeTestRule.activity.getSharedPreferences(
             "keystone_theme_prefs",
             Context.MODE_PRIVATE

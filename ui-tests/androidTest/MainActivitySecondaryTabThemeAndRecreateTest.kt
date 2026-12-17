@@ -26,6 +26,8 @@ class MainActivitySecondaryTabThemeAndRecreateTest {
 
     @Before
     fun resetThemeStoreBeforeEachTest() {
+        composeTestRule.activity.requestedOrientation =
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         KeystoneThemeStore(composeTestRule.activity).resetToDefaults()
     }
 

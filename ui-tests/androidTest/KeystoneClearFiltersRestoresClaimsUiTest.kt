@@ -25,7 +25,10 @@ class KeystoneClearFiltersRestoresClaimsUiTest {
     @get:Rule
     val composeTestRule = createComposeRule()
 
-    private val sampleClaims = listOf(
+
+    @Test
+    fun clearingSearchAndFilterSelectionsRestoresAllClaims() {
+        val sampleClaims = listOf(
         ClaimAuditRecord(
             claimId = "CLM-2001",
             providerName = "Lehigh Valley Physician Group",
@@ -69,9 +72,6 @@ class KeystoneClearFiltersRestoresClaimsUiTest {
             lineItems = listOf(ClaimLineItem("L3", "45378", "Colonoscopy", 1, 185_000, 185_000, 180_000))
         )
     )
-
-    @Test
-    fun clearingSearchAndFilterSelectionsRestoresAllClaims() {
         composeTestRule.setContent {
             MaterialTheme {
                 KeystoneAdaptiveAuditScaffold(

@@ -90,15 +90,14 @@ class MainActivity : ComponentActivity() {
                             dynamicColorEnabled = themeStore.currentPreferences.dynamicColor
                         },
                         onRestoreThemePreferences = { previous ->
-                            if (!themeStore.undoLastReset()) {
-                                themeMode = previous.themeMode
-                                dynamicColorEnabled = previous.dynamicColor
-                                themeStore.saveThemeMode(previous.themeMode)
-                                themeStore.saveDynamicColor(previous.dynamicColor)
-                            } else {
-                                themeMode = themeStore.currentPreferences.themeMode
-                                dynamicColorEnabled = themeStore.currentPreferences.dynamicColor
-                            }
+                            // Best-effort store rollback first, then always persist the
+                            // UI snapshot: the store's snapshot can be stale after a
+                            // previous undo, but the UI captured the values it showed.
+                            themeStore.undoLastReset()
+                            themeStore.saveThemeMode(previous.themeMode)
+                            themeStore.saveDynamicColor(previous.dynamicColor)
+                            themeMode = previous.themeMode
+                            dynamicColorEnabled = previous.dynamicColor
                         },
                         onOpenStatute = { citation ->
                             // Route to statutory reference reader for `citation`

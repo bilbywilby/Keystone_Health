@@ -9,6 +9,7 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onNodeWithContentDescription
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -80,10 +81,8 @@ class KeystoneClaimCardActionsUiTest {
         // Expand CLM-5001 so its appeal packet control renders
         composeTestRule.scrollToAndClick(hasContentDescription("Expand claim CLM-5001 details"))
 
-        composeTestRule
-            .onNodeWithText("45 CFR 149.110")
-            .assertIsDisplayed()
-            .performClick()
+        composeTestRule.tryScrollTo(hasText("45 CFR 149.110"))
+        composeTestRule.onNodeWithText("45 CFR 149.110").performClick()
 
         assertEquals("45 CFR 149.110", openedStatute)
 

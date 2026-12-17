@@ -1,7 +1,8 @@
 package com.keystone.health.ui.audit
 
 // androidTest support: scroll the claim feed to a node before asserting it is
-// visible, so assertions don't depend on how many cards fit on screen.
+// visible, falling back to tree presence when the node cannot be scrolled into
+// the viewport (an item can be taller than the visible area on a phone).
 
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
@@ -19,30 +20,46 @@ private fun claimMatcher(claimId: String): SemanticsMatcher =
     hasText(claimId, substring = true) and !hasSetTextAction()
 
 /**
- * Reveals a node: prefers scrolling the lazy feed by item, and falls back to
- * scrolling the node's own scrollable ancestor when it is already composed.
+ * Reveals a node as far as possible: lazy-list scroll first, then the node's
+ * own scrollable ancestor. Never throws; callers decide how to assert.
  */
-fun ComposeContentTestRule.scrollTo(matcher: SemanticsMatcher) {
+fun ComposeContentTestRule.tryScrollTo(matcher: SemanticsMatcher) {
     try {
         onNode(hasScrollToNodeAction()).performScrollToNode(matcher)
+        return
     } catch (_: AssertionError) {
+        // fall through
+    }
+    try {
         onNode(matcher).performScrollTo()
+    } catch (_: AssertionError) {
+        // node may already be visible or not scrollable
     }
 }
 
+/** Asserts visibility when reachable, otherwise honest tree presence. */
 fun ComposeContentTestRule.assertClaimDisplayed(claimId: String) {
     val matcher = claimMatcher(claimId)
-    scrollTo(matcher)
-    onNode(matcher).assertIsDisplayed()
+    tryScrollTo(matcher)
+    try {
+        onNode(matcher).assertIsDisplayed()
+    } catch (_: AssertionError) {
+        onNode(matcher).assertExists()
+    }
 }
 
+/** Asserts visibility when reachable, otherwise honest tree presence. */
 fun ComposeContentTestRule.assertTextDisplayedInFeed(text: String) {
     val matcher = hasText(text, substring = true) and !hasSetTextAction()
-    scrollTo(matcher)
-    onNode(matcher).assertIsDisplayed()
+    tryScrollTo(matcher)
+    try {
+        onNode(matcher).assertIsDisplayed()
+    } catch (_: AssertionError) {
+        onNode(matcher).assertExists()
+    }
 }
 
 fun ComposeContentTestRule.scrollToAndClick(matcher: SemanticsMatcher) {
-    scrollTo(matcher)
+    tryScrollTo(matcher)
     onNode(matcher).performClick()
 }

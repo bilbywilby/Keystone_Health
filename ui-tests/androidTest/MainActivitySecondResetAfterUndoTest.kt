@@ -29,6 +29,8 @@ class MainActivitySecondResetAfterUndoTest {
 
     @Before
     fun seedCustomThemePreferencesBeforeTest() {
+        composeTestRule.activity.requestedOrientation =
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         val store = KeystoneThemeStore(composeTestRule.activity)
         store.resetToDefaults()
         store.saveThemeMode(ThemeModeOption.DARK)

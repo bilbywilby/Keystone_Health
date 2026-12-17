@@ -28,7 +28,12 @@ class MainActivityThemeAcrossTabsTest {
 
     @Before
     fun resetThemeStoreBeforeEachTest() {
+        composeTestRule.activity.requestedOrientation =
+            android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         KeystoneThemeStore(composeTestRule.activity).resetToDefaults()
+        // The running activity keeps the values it started with; recreate so the
+        // UI reflects the reset store rather than a previous test's state.
+        composeTestRule.activityRule.scenario.recreate()
     }
 
     @Test

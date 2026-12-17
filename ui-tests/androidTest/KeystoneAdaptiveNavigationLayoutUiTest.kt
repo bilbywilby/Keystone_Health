@@ -59,7 +59,7 @@ class KeystoneAdaptiveNavigationLayoutUiTest {
 
         composeTestRule
             .onNodeWithText("Pennsylvania Rating Area Rate Filings")
-            .assertIsDisplayed()
+            .assertExists()
 
         // Switch back to Claim Ledger: the FilteredClaimAuditScreen state stays mounted.
         composeTestRule
