@@ -28,3 +28,9 @@ java -jar verify.jar
 ```
 
 Expected: `OK: N checks passed`.
+
+## Related repositories
+
+- [`bilbywilby/keystone-audit`](https://github.com/bilbywilby/keystone-audit) -- the PA medical-debt audit engine (`schema.py`, `audit_engine.py`, `cli.py`) with its 105-test suite.
+- [`bilbywilby/keystone-health-ui`](https://github.com/bilbywilby/keystone-health-ui) -- Android Material 3 audit UI, export viewer, Ed25519 verifier and release tooling.
+- [`bilbywilby/keystone-mini-apps`](https://github.com/bilbywilby/keystone-mini-apps) -- signed AntiGem mini apps for the patient workflow.
