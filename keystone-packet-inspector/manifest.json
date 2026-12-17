@@ -1,0 +1,10 @@
+{
+  "manifest_version": 1,
+  "id": "com.keystone.packetinspector",
+  "name": "Packet Inspector",
+  "version": "1.0.0",
+  "description": "Browse audit ledgers and rate-filing HTML with hash and status badges",
+  "entry": "index.html",
+  "icon": "icon.png",
+  "theme_color": "#0D47A1"
+}
