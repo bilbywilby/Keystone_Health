@@ -14,6 +14,7 @@ import hashlib
 import json
 import re
 import sqlite3
+import time
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
 from collections.abc import Iterable
@@ -184,7 +185,15 @@ class IdempotentClaimLedger:
     def __init__(self, db_path: str, *, timeout: float = 30.0) -> None:
         self._conn = sqlite3.connect(db_path, timeout=timeout)
         self._conn.execute("PRAGMA busy_timeout = 30000")
-        self._conn.execute("PRAGMA journal_mode = WAL")
+        # journal_mode=WAL needs a brief exclusive lock and can return BUSY
+        # without consulting the busy handler when several processes open the
+        # same fresh database at once: retry with backoff.
+        for attempt in range(10):
+            try:
+                self._conn.execute("PRAGMA journal_mode = WAL")
+                break
+            except sqlite3.OperationalError:
+                time.sleep(0.05 * (attempt + 1))
         self._conn.execute("PRAGMA synchronous = NORMAL")
         self._conn.execute(
             """
