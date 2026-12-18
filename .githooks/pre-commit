@@ -23,6 +23,15 @@ while IFS= read -r -d '' rel_path; do
     exit 1
   }
   [ -f "$rel_path" ] || continue
+  # Folded third-party repositories keep their own tooling: skip validation.
+  folded=""
+  if [ -f ".githooks/folded_subtrees.txt" ]; then
+    while IFS= read -r prefix; do
+      case "$prefix" in ""|\#*) continue ;; esac
+      case "$rel_path" in "$prefix"/*) folded=1; break ;; esac
+    done < .githooks/folded_subtrees.txt
+  fi
+  [ -n "$folded" ] && continue
   case "$rel_path" in
     MANIFEST.sha256)
       continue

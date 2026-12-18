@@ -1,0 +1,74 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-18T18:18:17+00:00",
+  "pickup_for": "Keystone Health monorepo work",
+  "device": {
+    "model": "Pixel 10a",
+    "android": "17 (SDK 37)",
+    "adb": "loopback wireless debugging: adb connect 127.0.0.1:<service.adb.tcp.port> (dynamic port)",
+    "android_sdk": "/data/user/0/ai.antigem/files/usr/var/lib/proot-distro/containers/ubuntu/rootfs/root/android-sdk (sdk.dir in keystone-health-ui/local.properties)"
+  },
+  "repository": {
+    "name": "Keystone_Health",
+    "remote": "https://github.com/bilbywilby/Keystone_Health.git",
+    "branch": "main",
+    "head": "1d3e88392de3e491f209151510f8bc1e6213b479",
+    "folded_subtrees": [
+      "keystone-health-ui",
+      "keystone-audit",
+      "keystone-mini-apps",
+      "fdroid-golden-repo",
+      "keystone-health",
+      "keystone_health_beta",
+      "keystone_forms_kit",
+      "keystone-health-tui",
+      "keystone-citation-auditor",
+      "Pennsylvania_Health_Insurance_2026",
+      "Pennsylvania_Health_Insurance_November_2026",
+      "Pennsylvania_Healthcare_September_2026",
+      "Keystone_Health_downloadable_files",
+      "Keystone_Health_November_2026",
+      "keystone-health-advocate-pa-medical-rights-wiki-forensic-tool",
+      "pa_health_audits",
+      "pa_audit"
+    ],
+    "manifest": "MANIFEST.sha256 (single root ledger; verify with LC_ALL=C sha256sum -c MANIFEST.sha256)"
+  },
+  "signing": {
+    "keystore": "/data/user/0/ai.antigem/files/home/keys/keystone-release.p12",
+    "alias": "keystone-release",
+    "certificate_sha256": "d00d5069aebac468d4cd54261ccbd7eec32bdb7e1992fb5d9f62eb324e387952",
+    "password_locations": [
+      "/data/user/0/ai.antigem/files/home/keystone_health/keystore.properties",
+      "/data/user/0/ai.antigem/files/home/.keys/keystore.properties"
+    ],
+    "warning": "BACK UP the keystore and password offline; without them the app can never be updated under the same identity."
+  },
+  "verification_gates": {
+    "android_build": "cd ~/Keystone_Health/keystone-health-ui && ./gradlew :app:assembleDebug",
+    "android_unit_tests": "cd ~/Keystone_Health/keystone-health-ui && ./gradlew :app:testDebugUnitTest",
+    "python_gate": "cd ~/Keystone_Health/keystone-health-ui && bash mini_app/run_repro.sh",
+    "kotlin_suites": "cd ~/Keystone_Health/keystone-health-ui && bash run_kotlin_tests.sh",
+    "audit_engine": "cd ~/Keystone_Health/keystone-audit && PYTHONPATH=src python3 -m unittest discover -s tests",
+    "manifest": "cd ~/Keystone_Health && LC_ALL=C sha256sum -c MANIFEST.sha256 --quiet"
+  },
+  "open_items": [
+    {
+      "id": "v1.3-branch",
+      "detail": "fix/overturn-v13-sqlite-flake has unrelated history to main; the WAL-retry flake fix is verified (25 clean concurrency runs, 423 tests OK) and awaits a merge strategy decision."
+    },
+    {
+      "id": "empty-repo",
+      "detail": "keystone_data_pond on GitHub has no HEAD (empty) and was skipped in the fold."
+    },
+    {
+      "id": "nested-ignores",
+      "detail": "Folded subtrees keep their own .gitignore files; the root manifest covers everything."
+    }
+  ],
+  "next_steps": [
+    "Decide the v1.3 branch merge strategy (cherry-pick the flake fix or reconcile histories).",
+    "Back up ~/keys/keystone-release.p12 and its password offline if not already done.",
+    "Populate keystone_data_pond or remove the empty repo."
+  ]
+}

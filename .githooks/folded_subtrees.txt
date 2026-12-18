@@ -1,0 +1,19 @@
+# Imported repositories folded into this monorepo: they keep their own
+# tooling and are not validated by this repository's script-sanity hooks.
+keystone-health-ui
+keystone-audit
+keystone-mini-apps
+fdroid-golden-repo
+keystone-health
+keystone_health_beta
+keystone_forms_kit
+keystone-health-tui
+keystone-citation-auditor
+Pennsylvania_Health_Insurance_2026
+Pennsylvania_Health_Insurance_November_2026
+Pennsylvania_Healthcare_September_2026
+Keystone_Health_downloadable_files
+Keystone_Health_November_2026
+keystone-health-advocate-pa-medical-rights-wiki-forensic-tool
+pa_health_audits
+pa_audit
