@@ -37,3 +37,5 @@ Status: reference trees are not on this device yet. Tools are ready.
 ## Transfer formats accepted
 
 Git bundle (+ `.sha256`), a cloned repository, or an rsync/SSH copy into a workspace directory outside the candidate repo.
+
+Not legal advice; verify current statutory text before relying on it.

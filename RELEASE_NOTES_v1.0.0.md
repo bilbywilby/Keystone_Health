@@ -30,3 +30,5 @@ First signed release of the Keystone Health patient audit workspace for Pennsylv
 - Aligned with `scripts/zipalign_arm64.py` (pure Python; Google's native `zipalign` has no arm64 build): stored entries 4-byte aligned, `.so` entries 4096-byte page aligned.
 - Some Compose instrumentation tests still fail on the device run (UI assertion timing); the JVM suites are green.
 - Not legal advice; statutory content is informational.
+
+Statutory citations are informational; verify the current text before relying on them. Not legal advice.
