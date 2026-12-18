@@ -1,0 +1,147 @@
+plugins {
+    id "com.android.application"
+    id "org.jetbrains.kotlin.android"
+    id "org.jetbrains.kotlin.plugin.compose"
+    id "com.chaquo.python"
+}
+
+// Release signing is read from keystore.properties (gitignored) or from
+// KH_KS_* environment variables, so no secret ever lives in the repository.
+// Without either, `assembleRelease` produces an unsigned APK for a later
+// zipalign + apksigner pass.
+def keystorePropertiesFile = rootProject.file("keystore.properties")
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withInputStream { stream -> keystoreProperties.load(stream) }
+}
+def releaseStoreFile = keystoreProperties["storeFile"] ?: System.getenv("KH_KS_STORE_FILE")
+def releaseStorePass = keystoreProperties["storePassword"] ?: System.getenv("KH_KS_STORE_PASS")
+def releaseKeyAlias = keystoreProperties["keyAlias"] ?: System.getenv("KH_KS_KEY_ALIAS")
+def releaseKeyPass = keystoreProperties["keyPassword"] ?: System.getenv("KH_KS_KEY_PASS")
+def hasReleaseSigning = releaseStoreFile != null && file(releaseStoreFile).exists()
+
+android {
+    namespace = "com.keystone.health"
+    compileSdk = 36
+    buildToolsVersion = "36.0.0"
+
+    defaultConfig {
+        applicationId = "com.keystone.health"
+        minSdk = 26
+        targetSdk = 34
+        versionCode = 2
+        versionName = "1.0.1"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        ndk {
+            abiFilters "arm64-v8a", "x86_64"
+        }
+
+        chaquopy {
+            defaultConfig {
+                version = "3.12"
+            }
+            sourceSets {
+                getByName("main") {
+                    srcDir("src/main/python")
+                }
+                getByName("test") {
+                    srcDir("src/test/python")
+                }
+            }
+        }
+    }
+
+    signingConfigs {
+        release {
+            if (hasReleaseSigning) {
+                storeFile file(releaseStoreFile)
+                storePassword releaseStorePass
+                keyAlias releaseKeyAlias
+                keyPassword releaseKeyPass
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = false
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    kotlinOptions {
+        jvmTarget = "17"
+    }
+
+    buildFeatures {
+        compose = true
+    }
+
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
+    }
+
+    packaging {
+        resources {
+            // bcprov and jspecify both ship this multi-release entry.
+            excludes += ["META-INF/versions/9/OSGI-INF/MANIFEST.MF"]
+        }
+    }
+
+    lint {
+        // AGP 8.7.3's lint crashes inside NonNullableMutableLiveDataDetector
+        // (IncompatibleClassChangeError) with the current dependency set; the
+        // full lint task remains available for manual runs.
+        checkReleaseBuilds = false
+    }
+
+    // Production sources: the shared ui/ and src/ trees beside app/.
+    // Tests live in their own source sets under ui-tests/.
+    sourceSets {
+        main {
+            java.srcDirs += ["../ui", "../src/main/kotlin"]
+        }
+        test {
+            java.srcDirs += ["../ui-tests/jvm"]
+        }
+        androidTest {
+            java.srcDirs += ["../ui-tests/androidTest"]
+        }
+    }
+}
+
+dependencies {
+    def composeBom = platform("androidx.compose:compose-bom:2025.12.00")
+    implementation composeBom
+    implementation "androidx.compose.ui:ui"
+    implementation "androidx.compose.material3:material3"
+    implementation "androidx.compose.material3.adaptive:adaptive:1.0.0"
+    implementation "androidx.compose.material:material-icons-extended"
+    implementation "androidx.activity:activity-compose:1.9.3"
+    implementation "androidx.lifecycle:lifecycle-runtime-compose:2.8.7"
+    implementation "androidx.window:window-core:1.3.0"
+    implementation("androidx.core:core-ktx:1.13.1")
+    implementation("org.bouncycastle:bcprov-jdk18on:1.79")
+
+    testImplementation "junit:junit:4.13.2"
+
+    androidTestImplementation composeBom
+    androidTestImplementation "androidx.compose.ui:ui-test-junit4"
+    androidTestImplementation "androidx.test.ext:junit:1.2.1"
+    androidTestImplementation "androidx.test:runner:1.6.2"
+    androidTestImplementation "androidx.test.espresso:espresso-core:3.7.0"
+    debugImplementation "androidx.compose.ui:ui-test-manifest"
+}
