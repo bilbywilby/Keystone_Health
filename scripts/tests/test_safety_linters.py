@@ -168,6 +168,33 @@ class LinterFixtureTest(unittest.TestCase):
         self.assertEqual(finding["span"], "123-45-6789")
         self.assertEqual(finding["line"], 1)
 
+    def test_disclosure_short_structured_ids_flagged(self) -> None:
+        (self.root / "export.txt").write_text("MRN-12345 and ACCT_9981\n", encoding="utf-8")
+        proc = run_linter(DISCLOSURE, self.root)
+        self.assertEqual(proc.returncode, 1)
+        self.assertEqual(proc.stdout.count("disclosure-identifier"), 2)
+
+    def test_disclosure_prose_not_mistaken_for_identifier(self) -> None:
+        (self.root / "prose.md").write_text(
+            "The policy_id and policy_identifier fields feed the account_summary view.\n",
+            encoding="utf-8",
+        )
+        proc = run_linter(DISCLOSURE, self.root)
+        self.assertNotIn("disclosure-identifier", proc.stdout)
+
+    def test_disclosure_preceding_line_marker_context(self) -> None:
+        (self.root / "ctx.txt").write_text("[DISCLOSURE:HASHED]\nPOLICY-99887766\n", encoding="utf-8")
+        proc = run_linter(DISCLOSURE, self.root)
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+
+    def test_legal_disclaimer_only_exempts_its_own_line(self) -> None:
+        (self.root / "block.md").write_text(
+            "Not legal advice.\nWe guarantee approval.\n", encoding="utf-8"
+        )
+        proc = run_linter(LEGAL, self.root)
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("block.md:2", proc.stdout)
+
     def test_disclosure_missing_target_is_usage_error(self) -> None:
         proc = run_linter(DISCLOSURE, self.root / "does_not_exist")
         self.assertEqual(proc.returncode, 2)

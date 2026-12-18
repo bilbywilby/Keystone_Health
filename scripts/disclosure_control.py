@@ -24,7 +24,10 @@ import sys
 from pathlib import Path
 
 SSN = re.compile(r"\b\d{3}-\d{2}-\d{4}\b")
-MRN = re.compile(r"\b(?:MRN|ACCT|POLICY)[-_:#\s]*[A-Z0-9]{6,}\b", re.I)
+# A structured identifier: a MRN/ACCT/POLICY prefix followed by at least four
+# alphanumerics that include a digit (so prose such as policy_id or
+# policy_identifier is not mistaken for an identifier).
+MRN = re.compile(r"\b(?:MRN|ACCT|POLICY)[-_:#\s]*([A-Za-z0-9]{4,})\b", re.I)
 DISCLOSURE_TOKEN = re.compile(r"\[DISCLOSURE:(?:REDACTED|HASHED|SYNTHETIC)\]")
 LEGAL_TOPIC = re.compile(r"\b(appeal|statute|statutory|dispute|attorney)\b", re.I)
 STATUTE_CITE = re.compile(r"\b\d+\s+(P\.S\.|U\.S\.C\.|C\.F\.R\.|Pa\.C\.S\.)|§")
@@ -98,16 +101,22 @@ def main(argv: list[str]) -> int:
         except (UnicodeDecodeError, OSError):
             continue
 
-        for no, line in enumerate(text.splitlines(), 1):
+        lines = text.splitlines()
+        for no, line in enumerate(lines, 1):
             match = SSN.search(line)
             if match and (rel, "disclosure-ssn") not in allowed:
                 emit("disclosure-ssn", rel, no, "high", match.group(0),
                      "SSN-shaped number is forbidden")
-            mrn = MRN.search(line)
-            if mrn and not DISCLOSURE_TOKEN.search(line) \
-                    and (rel, "disclosure-identifier") not in allowed:
-                emit("disclosure-identifier", rel, no, "high", mrn.group(0),
-                     "identifier missing an approved [DISCLOSURE:...] marker")
+            for mrn in MRN.finditer(line):
+                if (
+                    any(ch.isdigit() for ch in mrn.group(1))
+                    and not DISCLOSURE_TOKEN.search(line)
+                    # a marker on the preceding line covers the following entry
+                    and not (no > 1 and DISCLOSURE_TOKEN.search(lines[no - 2]))
+                    and (rel, "disclosure-identifier") not in allowed
+                ):
+                    emit("disclosure-identifier", rel, no, "high", mrn.group(0),
+                         "identifier missing an approved [DISCLOSURE:...] marker")
 
         if path.suffix == ".md":
             if LEGAL_TOPIC.search(text) and not DISCLAIMER.search(text) \

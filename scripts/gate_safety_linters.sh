@@ -158,6 +158,10 @@ digest = hashlib.sha256(payload).hexdigest()
 print(f"REPORT_JSON={report_path} SHA256={digest}", file=sys.stderr)
 PYEOF
 
+  if [ ! -f "$REPORT_JSON" ]; then
+    echo "ERROR: failed to write report: $REPORT_JSON" >&2
+    exit 2
+  fi
   exit "$exit_code"
 }
 
@@ -187,7 +191,9 @@ if [ -f "MANIFEST.sha256" ]; then
       cat "$TMP_WORK/logs/manifest.log" >&2
       printf '0\n' > "$TMP_WORK/logs/legal_language.rc"
       printf '0\n' > "$TMP_WORK/logs/disclosure_control.rc"
-      write_report_and_exit "fail" 1 "$MANIFEST_STATUS" "not_run" 0
+      # Integrity/runtime failure, not a lint verdict: exit 2 so CI can tell
+      # infrastructure errors apart from policy violations (exit 1).
+      write_report_and_exit "infra_fail" 2 "$MANIFEST_STATUS" "not_run" 0
     fi
   else
     MANIFEST_STATUS="deferred_refresh"
