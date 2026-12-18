@@ -52,7 +52,12 @@ log "manifest OK ($(wc -l < MANIFEST.sha256) entries)"
 bash mini_app/run_repro.sh 2>&1 | tee -a "$LOG_FILE" | tail -3
 log "REPRO_OK"
 
-# 3. Kotlin / Gradle checks when the project is present
+# 3. Safety linters: after the AST/secret/schema checks and before any
+# packaging or export step.
+python3 scripts/legal_language.py . 2>&1 | tee -a "$LOG_FILE"
+python3 scripts/disclosure_control.py . 2>&1 | tee -a "$LOG_FILE"
+
+# 4. Kotlin / Gradle checks when the project is present
 if [ -x "./gradlew" ] && [ -f "app/build.gradle" ]; then
     if [ "${KEYSTONE_HEAVY:-0}" = "1" ]; then
         ./gradlew testDebugUnitTest :app:assembleRelease 2>&1 | tee -a "$LOG_FILE" | tail -3
@@ -68,7 +73,7 @@ if [ -x "./gradlew" ] && [ -f "app/build.gradle" ]; then
     fi
 fi
 
-# 4. Optional GitHub Actions watch
+# 5. Optional GitHub Actions watch
 if [ "${WATCH_CI:-0}" = "1" ] && command -v gh >/dev/null 2>&1; then
     sha="$(git rev-parse HEAD)"
     run_id=""

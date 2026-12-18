@@ -1,35 +1,43 @@
 #!/usr/bin/env python3
 """Legal-language safety linter: forbidden absolute, advisory or coercive phrasing.
 
-Scans tracked text files and prints `file:line: message` findings.
-Exit code 0 when clean, 1 on findings, 2 on usage errors.
+Scans tracked text files and reports findings:
+  file:line: rule-id: message          (default)
+  {"file": ..., "line": ..., ...}       (--jsonl, one object per line)
+
+Exit codes: 0 clean, 1 findings, 2 usage/config error.
 """
 
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 import sys
 from pathlib import Path
 
+# rule id, pattern, message, severity
 RULES = [
     ("legal-absolute-guarantee", re.compile(r"\bguarantee(d|s)?\b", re.I),
-     "avoid absolute guarantees in legal language"),
+     "avoid absolute guarantees in legal language", "medium"),
     ("legal-outcome-promise", re.compile(r"\bwill win\b", re.I),
-     "avoid outcome promises"),
+     "avoid outcome promises", "high"),
     ("legal-claim-attorney", re.compile(r"\bwe are (your |a )?(lawyer|attorney)s?\b", re.I),
-     "do not claim to be the user's attorney"),
+     "do not claim to be the user's attorney", "high"),
     ("legal-coercive-payment", re.compile(r"\b(immediately (pay|respond)|pay now or)\b", re.I),
-     "avoid coercive payment language"),
+     "avoid coercive payment language", "medium"),
     ("legal-privilege-claim", re.compile(r"\battorney-client privileg\w*\b", re.I),
-     "do not assert attorney-client privilege"),
+     "do not assert attorney-client privilege", "high"),
 ]
 
 TEXT_SUFFIXES = {
     ".md", ".txt", ".kt", ".kts", ".py", ".json", ".html", ".css", ".sh",
     ".gradle", ".xml", ".yml", ".yaml", ".csv",
 }
-SKIP_NAMES = {"MANIFEST.sha256", "test_rfc8032_vectors.py"}
+SKIP_NAMES = {
+    "MANIFEST.sha256", "test_rfc8032_vectors.py",
+    "legal_language.py", "disclosure_control.py", "test_safety_linters.py",
+}
 ALLOWLIST_NAME = ".legal_language_allowlist"
 
 
@@ -60,12 +68,15 @@ def load_allowlist(root: Path) -> set[tuple[str, str]]:
 
 
 def main(argv: list[str]) -> int:
-    root = Path(argv[1] if len(argv) > 1 else ".").resolve()
+    as_jsonl = "--jsonl" in argv
+    positional = [a for a in argv[1:] if not a.startswith("-")]
+    root = Path(positional[0] if positional else ".").resolve()
     if not root.is_dir():
         print(f"legal_language: not a directory: {root}", file=sys.stderr)
         return 2
+
     allowed = load_allowlist(root)
-    violations = 0
+    findings = 0
     for rel in tracked_files(root):
         path = root / rel
         if not path.is_file() or path.suffix not in TEXT_SUFFIXES or path.name in SKIP_NAMES:
@@ -75,12 +86,25 @@ def main(argv: list[str]) -> int:
         except (UnicodeDecodeError, OSError):
             continue
         for no, line in enumerate(lines, 1):
-            for rule_id, pattern, message in RULES:
-                if pattern.search(line) and (rel, rule_id) not in allowed:
-                    print(f"{rel}:{no}: {rule_id}: {message}")
-                    violations += 1
-    print(f"legal_language: {violations} violation(s)")
-    return 1 if violations else 0
+            for rule_id, pattern, message, severity in RULES:
+                match = pattern.search(line)
+                if match and (rel, rule_id) not in allowed:
+                    findings += 1
+                    if as_jsonl:
+                        print(json.dumps({
+                            "tool": "legal_language",
+                            "rule": rule_id,
+                            "severity": severity,
+                            "file": rel,
+                            "line": no,
+                            "span": match.group(0),
+                            "message": message,
+                        }, sort_keys=True))
+                    else:
+                        print(f"{rel}:{no}: {rule_id}: {message}")
+    if not as_jsonl:
+        print(f"legal_language: {findings} violation(s)")
+    return 1 if findings else 0
 
 
 if __name__ == "__main__":

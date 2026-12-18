@@ -8,11 +8,16 @@ Rules:
 - `disclosure-missing-statute-verify`: markdown documents citing a statute
   must tell readers to verify the current text.
 
-Prints `file:line: message` findings. Exit 0 clean, 1 findings, 2 usage errors.
+Output:
+  file:line: rule-id: message          (default)
+  {"file": ..., "line": ..., ...}       (--jsonl, one object per line)
+
+Exit codes: 0 clean, 1 findings, 2 usage/config error.
 """
 
 from __future__ import annotations
 
+import json
 import re
 import subprocess
 import sys
@@ -20,12 +25,12 @@ from pathlib import Path
 
 SSN = re.compile(r"\b\d{3}-\d{2}-\d{4}\b")
 LEGAL_TOPIC = re.compile(r"\b(appeal|statute|statutory|dispute|attorney)\b", re.I)
-STATUTE_CITE = re.compile(r"\b\d+\s+(P\.S\.|U\.S\.C\.|C\.F\.R\.)\b|§")
+STATUTE_CITE = re.compile(r"\b\d+\s+(P\.S\.|U\.S\.C\.|C\.F\.R\.|Pa\.C\.S\.)|§")
 DISCLAIMER = re.compile(r"not legal advice", re.I)
 VERIFY_HINT = re.compile(r"(verify|confirm).{0,60}(current|latest|text|version)", re.I | re.S)
 
 ALLOWLIST_NAME = ".disclosure_control_allowlist"
-SKIP_NAMES = {"MANIFEST.sha256"}
+SKIP_NAMES = {"MANIFEST.sha256", "test_safety_linters.py"}
 
 
 def tracked_files(root: Path) -> list[str]:
@@ -55,12 +60,30 @@ def load_allowlist(root: Path) -> set[tuple[str, str]]:
 
 
 def main(argv: list[str]) -> int:
-    root = Path(argv[1] if len(argv) > 1 else ".").resolve()
+    as_jsonl = "--jsonl" in argv
+    positional = [a for a in argv[1:] if not a.startswith("-")]
+    root = Path(positional[0] if positional else ".").resolve()
     if not root.is_dir():
         print(f"disclosure_control: not a directory: {root}", file=sys.stderr)
         return 2
     allowed = load_allowlist(root)
-    violations = 0
+    findings = 0
+
+    def emit(rule_id: str, rel: str, line: int, severity: str, span: str, message: str) -> None:
+        nonlocal findings
+        findings += 1
+        if as_jsonl:
+            print(json.dumps({
+                "tool": "disclosure_control",
+                "rule": rule_id,
+                "severity": severity,
+                "file": rel,
+                "line": line,
+                "span": span,
+                "message": message,
+            }, sort_keys=True))
+        else:
+            print(f"{rel}:{line}: {rule_id}: {message}")
 
     for rel in tracked_files(root):
         path = root / rel
@@ -74,22 +97,24 @@ def main(argv: list[str]) -> int:
             continue
 
         for no, line in enumerate(text.splitlines(), 1):
-            if SSN.search(line) and (rel, "disclosure-ssn") not in allowed:
-                print(f"{rel}:{no}: disclosure-ssn: SSN-shaped number is forbidden")
-                violations += 1
+            match = SSN.search(line)
+            if match and (rel, "disclosure-ssn") not in allowed:
+                emit("disclosure-ssn", rel, no, "high", match.group(0),
+                     "SSN-shaped number is forbidden")
 
         if path.suffix == ".md":
             if LEGAL_TOPIC.search(text) and not DISCLAIMER.search(text) \
                     and (rel, "disclosure-missing-disclaimer") not in allowed:
-                print(f"{rel}:1: disclosure-missing-disclaimer: legal-topic document needs a 'not legal advice' disclaimer")
-                violations += 1
+                emit("disclosure-missing-disclaimer", rel, 1, "medium", "",
+                     "legal-topic document needs a 'not legal advice' disclaimer")
             if STATUTE_CITE.search(text) and not VERIFY_HINT.search(text) \
                     and (rel, "disclosure-missing-statute-verify") not in allowed:
-                print(f"{rel}:1: disclosure-missing-statute-verify: statute citation needs a verify-current-text note")
-                violations += 1
+                emit("disclosure-missing-statute-verify", rel, 1, "low", "",
+                     "statute citation needs a verify-current-text note")
 
-    print(f"disclosure_control: {violations} violation(s)")
-    return 1 if violations else 0
+    if not as_jsonl:
+        print(f"disclosure_control: {findings} violation(s)")
+    return 1 if findings else 0
 
 
 if __name__ == "__main__":

@@ -1,0 +1,15 @@
+#!/data/user/0/ai.antigem/files/usr/bin/bash
+# Pre-commit safety gate: legal_language + disclosure_control on the tree.
+# Installed by `git config core.hooksPath .githooks`.
+set -euo pipefail
+umask 077
+export PYTHONDONTWRITEBYTECODE=1
+
+root="$(git rev-parse --show-toplevel)"
+cd "$root"
+
+[ -f scripts/legal_language.py ] || exit 0
+[ -f scripts/disclosure_control.py ] || exit 0
+
+python3 scripts/legal_language.py .
+python3 scripts/disclosure_control.py .
