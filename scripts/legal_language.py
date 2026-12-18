@@ -28,7 +28,16 @@ RULES = [
      "avoid coercive payment language", "medium"),
     ("legal-privilege-claim", re.compile(r"\battorney-client privileg\w*\b", re.I),
      "do not assert attorney-client privilege", "high"),
+    ("legal-unqualified-advice", re.compile(r"\b(you must file|your legal right is|this constitutes legal advice)\b", re.I),
+     "unqualified legal advice phrasing", "high"),
+    ("legal-outcome-guarantee", re.compile(r"\b(guaranteed to win|100% chance of recovery|assured dismissal)\b", re.I),
+     "outcome guarantee phrasing", "high"),
 ]
+
+ALLOWED_DISCLAIMERS = (
+    re.compile(r"\bnot legal advice\b", re.I),
+    re.compile(r"\binformational purposes only\b", re.I),
+)
 
 TEXT_SUFFIXES = {
     ".md", ".txt", ".kt", ".kts", ".py", ".json", ".html", ".css", ".sh",
@@ -86,6 +95,8 @@ def main(argv: list[str]) -> int:
         except (UnicodeDecodeError, OSError):
             continue
         for no, line in enumerate(lines, 1):
+            if any(d.search(line) for d in ALLOWED_DISCLAIMERS):
+                continue
             for rule_id, pattern, message, severity in RULES:
                 match = pattern.search(line)
                 if match and (rel, rule_id) not in allowed:

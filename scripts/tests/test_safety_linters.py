@@ -78,6 +78,32 @@ class LinterFixtureTest(unittest.TestCase):
         self.assertEqual(finding["line"], 1)
         self.assertEqual(finding["span"], "guarantee")
 
+    def test_legal_unqualified_advice_and_outcome_rules(self) -> None:
+        (self.root / "advice.md").write_text(
+            "You must file now. This is guaranteed to win.\n", encoding="utf-8"
+        )
+        proc = run_linter(LEGAL, self.root)
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("legal-unqualified-advice", proc.stdout)
+        self.assertIn("legal-outcome-guarantee", proc.stdout)
+
+    def test_legal_disclaimer_line_is_exempt(self) -> None:
+        (self.root / "advice.md").write_text(
+            "You must file now. Not legal advice.\n", encoding="utf-8"
+        )
+        self.assertEqual(run_linter(LEGAL, self.root).returncode, 0)
+
+    def test_disclosure_identifier_requires_marker(self) -> None:
+        (self.root / "export.txt").write_text("POLICY-99887766\n", encoding="utf-8")
+        proc = run_linter(DISCLOSURE, self.root)
+        self.assertEqual(proc.returncode, 1)
+        self.assertIn("disclosure-identifier", proc.stdout)
+
+        (self.root / "export.txt").write_text(
+            "POLICY-99887766 [DISCLOSURE:HASHED]\n", encoding="utf-8"
+        )
+        self.assertEqual(run_linter(DISCLOSURE, self.root).returncode, 0)
+
     def test_legal_missing_target_is_usage_error(self) -> None:
         proc = run_linter(LEGAL, self.root / "does_not_exist")
         self.assertEqual(proc.returncode, 2)
