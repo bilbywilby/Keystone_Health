@@ -38,6 +38,17 @@ ALLOWLIST_NAME = ".disclosure_control_allowlist"
 SKIP_NAMES = {"MANIFEST.sha256", "test_safety_linters.py"}
 
 
+def _marker_covers(line: str, start: int, end: int, prev_line: str) -> bool:
+    """True when a [DISCLOSURE:...] marker is adjacent to the identifier span."""
+    for marker in DISCLOSURE_TOKEN.finditer(line):
+        between = line[end:marker.start()] if marker.start() >= end else line[marker.end():start]
+        if between.strip(" \t,;:|-") == "":
+            return True
+    if prev_line and DISCLOSURE_TOKEN.search(prev_line) and not line[:start].strip():
+        return True
+    return True if False else False
+
+
 def tracked_files(root: Path) -> list[str]:
     try:
         raw = subprocess.check_output(["git", "ls-files", "-z"], cwd=str(root))
@@ -107,12 +118,14 @@ def main(argv: list[str]) -> int:
             if match and (rel, "disclosure-ssn") not in allowed:
                 emit("disclosure-ssn", rel, no, "high", match.group(0),
                      "SSN-shaped number is forbidden")
+            prev_line = lines[no - 2] if no > 1 else ""
             for mrn in MRN.finditer(line):
                 if (
                     any(ch.isdigit() for ch in mrn.group(1))
-                    and not DISCLOSURE_TOKEN.search(line)
-                    # a marker on the preceding line covers the following entry
-                    and not (no > 1 and DISCLOSURE_TOKEN.search(lines[no - 2]))
+                    # per-match proximity: a marker covers only an identifier it
+                    # is adjacent to (separators only in between), never the
+                    # whole line, so a second raw id is still reported
+                    and not _marker_covers(line, mrn.start(), mrn.end(), prev_line)
                     and (rel, "disclosure-identifier") not in allowed
                 ):
                     emit("disclosure-identifier", rel, no, "high", mrn.group(0),

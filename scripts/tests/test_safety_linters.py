@@ -168,6 +168,14 @@ class LinterFixtureTest(unittest.TestCase):
         self.assertEqual(finding["span"], "123-45-6789")
         self.assertEqual(finding["line"], 1)
 
+    def test_legal_negated_guarantee_not_flagged(self) -> None:
+        (self.root / "neg.md").write_text(
+            "Outcomes are not guaranteed to win, and there is no 100% chance of recovery.\n",
+            encoding="utf-8",
+        )
+        proc = run_linter(LEGAL, self.root)
+        self.assertEqual(proc.returncode, 0, proc.stdout)
+
     def test_disclosure_short_structured_ids_flagged(self) -> None:
         (self.root / "export.txt").write_text("MRN-12345 and ACCT_9981\n", encoding="utf-8")
         proc = run_linter(DISCLOSURE, self.root)

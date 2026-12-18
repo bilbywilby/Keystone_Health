@@ -18,7 +18,7 @@ from pathlib import Path
 
 # rule id, pattern, message, severity
 RULES = [
-    ("legal-absolute-guarantee", re.compile(r"\bguarantee(d|s)?\b", re.I),
+    ("legal-absolute-guarantee", re.compile(r"\b(?<!not )(?<!no )(?<!never )guarantee(d|s)?\b", re.I),
      "avoid absolute guarantees in legal language", "medium"),
     ("legal-outcome-promise", re.compile(r"\bwill win\b", re.I),
      "avoid outcome promises", "high"),
@@ -30,7 +30,7 @@ RULES = [
      "do not assert attorney-client privilege", "high"),
     ("legal-unqualified-advice", re.compile(r"\b(you must file|your legal right is|this constitutes legal advice)\b", re.I),
      "unqualified legal advice phrasing", "high"),
-    ("legal-outcome-guarantee", re.compile(r"\b(guaranteed to win|100% chance of recovery|assured dismissal)\b", re.I),
+    ("legal-outcome-guarantee", re.compile(r"\b(?<!not )(?<!no )(?<!never )(guaranteed to win|100% chance of recovery|assured dismissal)\b", re.I),
      "outcome guarantee phrasing", "high"),
 ]
 
