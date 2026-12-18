@@ -58,3 +58,25 @@ This repository folds the Keystone Health projects in as Git subtrees, each keep
 - `pa_audit/`
 
 Each subtree keeps its own build files; the root `MANIFEST.sha256` is the single checksum ledger.
+
+
+## Python Backend Engine (SRC-01 through SRC-03)
+
+The Keystone Health forensic audit engine is now implemented in pure Python 3.12 standard library:
+
+- **`schema.py` (SRC-01)**: HMAC-SHA256 salted pseudonymization of all PII fields (SSN, DOB, MRN, Member ID, full name, street address); `ClaimRecord` immutable datamodel with `from_raw()` factory; `validate_denial_reason()` blacklisting vague tokens; `mask_pii_for_log()` for safe logging; schema version `SRC-01-2026-12-18`.
+
+- **`audit_engine.py` (SRC-02)**: Multi-statute compliance evaluation across five statutory regimes — FDCPA (abusive language, SOL time-barred), NSA (balance-billing violation), 501(r) ECA moratorium heuristic, and MPFS pricing ceiling. `evaluate_claim()` and `batch_evaluate()` return structured `ClaimAudit` with `RuleResult` outputs, `ClaimTag` assignments, and markdown summaries.
+
+- **`test_claim_fixtures.py` (SRC-03)**: Three standardized test cases for ingestion pipeline validation:
+  1. **Expired contract claim** — time-barred under PA 4-year statute of limitations
+  2. **Out-of-network emergency NSA claim** — balance-billing violation flag
+  3. **501(r) non-compliant billing** — ECA moratorium breach flag
+  All fixtures pass audit engine tag validation and export to `fixtures.json` for test suite consumption.
+
+These modules are air-gapped, zero-dependency, and designed for CLI import or integration into the Android app's downstream workflow.
+
+**Related repositories**:
+- [`bilbywilby/keystone-audit`](https://github.com/bilbywilby/keystone-audit) -- the PA medical-debt audit engine with its 105-test suite.
+- [`bilbywilby/keystone-health-ui`](https://github.com/bilbywilby/keystone-health-ui) -- Android Material 3 audit UI, export viewer, Ed25519 verifier and release tooling.
+- [`bilbywilby/keystone-mini-apps`](https://github.com/bilbywilby/keystone-mini-apps) -- signed AntiGem mini apps for the patient workflow.

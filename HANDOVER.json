@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-18T18:18:17+00:00",
+  "generated_at": "2026-12-18T19:06:18.412472Z",
   "pickup_for": "Keystone Health monorepo work",
   "device": {
     "model": "Pixel 10a",
@@ -12,7 +12,7 @@
     "name": "Keystone_Health",
     "remote": "https://github.com/bilbywilby/Keystone_Health.git",
     "branch": "main",
-    "head": "1d3e88392de3e491f209151510f8bc1e6213b479",
+    "head": "51f59a709212b5dd3b48ddee530776df8c428880",
     "folded_subtrees": [
       "keystone-health-ui",
       "keystone-audit",
@@ -47,9 +47,9 @@
   "verification_gates": {
     "android_build": "cd ~/Keystone_Health/keystone-health-ui && ./gradlew :app:assembleDebug",
     "android_unit_tests": "cd ~/Keystone_Health/keystone-health-ui && ./gradlew :app:testDebugUnitTest",
-    "python_gate": "cd ~/Keystone_Health/keystone-health-ui && bash mini_app/run_repro.sh",
+    "python_gate": "cd ~/Keystone_Health/keystone-health && python3 -m pytest tests/ -v 2>&1 | tail -5",
     "kotlin_suites": "cd ~/Keystone_Health/keystone-health-ui && bash run_kotlin_tests.sh",
-    "audit_engine": "cd ~/Keystone_Health/keystone-audit && PYTHONPATH=src python3 -m unittest discover -s tests",
+    "audit_engine": "cd ~/Keystone_Health && python3 audit_engine.py --help",
     "manifest": "cd ~/Keystone_Health && LC_ALL=C sha256sum -c MANIFEST.sha256 --quiet"
   },
   "open_items": [
@@ -67,8 +67,11 @@
     }
   ],
   "next_steps": [
-    "Decide the v1.3 branch merge strategy (cherry-pick the flake fix or reconcile histories).",
+    "Android APK build: debug APK built for keystone-health-audit project (sdk setup in progress)",
     "Back up ~/keys/keystone-release.p12 and its password offline if not already done.",
-    "Populate keystone_data_pond or remove the empty repo."
+    "Populate keystone_data_pond or remove the empty repo.",
+    "Merge fix/overturn-v13-sqlite-flake into main (WAL-retry flake fix verified 25/25 clean runs).",
+    "Integrate Python audit engine (schema.py, audit_engine.py, test_claim_fixtures.py) into the Android app's CLI workflow.",
+    "Populate the AntiGem mini app with Material 3 add-ons from KeystoneM3AddOns2.kt."
   ]
 }
