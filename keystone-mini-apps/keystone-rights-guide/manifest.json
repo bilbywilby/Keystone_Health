@@ -1,0 +1,10 @@
+{
+  "manifest_version": 1,
+  "id": "com.keystone.rightsguide",
+  "name": "Rights Guide",
+  "version": "1.0.0",
+  "description": "Bilingual EN/ES consumer rights browser for Pennsylvania health insurance",
+  "entry": "index.html",
+  "icon": "icon.png",
+  "theme_color": "#0D47A1"
+}
