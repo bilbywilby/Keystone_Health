@@ -1,0 +1,40 @@
+{
+  "record_id": "FX-NSA-002",
+  "source_type": "eob",
+  "patient": {
+    "name": "Marcus Lee",
+    "dob": "1975-08-21",
+    "ssn": "987-65-4321",
+    "address": "44 Oak Ave",
+    "state": "PA"
+  },
+  "provider": {
+    "name": "Keystone Hospital",
+    "npi": "1234567893",
+    "facility_type": "hospital",
+    "emergency_services": true,
+    "network_status": "out_of_network",
+    "state": "PA"
+  },
+  "payer": {
+    "name": "Acme Insurance",
+    "plan_type": "commercial",
+    "member_id": "M-99"
+  },
+  "debt": {
+    "principal_cents": 90000,
+    "date_of_service": "2026-01-10",
+    "statement_date": "2026-02-01"
+  },
+  "service_lines": [
+    {
+      "cpt": "99284",
+      "description": "Emergency department visit",
+      "units": 1,
+      "charge_cents": 180000,
+      "allowed_cents": 60000,
+      "patient_resp_cents": 90000,
+      "date_of_service": "2026-01-10"
+    }
+  ]
+}
