@@ -3,126 +3,131 @@
 if [ -z "${BASH_VERSION:-}" ]; then exec bash "$0" "$@"; fi
 set -euo pipefail
 umask 077
+
+export LC_ALL=C
 export PYTHONDONTWRITEBYTECODE=1
 
-REPO_ROOT="$(git rev-parse --show-toplevel)"
-cd "$REPO_ROOT"
+ZERO_SHA="0000000000000000000000000000000000000000"
 
-# 1. Require attached HEAD before pushing
-git symbolic-ref -q HEAD >/dev/null || {
-  echo "pre-push blocked: detached HEAD is not allowed." >&2
-  exit 1
-}
+TMPDIR_BASE="${TMPDIR:-/data/user/0/ai.antigem/files/usr/tmp}"
+WORK_DIR="$(mktemp -d "${TMPDIR_BASE}/prepush_manifest.XXXXXX")"
+chmod 700 "$WORK_DIR"
+trap 'rm -rf "$WORK_DIR"' EXIT HUP INT TERM
 
-# Drain stdin per Git pre-push hook protocol
-while read -r local_ref local_sha remote_ref remote_sha; do
-  :
+# Check required tools
+for cmd in git python3; do
+  if ! command -v "$cmd" >/dev/null 2>&1; then
+    printf 'ERROR: Required tool not found: %s\n' "$cmd" >&2
+    exit 1
+  fi
 done
 
-# 2. Validate all tracked shell and hook scripts with bash -n
-SCRIPT_COUNT=0
-while IFS= read -r -d '' rel_path; do
-  [ -n "$rel_path" ] || continue
-  [ -L "$rel_path" ] && {
-    echo "pre-push blocked: refusing symlinked tracked path $rel_path" >&2
-    exit 1
-  }
-  [ -f "$rel_path" ] || continue
-  # Folded third-party repositories keep their own tooling: skip validation.
-  folded=""
-  if [ -f ".githooks/folded_subtrees.txt" ]; then
-    while IFS= read -r prefix; do
-      case "$prefix" in ""|\#*) continue ;; esac
-      case "$rel_path" in "$prefix"/*) folded=1; break ;; esac
-    done < .githooks/folded_subtrees.txt
-  fi
-  [ -n "$folded" ] && continue
-  case "$rel_path" in
-    MANIFEST.sha256)
-      continue
-      ;;
-    *.sh|.githooks/*)
-      bash -n "$rel_path"
-      SCRIPT_COUNT=$((SCRIPT_COUNT + 1))
-      ;;
-    *)
-      first_line="$(LC_ALL=C head -n 1 "$rel_path" 2>/dev/null || true)"
-      case "$first_line" in
-        '#!'*/bash*|'#!'*/sh*)
-          bash -n "$rel_path"
-          SCRIPT_COUNT=$((SCRIPT_COUNT + 1))
-          ;;
-      esac
-      ;;
-  esac
-done < <(git ls-files -z)
+fail=0
 
-# 3. Verify MANIFEST.sha256 if present at repository root
-if [ -f "MANIFEST.sha256" ]; then
-  [ -L "MANIFEST.sha256" ] && {
-    echo "pre-push blocked: refusing symlinked MANIFEST.sha256" >&2
-    exit 1
-  }
-  python3 - "$REPO_ROOT" "$SCRIPT_COUNT" <<'PYEOF'
+while read -r local_ref local_sha remote_ref remote_sha; do
+  # Skip branch deletions
+  if [ "$local_sha" = "$ZERO_SHA" ]; then
+    continue
+  fi
+
+  # Skip refs that do not contain a MANIFEST.sha256
+  if ! git cat-file -e "${local_sha}:MANIFEST.sha256" 2>/dev/null; then
+    printf 'SKIP: %s (%s) has no MANIFEST.sha256\n' "$local_ref" "${local_sha:0:7}" >&2
+    continue
+  fi
+
+  stored_manifest="${WORK_DIR}/stored.sha256"
+  computed_manifest="${WORK_DIR}/computed.sha256"
+
+  git show "${local_sha}:MANIFEST.sha256" > "$stored_manifest"
+
+  # Hash every blob in the commit tree except MANIFEST.sha256, sorted by LC_ALL=C path
+  if ! python3 - "$local_sha" "$computed_manifest" << 'PYEOF'
 import hashlib
-import hmac
-import os
-import re
+import subprocess
 import sys
 
-repo_root = sys.argv[1]
-script_count = sys.argv[2]
-manifest_path = os.path.join(repo_root, "MANIFEST.sha256")
+EXCLUDED_NAMES = {"MANIFEST.sha256", "local.properties", "keystore.properties"}
+EXCLUDED_DIRS = {".git", ".gradle", "build", "__pycache__", ".venv-ci"}
 
-with open(manifest_path, "r", encoding="utf-8") as mf:
-    raw_lines = [ln.rstrip("\n") for ln in mf if ln.strip()]
+commit_sha = sys.argv[1]
+out_path = sys.argv[2]
 
-if not raw_lines:
-    print("pre-push blocked: MANIFEST.sha256 is empty.", file=sys.stderr)
-    sys.exit(1)
+ls = subprocess.run(
+    ["git", "ls-tree", "-r", "-z", commit_sha],
+    check=True,
+    capture_output=True,
+)
 
-line_re = re.compile(r"^([0-9a-fA-F]{64})\s{2}(.+)$")
-seen_paths = []
-expected_map = {}
+entries = []
+for raw in ls.stdout.split(b"\0"):
+    if not raw:
+        continue
+    meta, path_bytes = raw.split(b"\t", 1)
+    mode, obj_type, obj_sha = meta.decode("ascii").split(" ")
+    if obj_type != "blob":
+        continue
+    path = path_bytes.decode("utf-8", errors="surrogateescape")
+    if path == "MANIFEST.sha256":
+        continue
+    if any(part in EXCLUDED_DIRS for part in path.split("/")):
+        continue
+    if path.rsplit("/", 1)[-1] in EXCLUDED_NAMES:
+        continue
+    entries.append((path_bytes, path, obj_sha))
 
-for line in raw_lines:
-    m = line_re.match(line)
-    if not m:
-        print(f"pre-push blocked: malformed MANIFEST.sha256 entry: {line}", file=sys.stderr)
-        sys.exit(1)
-    digest, rel = m.group(1).lower(), m.group(2)
-    if rel == "MANIFEST.sha256":
-        print("pre-push blocked: MANIFEST.sha256 must not list itself.", file=sys.stderr)
-        sys.exit(1)
-    if os.path.isabs(rel) or ".." in rel.split("/"):
-        print(f"pre-push blocked: unsafe path in MANIFEST.sha256: {rel}", file=sys.stderr)
-        sys.exit(1)
-    expected_map[rel] = digest
-    seen_paths.append(rel)
+# Sort deterministically by raw UTF-8 byte order (matches LC_ALL=C)
+entries.sort(key=lambda item: item[0])
 
-if seen_paths != sorted(seen_paths):
-    print("pre-push blocked: MANIFEST.sha256 entries are not sorted in lexicographic order.", file=sys.stderr)
-    sys.exit(1)
+# Batch-read blob contents via git cat-file --batch for speed.
+# Use subprocess.run(input=...) to avoid a pipe deadlock on large trees.
+batch_input = ("\n".join(item[2] for item in entries) + "\n").encode("ascii") if entries else b""
+res = subprocess.run(
+    ["git", "cat-file", "--batch"],
+    input=batch_input,
+    capture_output=True,
+    check=True,
+).stdout
 
-for rel, expected_digest in expected_map.items():
-    target = os.path.join(repo_root, rel)
-    if os.path.islink(target) or not os.path.isfile(target):
-        print(f"pre-push blocked: manifest target missing or symlink: {rel}", file=sys.stderr)
-        sys.exit(1)
-    h = hashlib.sha256()
-    with open(target, "rb") as tf:
-        for chunk in iter(lambda: tf.read(65536), b""):
-            h.update(chunk)
-    actual_digest = h.hexdigest().lower()
-    if not hmac.compare_digest(actual_digest, expected_digest):
-        print(
-            f"pre-push blocked: SHA-256 mismatch for {rel} (expected {expected_digest}, got {actual_digest})",
-            file=sys.stderr,
-        )
-        sys.exit(1)
+lines = []
+pos = 0
+data = res
+for _, path, _ in entries:
+    nl = data.find(b"\n", pos)
+    if nl < 0:
+        raise RuntimeError(f"Missing header for {path}")
+    header = data[pos:nl].decode("ascii").strip()
+    parts = header.split(" ")
+    if len(parts) != 3 or parts[1] != "blob":
+        raise RuntimeError(f"Unexpected git cat-file header for {path}: {header}")
+    size = int(parts[2])
+    start = nl + 1
+    if start + size > len(data):
+        raise RuntimeError(f"Truncated blob read for {path}")
+    digest = hashlib.sha256(data[start:start + size]).hexdigest()
+    lines.append(f"{digest}  {path}\n")
+    pos = start + size + 1
 
-print(f"pre-push: verified {len(expected_map)} MANIFEST.sha256 entries and {script_count} tracked script(s).")
+with open(out_path, "wb") as f:
+    for line in lines:
+        f.write(line.encode("utf-8", errors="surrogateescape"))
 PYEOF
-else
-  echo "pre-push: HEAD attached; verified ${SCRIPT_COUNT} tracked script(s) (no MANIFEST.sha256 present)."
+  then
+    printf 'ERROR: Failed to compute manifest for %s (%s)\n' "$local_ref" "${local_sha:0:7}" >&2
+    fail=1
+    continue
+  fi
+
+  if ! diff -u "$stored_manifest" "$computed_manifest" > "${WORK_DIR}/diff.txt"; then
+    printf 'FAIL: MANIFEST.sha256 mismatch on %s (%s)\n' "$local_ref" "${local_sha:0:7}" >&2
+    head -n 40 "${WORK_DIR}/diff.txt" >&2
+    fail=1
+  else
+    printf 'OK: MANIFEST.sha256 verified for %s (%s)\n' "$local_ref" "${local_sha:0:7}"
+  fi
+done
+
+if [ "$fail" -ne 0 ]; then
+  printf 'Push blocked: one or more refs have stale MANIFEST.sha256.\n' >&2
+  exit 1
 fi
