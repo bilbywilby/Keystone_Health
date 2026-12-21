@@ -19,6 +19,22 @@ const val V13_RULES_VERSION: String = "PA-PY2027-v2.1"
 const val MAX_INTAKE_BYTES: Int = 20 * 1024 * 1024
 
 // --------------------------------------------------------------------------
+// Bilingual display
+// --------------------------------------------------------------------------
+
+enum class V13Language(val code: String, val label: String) {
+    EN("en", "English"),
+    ES("es", "Español")
+}
+
+/** Picks the active language, falling back to English when no translation exists. */
+fun localized(english: String, spanish: String, language: V13Language): String =
+    when (language) {
+        V13Language.EN -> english
+        V13Language.ES -> spanish.ifBlank { english }
+    }
+
+// --------------------------------------------------------------------------
 // Shared formatting helpers
 // --------------------------------------------------------------------------
 
@@ -53,7 +69,9 @@ enum class OverturnStatus(val labelEn: String, val labelEs: String) {
     DEADLINE_SOON("Deadline soon", "Plazo próximo"),
     PENDING_DOCS("Waiting for documents", "Esperando documentos"),
     UNDER_REVIEW("Under review", "En revisión"),
-    UPHELD("Decision upheld", "Decisión mantenida")
+    UPHELD("Decision upheld", "Decisión mantenida");
+
+    fun label(language: V13Language): String = localized(labelEn, labelEs, language)
 }
 
 enum class TriageFilter(val labelEn: String, val labelEs: String) {
@@ -61,6 +79,8 @@ enum class TriageFilter(val labelEn: String, val labelEs: String) {
     OVERTURN_ELIGIBLE("Overturn eligible", "Elegible"),
     DEADLINE_SOON("Deadline soon", "Plazo próximo"),
     PENDING_DOCS("Pending docs", "Docs pendientes");
+
+    fun label(language: V13Language): String = localized(labelEn, labelEs, language)
 
     fun matches(entry: OverturnTriageEntry): Boolean = when (this) {
         ALL -> true
@@ -97,7 +117,9 @@ enum class Urgency(val labelEn: String, val labelEs: String) {
     OVERDUE("Overdue", "Vencido"),
     DUE_SOON("Due within 7 days", "Vence en 7 días"),
     UPCOMING("Due this month", "Vence este mes"),
-    LATER("Later", "Más adelante")
+    LATER("Later", "Más adelante");
+
+    fun label(language: V13Language): String = localized(labelEn, labelEs, language)
 }
 
 fun urgencyFor(dueIso: String, todayIso: String): Urgency {
@@ -242,7 +264,10 @@ data class RuleExplanation(
     val disputeWording: String,
     val savingsCents: Long,
     val filingDeadlineIso: String,
-    val codeDefinitions: Map<String, String> = emptyMap()
+    val codeDefinitions: Map<String, String> = emptyMap(),
+    val whatHappenedEs: String = "",
+    val whichRuleAppliesEs: String = "",
+    val disputeWordingEs: String = ""
 ) {
     init {
         require(ruleId.isNotBlank()) { "ruleId must not be blank" }
@@ -250,6 +275,15 @@ data class RuleExplanation(
         require(savingsCents >= 0) { "savingsCents must be non-negative" }
         require(validIsoDate(filingDeadlineIso)) { "filingDeadlineIso must be yyyy-MM-dd" }
     }
+
+    fun whatHappenedText(language: V13Language): String =
+        localized(whatHappened, whatHappenedEs, language)
+
+    fun ruleAppliesText(language: V13Language): String =
+        localized(whichRuleApplies, whichRuleAppliesEs, language)
+
+    fun disputeWordingText(language: V13Language): String =
+        localized(disputeWording, disputeWordingEs, language)
 }
 
 /** Total estimated savings across rules, exact cents. */
@@ -268,7 +302,9 @@ enum class DeadlineKind(val labelEn: String, val labelEs: String) {
     APPEAL_WINDOW("Appeal window", "Ventana de apelación"),
     STATUTE_OF_LIMITATIONS("Statute of limitations", "Plazo legal"),
     DOCUMENT_REQUEST("Document request", "Solicitud de documentos"),
-    PAYER_RESPONSE("Payer response", "Respuesta del pagador")
+    PAYER_RESPONSE("Payer response", "Respuesta del pagador");
+
+    fun label(language: V13Language): String = localized(labelEn, labelEs, language)
 }
 
 data class DeadlineItem(
@@ -297,15 +333,29 @@ fun overdueCount(rows: List<TimelineRow>): Int =
     rows.count { it.urgency == Urgency.OVERDUE }
 
 /** Plain-text checklist exported through SAF; generated fully offline. */
-fun disputeChecklistText(rows: List<TimelineRow>): String = buildString {
-    appendLine("Keystone Health - dispute packet checklist")
-    appendLine("This is not legal advice.")
+fun disputeChecklistText(
+    rows: List<TimelineRow>,
+    language: V13Language = V13Language.EN
+): String = buildString {
+    if (language == V13Language.ES) {
+        appendLine("Keystone Health - lista de verificación del paquete de disputa")
+        appendLine("Esto no es asesoría legal.")
+    } else {
+        appendLine("Keystone Health - dispute packet checklist")
+        appendLine("This is not legal advice.")
+    }
     appendLine()
     for (row in rows) {
-        appendLine("[${row.urgency.labelEn}] ${row.item.dueIso}  ${row.item.title}")
-        appendLine("    ${row.item.kind.labelEn} / ${row.item.kind.labelEs}")
+        appendLine("[${row.urgency.label(language)}] ${row.item.dueIso}  ${row.item.title}")
+        appendLine("    ${row.item.kind.label(language)}")
         if (row.item.detail.isNotBlank()) appendLine("    ${row.item.detail}")
     }
     appendLine()
-    appendLine("Prepared offline on your device. No network access was used.")
+    appendLine(
+        if (language == V13Language.ES) {
+            "Preparado sin conexión en tu dispositivo. No se usó acceso a la red."
+        } else {
+            "Prepared offline on your device. No network access was used."
+        }
+    )
 }

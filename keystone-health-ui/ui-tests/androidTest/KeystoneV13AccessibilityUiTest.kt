@@ -18,6 +18,7 @@ import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -28,6 +29,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -63,14 +65,14 @@ class KeystoneV13AccessibilityUiTest {
         // Color is never the only signal: each chip carries a full label.
         composeTestRule
             .onAllNodesWithContentDescription(
-                "Status: Overturn eligible, Elegible para revocación",
+                "Status: Overturn eligible",
                 substring = true
             )
             .onFirst()
             .assertExists()
         composeTestRule
             .onAllNodesWithContentDescription(
-                "Urgency: Due within 7 days, Vence en 7 días",
+                "Urgency: Due within 7 days",
                 substring = true
             )
             .onFirst()
@@ -100,7 +102,7 @@ class KeystoneV13AccessibilityUiTest {
             .assertExists()
 
         composeTestRule
-            .onNodeWithContentDescription("Filter: Deadline soon, Plazo próximo")
+            .onNodeWithContentDescription("Filter: Deadline soon")
             .assertHasClickAction()
             .performClick()
             .assertIsSelected()
@@ -127,7 +129,7 @@ class KeystoneV13AccessibilityUiTest {
         TriageFilter.entries.forEach { option ->
             assertMinTouchHeight(
                 composeTestRule.onNodeWithContentDescription(
-                    "Filter: ${option.labelEn}, ${option.labelEs}"
+                    "Filter: ${option.label(V13Language.EN)}"
                 ),
                 48.dp
             )
@@ -265,7 +267,7 @@ class KeystoneV13AccessibilityUiTest {
 
         composeTestRule
             .onAllNodesWithContentDescription(
-                "Urgency: Overdue, Vencido",
+                "Urgency: Overdue",
                 substring = true
             )
             .onFirst()
@@ -316,6 +318,46 @@ class KeystoneV13AccessibilityUiTest {
 
         composeTestRule.onNodeWithText("Deadlines").performClick()
         composeTestRule.onNodeWithText("Appeal & legal deadlines").assertExists()
+    }
+
+    @Test
+    fun languageTogglePreservesFilterSearchAndScrollPosition() {
+        composeTestRule.setContent {
+            MaterialTheme { KeystoneV13Hub(todayIso = today) }
+        }
+
+        // Scroll: bring the last row on screen, then switch language.
+        composeTestRule
+            .onNodeWithTag("v13-triage-list")
+            .performScrollToNode(hasTestTag("v13-triage-row-CLM-DEMO-0004"))
+        composeTestRule
+            .onNodeWithTag("v13-triage-row-CLM-DEMO-0004")
+            .assertIsDisplayed()
+
+        composeTestRule
+            .onNodeWithContentDescription("Language: Español")
+            .assertHasClickAction()
+            .performClick()
+        composeTestRule
+            .onNodeWithTag("v13-triage-row-CLM-DEMO-0004")
+            .assertIsDisplayed()
+
+        // Filter + search: switch back, apply both, then toggle again.
+        composeTestRule.onNodeWithContentDescription("Language: English").performClick()
+        composeTestRule.onNodeWithContentDescription("Filter: Deadline soon").performClick()
+        composeTestRule.onNodeWithTag("v13-triage-search").performTextInput("CLM")
+
+        composeTestRule.onNodeWithContentDescription("Language: Español").performClick()
+
+        composeTestRule
+            .onNodeWithContentDescription("Filter: Plazo próximo")
+            .assertIsSelected()
+        composeTestRule
+            .onNodeWithTag("v13-triage-search")
+            .assertTextContains("CLM")
+        composeTestRule
+            .onNodeWithTag("v13-triage-row-CLM-DEMO-0002")
+            .assertExists()
     }
 
     @Test

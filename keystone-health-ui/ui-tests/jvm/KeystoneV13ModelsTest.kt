@@ -228,4 +228,52 @@ class KeystoneV13ModelsTest {
         assertTrue(text.contains("2027-01-04"))
         assertNotNull(rows.firstOrNull())
     }
+
+    @Test
+    fun localizedFallsBackToEnglishWhenSpanishIsBlank() {
+        assertEquals("Hello", localized("Hello", "", V13Language.ES))
+        assertEquals("Hola", localized("Hello", "Hola", V13Language.ES))
+        assertEquals("Hello", localized("Hello", "Hola", V13Language.EN))
+    }
+
+    @Test
+    fun checklistSpanishKeepsItemsAndTranslatesHeaders() {
+        val rows = timelineFor(
+            listOf(DeadlineItem("a", "Appeal filing", "2027-01-04", DeadlineKind.APPEAL_WINDOW)),
+            today
+        )
+        val text = disputeChecklistText(rows, V13Language.ES)
+        assertTrue(text.contains("Esto no es asesoría legal."))
+        assertTrue(text.contains("Ventana de apelación"))
+        assertTrue(text.contains("Appeal filing"))
+        assertFalse(text.contains("This is not legal advice."))
+    }
+
+    @Test
+    fun ruleSpanishTextFallsBackToEnglishWhenMissing() {
+        val rule = RuleExplanation(
+            ruleId = "R",
+            shortName = "Rule",
+            whatHappened = "English only.",
+            whichRuleApplies = "English rule.",
+            citation = "Test 1.1",
+            disputeWording = "English wording.",
+            savingsCents = 0,
+            filingDeadlineIso = "2027-01-01"
+        )
+        assertEquals("English only.", rule.whatHappenedText(V13Language.ES))
+        assertEquals("English only.", rule.whatHappenedText(V13Language.EN))
+
+        val translated = rule.copy(whatHappenedEs = "Solo español.")
+        assertEquals("Solo español.", translated.whatHappenedText(V13Language.ES))
+        assertEquals("English only.", translated.whatHappenedText(V13Language.EN))
+    }
+
+    @Test
+    fun samplesCarrySpanishRuleText() {
+        KeystoneV13Samples.ruleExplanations.forEach { rule ->
+            assertTrue("missing ES wording for ${rule.ruleId}", rule.disputeWordingEs.isNotBlank())
+            assertTrue(rule.whatHappenedText(V13Language.ES) != rule.whatHappened)
+        }
+    }
 }

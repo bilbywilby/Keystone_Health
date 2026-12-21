@@ -162,7 +162,7 @@ fun VarianceWaterfallView(
                 VarianceWaterfallRowCard(row)
             }
             item {
-                V13Disclaimer(Modifier.padding(top = 4.dp))
+                V13Disclaimer(modifier = Modifier.padding(top = 4.dp))
             }
         }
     }

@@ -70,6 +70,9 @@ object KeystoneV13Samples {
             whichRuleApplies = "Emergency services must be billed with in-network cost sharing, and the patient cannot be balance billed for that care.",
             citation = "45 CFR 149.110 / 149.620",
             disputeWording = "I am requesting a review of the cost sharing for emergency services under the No Surprises Act. The claim should be processed as in-network emergency care, and the balance-billed amount should be removed from patient responsibility.",
+            disputeWordingEs = "Solicito una revisión del costo compartido por servicios de emergencia bajo la Ley de No Sorpresas. El reclamo debe procesarse como atención de emergencia en la red y el monto facturado como saldo debe retirarse de la responsabilidad del paciente.",
+            whatHappenedEs = "Un médico de emergencia fuera de la red facturó muy por encima del monto en la red, y el plan pagó la parte fuera de la red en lugar del costo compartido en la red.",
+            whichRuleAppliesEs = "Los servicios de emergencia deben facturarse con el costo compartido en la red, y no se puede facturar el saldo al paciente por esa atención.",
             savingsCents = 200000,
             filingDeadlineIso = inDays(14),
             codeDefinitions = mapOf(
@@ -84,6 +87,9 @@ object KeystoneV13Samples {
             whichRuleApplies = "Nonprofit hospitals must have a written financial assistance policy and cannot take extraordinary collection actions before reasonable efforts to determine eligibility.",
             citation = "26 U.S.C. 501(r) / 26 CFR 1.501(r)-6",
             disputeWording = "Please confirm whether this account was screened for financial assistance under your 501(r) policy before the collection action, and provide the application and determination dates for this account.",
+            disputeWordingEs = "Por favor confirma si esta cuenta fue evaluada para asistencia financiera bajo su política 501(r) antes de la acción de cobro, y proporciona las fechas de solicitud y determinación para esta cuenta.",
+            whatHappenedEs = "Un hospital sin fines de lucro envió un aviso de cobro sin fecha de evaluación ni determinación de asistencia financiera visible en la cuenta.",
+            whichRuleAppliesEs = "Los hospitales sin fines de lucro deben tener una política escrita de asistencia financiera y no pueden tomar acciones extraordinarias de cobro antes de hacer esfuerzos razonables para determinar la elegibilidad.",
             savingsCents = 120000,
             filingDeadlineIso = inDays(30),
             codeDefinitions = mapOf(
@@ -97,6 +103,9 @@ object KeystoneV13Samples {
             whichRuleApplies = "Pennsylvania's surprise-billing and cost-sharing rules limit patient responsibility for certain protected services.",
             citation = "35 Pa.C.S. 7101 et seq.",
             disputeWording = "I am disputing the cost sharing applied to this claim under Pennsylvania's surprise billing protections and requesting a recalculation of patient responsibility.",
+            disputeWordingEs = "Disputo el costo compartido aplicado a este reclamo bajo las protecciones de facturación sorpresa de Pensilvania y solicito un recálculo de la responsabilidad del paciente.",
+            whatHappenedEs = "El explicativo de beneficios aplicó coinsurance a un servicio preventivo que debía cubrirse sin costo compartido.",
+            whichRuleAppliesEs = "Las reglas de facturación sorpresa y costo compartido de Pensilvania limitan la responsabilidad del paciente en ciertos servicios protegidos.",
             savingsCents = 45000,
             filingDeadlineIso = inDays(9),
             codeDefinitions = mapOf(
@@ -110,6 +119,9 @@ object KeystoneV13Samples {
             whichRuleApplies = "Fair debt collection rules require a validation notice with the amount, creditor, and dispute window.",
             citation = "73 P.S. 2270.1 / 15 U.S.C. 1692g",
             disputeWording = "This notice does not appear to include the required validation information. Please provide written validation of the debt, including the original creditor and an itemized amount.",
+            disputeWordingEs = "Este aviso no parece incluir la información de validación requerida. Por favor proporciona validación escrita de la deuda, incluyendo el acreedor original y un monto detallado.",
+            whatHappenedEs = "La carta de cobro no incluía el aviso de validación requerido para una primera comunicación.",
+            whichRuleAppliesEs = "Las reglas de cobro justo exigen un aviso de validación con el monto, el acreedor y el plazo para disputar.",
             savingsCents = 65000,
             filingDeadlineIso = inDays(25),
             codeDefinitions = mapOf(

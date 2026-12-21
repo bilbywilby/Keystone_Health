@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
@@ -61,6 +62,7 @@ import androidx.window.core.layout.WindowWidthSizeClass
 fun CaseOverturnTriageHub(
     entries: List<OverturnTriageEntry>,
     todayIso: String,
+    language: V13Language = V13Language.EN,
     onOpenRuleBreakdown: (OverturnTriageEntry) -> Unit = {},
     onStartDisputePacket: (OverturnTriageEntry) -> Unit = {},
     modifier: Modifier = Modifier
@@ -75,6 +77,7 @@ fun CaseOverturnTriageHub(
         filterTriageEntries(entries, filter, query, todayIso)
     }
     val selected = filtered.firstOrNull { it.claimId == selectedId } ?: filtered.firstOrNull()
+    val listState = rememberLazyListState()
     val useTwoPane = currentWindowAdaptiveInfo().windowSizeClass.windowWidthSizeClass !=
         WindowWidthSizeClass.COMPACT
 
@@ -92,12 +95,14 @@ fun CaseOverturnTriageHub(
                 TriageFilterStrip(
                     searchState = searchState,
                     filter = filter,
+                    language = language,
                     onFilterChange = { filter = it }
                 )
                 if (filtered.isEmpty()) {
-                    EmptyTriageState(Modifier.weight(1f))
+                    EmptyTriageState(Modifier.weight(1f), language)
                 } else {
                     LazyColumn(
+                        state = listState,
                         modifier = Modifier
                             .weight(1f)
                             .testTag("v13-triage-list"),
@@ -108,6 +113,7 @@ fun CaseOverturnTriageHub(
                             TriageRow(
                                 entry = entry,
                                 todayIso = todayIso,
+                                language = language,
                                 selected = useTwoPane && selected?.claimId == entry.claimId,
                                 onClick = {
                                     selectedId = entry.claimId
@@ -117,7 +123,7 @@ fun CaseOverturnTriageHub(
                         }
                     }
                 }
-                V13Disclaimer(Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                V13Disclaimer(language, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
             }
 
             if (useTwoPane) {
@@ -132,11 +138,12 @@ fun CaseOverturnTriageHub(
                         TriageDetail(
                             entry = selected,
                             todayIso = todayIso,
+                            language = language,
                             onOpenRuleBreakdown = onOpenRuleBreakdown,
                             onStartDisputePacket = onStartDisputePacket
                         )
                     } else {
-                        EmptyTriageDetail()
+                        EmptyTriageDetail(language)
                     }
                 }
             }
@@ -152,6 +159,7 @@ fun CaseOverturnTriageHub(
                 TriageDetail(
                     entry = selected,
                     todayIso = todayIso,
+                    language = language,
                     onOpenRuleBreakdown = onOpenRuleBreakdown,
                     onStartDisputePacket = onStartDisputePacket,
                     onBack = { showDetail = false }
@@ -166,6 +174,7 @@ fun CaseOverturnTriageHub(
 private fun TriageFilterStrip(
     searchState: androidx.compose.foundation.text.input.TextFieldState,
     filter: TriageFilter,
+    language: V13Language,
     onFilterChange: (TriageFilter) -> Unit
 ) {
     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
@@ -174,7 +183,7 @@ private fun TriageFilterStrip(
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("v13-triage-search"),
-            label = { Text("Search cases") },
+            label = { Text(localized("Search cases", "Buscar casos", language)) },
             leadingIcon = {
                 Icon(Icons.Outlined.Search, contentDescription = null)
             },
@@ -191,9 +200,9 @@ private fun TriageFilterStrip(
                 FilterChip(
                     selected = filter == option,
                     onClick = { onFilterChange(option) },
-                    label = { Text(option.labelEn) },
+                    label = { Text(option.label(language)) },
                     modifier = Modifier.semantics {
-                        contentDescription = "Filter: ${option.labelEn}, ${option.labelEs}"
+                        contentDescription = "Filter: ${option.label(language)}"
                     }
                 )
             }
@@ -206,6 +215,7 @@ private fun TriageFilterStrip(
 private fun TriageRow(
     entry: OverturnTriageEntry,
     todayIso: String,
+    language: V13Language,
     selected: Boolean,
     onClick: () -> Unit
 ) {
@@ -241,14 +251,18 @@ private fun TriageRow(
             }
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                V13StatusBadge(entry.status)
-                V13UrgencyBadge(urgencyFor(entry.appealDeadlineIso, todayIso))
+                V13StatusBadge(entry.status, language)
+                V13UrgencyBadge(urgencyFor(entry.appealDeadlineIso, todayIso), language)
             }
             Spacer(Modifier.height(6.dp))
             Text(
-                text = "Deadline ${entry.appealDeadlineIso}" +
+                text = localized("Deadline", "Fecha límite", language) + " ${entry.appealDeadlineIso}" +
                     if (entry.documentsPending > 0) {
-                        " · ${entry.documentsPending} document(s) pending"
+                        " · " + localized(
+                            "${entry.documentsPending} document(s) pending",
+                            "${entry.documentsPending} documento(s) pendientes",
+                            language
+                        )
                     } else {
                         ""
                     },
@@ -263,6 +277,7 @@ private fun TriageRow(
 private fun TriageDetail(
     entry: OverturnTriageEntry,
     todayIso: String,
+    language: V13Language = V13Language.EN,
     onOpenRuleBreakdown: (OverturnTriageEntry) -> Unit,
     onStartDisputePacket: (OverturnTriageEntry) -> Unit,
     onBack: (() -> Unit)? = null
@@ -276,7 +291,7 @@ private fun TriageDetail(
     ) {
         if (onBack != null) {
             OutlinedButton(onClick = onBack, modifier = Modifier.testTag("v13-triage-back")) {
-                Text("Back to cases")
+                Text(localized("Back to cases", "Volver a casos", language))
             }
         }
         Text(
@@ -290,27 +305,31 @@ private fun TriageDetail(
             fontFamily = FontFamily.Monospace,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        V13StatusBadge(entry.status)
+        V13StatusBadge(entry.status, language)
 
         ElevatedCard {
             Column(
                 modifier = Modifier.padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                V13SectionTitle("Amount review")
-                V13MoneyRow(label = "Billed", cents = entry.billedCents)
-                V13MoneyRow(label = "MPFS fair-market benchmark", cents = entry.benchmarkCents)
+                V13SectionTitle(localized("Amount review", "Revisión de montos", language))
+                V13MoneyRow(label = localized("Billed", "Facturado", language), cents = entry.billedCents)
+                V13MoneyRow(label = localized("MPFS fair-market benchmark", "Referencia justa de mercado MPFS", language), cents = entry.benchmarkCents)
                 HorizontalDivider()
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = "Difference",
+                        text = localized("Difference", "Diferencia", language),
                         modifier = Modifier.weight(1f),
                         style = MaterialTheme.typography.bodyMedium
                     )
                     V13VarianceChip(entry.varianceCents)
                 }
                 Text(
-                    text = "A positive difference means the bill is above the benchmark, not that it is wrong.",
+                    text = localized(
+                        "A positive difference means the bill is above the benchmark, not that it is wrong.",
+                        "Una diferencia positiva significa que la factura supera la referencia, no que sea incorrecta.",
+                        language
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -322,12 +341,12 @@ private fun TriageDetail(
                 modifier = Modifier.padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                V13SectionTitle("Deadline")
+                V13SectionTitle(localized("Deadline", "Fecha límite", language))
                 Row(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    V13UrgencyBadge(urgencyFor(entry.appealDeadlineIso, todayIso))
+                    V13UrgencyBadge(urgencyFor(entry.appealDeadlineIso, todayIso), language)
                     Text(
                         text = entry.appealDeadlineIso,
                         fontFamily = FontFamily.Monospace,
@@ -345,13 +364,21 @@ private fun TriageDetail(
                             modifier = Modifier.size(16.dp)
                         )
                         Text(
-                            text = "${entry.documentsPending} document(s) still needed",
+                            text = localized(
+                                "${entry.documentsPending} document(s) still needed",
+                                "${entry.documentsPending} documento(s) aún necesarios",
+                                language
+                            ),
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
                 }
                 Text(
-                    text = "Rules version ${entry.rulesVersion}",
+                    text = localized(
+                        "Rules version ${entry.rulesVersion}",
+                        "Versión de reglas ${entry.rulesVersion}",
+                        language
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -363,22 +390,22 @@ private fun TriageDetail(
                 onClick = { onOpenRuleBreakdown(entry) },
                 modifier = Modifier.weight(1f)
             ) {
-                Text("Rule breakdown")
+                Text(localized("Rule breakdown", "Desglose de reglas", language))
             }
             OutlinedButton(
                 onClick = { onStartDisputePacket(entry) },
                 modifier = Modifier.weight(1f)
             ) {
-                Text("Dispute packet")
+                Text(localized("Dispute packet", "Paquete de disputa", language))
             }
         }
 
-        V13Disclaimer()
+        V13Disclaimer(language)
     }
 }
 
 @Composable
-private fun EmptyTriageState(modifier: Modifier = Modifier) {
+private fun EmptyTriageState(modifier: Modifier = Modifier, language: V13Language = V13Language.EN) {
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -394,11 +421,15 @@ private fun EmptyTriageState(modifier: Modifier = Modifier) {
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = "No cases match this filter.",
+            text = localized("No cases match this filter.", "Ningún caso coincide con este filtro.", language),
             style = MaterialTheme.typography.titleMedium
         )
         Text(
-            text = "Clear the search or choose All to see every case.",
+            text = localized(
+                "Clear the search or choose All to see every case.",
+                "Borra la búsqueda o elige Todos para ver cada caso.",
+                language
+            ),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -406,7 +437,7 @@ private fun EmptyTriageState(modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun EmptyTriageDetail() {
+private fun EmptyTriageDetail(language: V13Language = V13Language.EN) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -421,7 +452,11 @@ private fun EmptyTriageDetail() {
             tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
         Text(
-            text = "Select a case to review the amounts and deadline.",
+            text = localized(
+                "Select a case to review the amounts and deadline.",
+                "Selecciona un caso para revisar los montos y la fecha límite.",
+                language
+            ),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

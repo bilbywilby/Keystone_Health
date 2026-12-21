@@ -64,6 +64,7 @@ import androidx.compose.ui.unit.dp
 fun StatutoryRuleBreakdownView(
     rules: List<RuleExplanation>,
     todayIso: String,
+    language: V13Language = V13Language.EN,
     modifier: Modifier = Modifier,
     onCopyDisputeWording: ((String) -> Unit)? = null
 ) {
@@ -76,7 +77,14 @@ fun StatutoryRuleBreakdownView(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Icon(Icons.Outlined.Info, contentDescription = null)
-            Text("No rule matches to explain yet.", style = MaterialTheme.typography.bodyMedium)
+            Text(
+                text = localized(
+                    "No rule matches to explain yet.",
+                    "Aún no hay reglas coincidentes para explicar.",
+                    language
+                ),
+                style = MaterialTheme.typography.bodyMedium
+            )
         }
         return
     }
@@ -90,7 +98,8 @@ fun StatutoryRuleBreakdownView(
         RuleSummaryHeader(
             totalCents = totalSavingsCents(rules),
             deadlineIso = earliestDeadline(rules),
-            todayIso = todayIso
+            todayIso = todayIso,
+            language = language
         )
         HorizontalPager(
             state = pagerState,
@@ -104,6 +113,7 @@ fun StatutoryRuleBreakdownView(
                 rule = rules[page],
                 todayIso = todayIso,
                 active = pagerState.currentPage == page,
+                language = language,
                 onCopyDisputeWording = onCopyDisputeWording
             )
         }
@@ -134,7 +144,12 @@ fun StatutoryRuleBreakdownView(
 }
 
 @Composable
-private fun RuleSummaryHeader(totalCents: Long, deadlineIso: String?, todayIso: String) {
+private fun RuleSummaryHeader(
+    totalCents: Long,
+    deadlineIso: String?,
+    todayIso: String,
+    language: V13Language
+) {
     ElevatedCard(
         modifier = Modifier
             .fillMaxWidth()
@@ -144,7 +159,7 @@ private fun RuleSummaryHeader(totalCents: Long, deadlineIso: String?, todayIso: 
             modifier = Modifier.padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-            V13SectionTitle("Estimated savings at stake")
+            V13SectionTitle(localized("Estimated savings at stake", "Ahorro estimado en juego", language))
             Text(
                 text = formatUsdCents(totalCents),
                 style = MaterialTheme.typography.headlineSmall,
@@ -156,15 +171,23 @@ private fun RuleSummaryHeader(totalCents: Long, deadlineIso: String?, todayIso: 
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    V13UrgencyBadge(urgencyFor(deadlineIso, todayIso))
+                    V13UrgencyBadge(urgencyFor(deadlineIso, todayIso), language)
                     Text(
-                        text = "Next filing deadline $deadlineIso",
+                        text = localized(
+                            "Next filing deadline $deadlineIso",
+                            "Próxima fecha límite de presentación $deadlineIso",
+                            language
+                        ),
                         style = MaterialTheme.typography.bodySmall
                     )
                 }
             }
             Text(
-                text = "Estimates are informational and depend on the payer's review - not a promise of payment.",
+                text = localized(
+                    "Estimates are informational and depend on the payer's review - not a promise of payment.",
+                    "Los estimados son informativos y dependen de la revisión del pagador: no son una promesa de pago.",
+                    language
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -178,6 +201,7 @@ private fun RuleCard(
     rule: RuleExplanation,
     todayIso: String,
     active: Boolean,
+    language: V13Language,
     onCopyDisputeWording: ((String) -> Unit)?
 ) {
     var expanded by rememberSaveable(rule.ruleId) { mutableStateOf(true) }
@@ -210,23 +234,36 @@ private fun RuleCard(
                 IconButton(onClick = { expanded = !expanded }) {
                     Icon(
                         imageVector = if (expanded) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                        contentDescription = if (expanded) "Collapse rule" else "Expand rule"
+                        contentDescription = if (expanded) {
+                            localized("Collapse rule", "Ocultar regla", language)
+                        } else {
+                            localized("Expand rule", "Mostrar regla", language)
+                        }
                     )
                 }
             }
 
             if (expanded) {
-                RuleSection("What happened", rule.whatHappened)
-                RuleSection("Which rule applies", rule.whichRuleApplies)
                 RuleSection(
-                    title = "Copyable dispute wording",
-                    body = rule.disputeWording,
+                    title = localized("What happened", "Qué sucedió", language),
+                    body = rule.whatHappenedText(language),
+                    language = language
+                )
+                RuleSection(
+                    title = localized("Which rule applies", "Qué regla aplica", language),
+                    body = rule.ruleAppliesText(language),
+                    language = language
+                )
+                RuleSection(
+                    title = localized("Copyable dispute wording", "Texto de disputa para copiar", language),
+                    body = rule.disputeWordingText(language),
                     copyable = true,
+                    language = language,
                     onCopy = onCopyDisputeWording
                 )
 
                 if (rule.codeDefinitions.isNotEmpty()) {
-                    V13SectionTitle("Billing codes")
+                    V13SectionTitle(localized("Billing codes", "Códigos de facturación", language))
                     Row(
                         modifier = Modifier.horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -242,9 +279,13 @@ private fun RuleCard(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    V13UrgencyBadge(urgencyFor(rule.filingDeadlineIso, todayIso))
+                    V13UrgencyBadge(urgencyFor(rule.filingDeadlineIso, todayIso), language)
                     Text(
-                        text = "Next action: file or request review by ${rule.filingDeadlineIso}.",
+                        text = localized(
+                            "Next action: file or request review by ${rule.filingDeadlineIso}.",
+                            "Próximo paso: presenta o solicita revisión antes del ${rule.filingDeadlineIso}.",
+                            language
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.weight(1f)
                     )
@@ -258,6 +299,7 @@ private fun RuleCard(
 private fun RuleSection(
     title: String,
     body: String,
+    language: V13Language,
     copyable: Boolean = false,
     onCopy: ((String) -> Unit)? = null
 ) {
@@ -271,7 +313,7 @@ private fun RuleSection(
                         if (onCopy != null) onCopy(body) else copyToClipboard(context, title, body)
                     }
                 ) {
-                    Icon(Icons.Outlined.ContentCopy, contentDescription = "Copy $title")
+                    Icon(Icons.Outlined.ContentCopy, contentDescription = localized("Copy", "Copiar", language) + " " + title)
                 }
             }
         }

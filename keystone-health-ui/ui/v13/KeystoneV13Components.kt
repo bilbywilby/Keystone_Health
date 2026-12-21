@@ -30,7 +30,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun V13StatusBadge(status: OverturnStatus, modifier: Modifier = Modifier) {
+fun V13StatusBadge(
+    status: OverturnStatus,
+    language: V13Language = V13Language.EN,
+    modifier: Modifier = Modifier
+) {
     val scheme = MaterialTheme.colorScheme
     val container: Color
     val content: Color
@@ -53,7 +57,7 @@ fun V13StatusBadge(status: OverturnStatus, modifier: Modifier = Modifier) {
     }
     Surface(
         modifier = modifier.semantics {
-            contentDescription = "Status: ${status.labelEn}, ${status.labelEs}"
+            contentDescription = "Status: ${status.label(language)}"
         },
         shape = MaterialTheme.shapes.small,
         color = container,
@@ -76,7 +80,7 @@ fun V13StatusBadge(status: OverturnStatus, modifier: Modifier = Modifier) {
                 modifier = Modifier.size(16.dp)
             )
             Text(
-                text = "${status.labelEn} · ${status.labelEs}",
+                text = status.label(language),
                 style = MaterialTheme.typography.labelMedium
             )
         }
@@ -84,7 +88,11 @@ fun V13StatusBadge(status: OverturnStatus, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun V13UrgencyBadge(urgency: Urgency, modifier: Modifier = Modifier) {
+fun V13UrgencyBadge(
+    urgency: Urgency,
+    language: V13Language = V13Language.EN,
+    modifier: Modifier = Modifier
+) {
     val scheme = MaterialTheme.colorScheme
     val container: Color
     val content: Color
@@ -104,7 +112,7 @@ fun V13UrgencyBadge(urgency: Urgency, modifier: Modifier = Modifier) {
     }
     Surface(
         modifier = modifier.semantics {
-            contentDescription = "Urgency: ${urgency.labelEn}, ${urgency.labelEs}"
+            contentDescription = "Urgency: ${urgency.label(language)}"
         },
         shape = MaterialTheme.shapes.small,
         color = container,
@@ -126,7 +134,7 @@ fun V13UrgencyBadge(urgency: Urgency, modifier: Modifier = Modifier) {
                 modifier = Modifier.size(14.dp)
             )
             Text(
-                text = "${urgency.labelEn} · ${urgency.labelEs}",
+                text = urgency.label(language),
                 style = MaterialTheme.typography.labelSmall
             )
         }
@@ -194,9 +202,13 @@ fun V13MoneyRow(
 }
 
 @Composable
-fun V13Disclaimer(modifier: Modifier = Modifier) {
+fun V13Disclaimer(language: V13Language = V13Language.EN, modifier: Modifier = Modifier) {
     Text(
-        text = "Informational only. This is not legal advice. Verify dates, amounts and eligibility before sending any dispute.",
+        text = localized(
+            "Informational only. This is not legal advice. Verify dates, amounts and eligibility before sending any dispute.",
+            "Solo informativo. Esto no es asesoría legal. Verifica fechas, montos y elegibilidad antes de enviar cualquier disputa.",
+            language
+        ),
         modifier = modifier,
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant

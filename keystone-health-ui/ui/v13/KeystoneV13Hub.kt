@@ -1,10 +1,19 @@
 package com.keystone.health.ui.v13
 
 // Entry point for the v1.3 Material 3 views: one scrollable tab row over the
-// four screens. State stays immutable and flows down; events flow up.
+// four screens plus the EN/ES toggle bar. State stays immutable and flows
+// down; events flow up. Language and tab state are rememberSaveable, so they
+// survive configuration changes, and each screen keeps its own filter, search
+// and scroll state while the language toggles.
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Balance
 import androidx.compose.material.icons.outlined.Event
@@ -15,6 +24,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,8 +34,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 
@@ -39,6 +54,50 @@ enum class V13Destination(
     DEADLINES("Deadline & Appeal Timeline", "Deadlines", Icons.Outlined.Event)
 }
 
+/**
+ * EN/ES toggle bar. Uses the segmented-button group available in the pinned
+ * material3 version (ButtonGroup/ToggleButton are not public there yet).
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun V13LanguageToggleBar(
+    language: V13Language,
+    onLanguageChange: (V13Language) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.End
+    ) {
+        Text(
+            text = "EN/ES",
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.width(8.dp))
+        SingleChoiceSegmentedButtonRow {
+            V13Language.entries.forEachIndexed { index, option ->
+                SegmentedButton(
+                    selected = language == option,
+                    onClick = { onLanguageChange(option) },
+                    shape = SegmentedButtonDefaults.itemShape(
+                        index = index,
+                        count = V13Language.entries.size
+                    ),
+                    modifier = Modifier.semantics {
+                        contentDescription = "Language: ${option.label}"
+                    }
+                ) {
+                    Text(option.label)
+                }
+            }
+        }
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun KeystoneV13Hub(
@@ -50,6 +109,7 @@ fun KeystoneV13Hub(
     modifier: Modifier = Modifier
 ) {
     var destination by rememberSaveable { mutableStateOf(V13Destination.TRIAGE) }
+    var language by rememberSaveable { mutableStateOf(V13Language.EN) }
 
     Column(modifier.fillMaxSize()) {
         PrimaryScrollableTabRow(
@@ -67,10 +127,16 @@ fun KeystoneV13Hub(
             }
         }
 
+        V13LanguageToggleBar(
+            language = language,
+            onLanguageChange = { language = it }
+        )
+
         when (destination) {
             V13Destination.TRIAGE -> CaseOverturnTriageHub(
                 entries = triageEntries,
                 todayIso = todayIso,
+                language = language,
                 onOpenRuleBreakdown = { destination = V13Destination.RULES },
                 onStartDisputePacket = { destination = V13Destination.DEADLINES },
                 modifier = Modifier.weight(1f)
@@ -83,6 +149,7 @@ fun KeystoneV13Hub(
             V13Destination.RULES -> StatutoryRuleBreakdownView(
                 rules = rules,
                 todayIso = todayIso,
+                language = language,
                 modifier = Modifier.weight(1f)
             )
 
@@ -94,6 +161,7 @@ fun KeystoneV13Hub(
             V13Destination.DEADLINES -> DeadlineTimelineTracker(
                 items = deadlines,
                 todayIso = todayIso,
+                language = language,
                 modifier = Modifier.weight(1f)
             )
         }

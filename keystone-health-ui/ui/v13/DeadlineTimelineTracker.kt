@@ -57,6 +57,7 @@ import java.time.ZoneOffset
 fun DeadlineTimelineTracker(
     items: List<DeadlineItem>,
     todayIso: String,
+    language: V13Language = V13Language.EN,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -74,7 +75,7 @@ fun DeadlineTimelineTracker(
     ) { uri ->
         if (uri != null) {
             context.contentResolver.openOutputStream(uri)?.use { out ->
-                out.write(disputeChecklistText(rows).toByteArray(Charsets.UTF_8))
+                out.write(disputeChecklistText(rows, language).toByteArray(Charsets.UTF_8))
             }
         }
     }
@@ -93,9 +94,13 @@ fun DeadlineTimelineTracker(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Column(Modifier.weight(1f)) {
-                        V13SectionTitle("Appeal & legal deadlines")
+                        V13SectionTitle(localized("Appeal & legal deadlines", "Plazos de apelación y legales", language))
                         Text(
-                            text = "${rows.size} deadline(s) · ${overdueCount(rows)} overdue",
+                            text = localized(
+                                "${rows.size} deadline(s) · ${overdueCount(rows)} overdue",
+                                "${rows.size} plazo(s) · ${overdueCount(rows)} vencido(s)",
+                                language
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -105,7 +110,7 @@ fun DeadlineTimelineTracker(
                         modifier = Modifier.testTag("v13-deadline-add")
                     ) {
                         Icon(Icons.Outlined.Add, contentDescription = null)
-                        Text("Add")
+                        Text(localized("Add", "Agregar", language))
                     }
                 }
                 Box(Modifier.height(8.dp))
@@ -114,7 +119,8 @@ fun DeadlineTimelineTracker(
                 TimelineRowItem(
                     row = row,
                     isFirst = index == 0,
-                    isLast = index == rows.lastIndex
+                    isLast = index == rows.lastIndex,
+                    language = language
                 )
             }
         }
@@ -133,11 +139,11 @@ fun DeadlineTimelineTracker(
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        text = "Dispute packet checklist",
+                        text = localized("Dispute packet checklist", "Lista de verificación de disputa", language),
                         style = MaterialTheme.typography.titleSmall
                     )
                     Text(
-                        text = "Exports offline as a text file.",
+                        text = localized("Exports offline as a text file.", "Se exporta sin conexión como archivo de texto.", language),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -148,7 +154,7 @@ fun DeadlineTimelineTracker(
                     modifier = Modifier.testTag("v13-deadline-export")
                 ) {
                     Icon(Icons.Outlined.Download, contentDescription = null)
-                    Text("Export")
+                    Text(localized("Export", "Exportar", language))
                 }
             }
         }
@@ -171,20 +177,30 @@ fun DeadlineTimelineTracker(
                                 .toString()
                             localItems = localItems + DeadlineItem(
                                 id = "local-$millis",
-                                title = "Reminder added on this device",
+                                title = localized(
+                                    "Reminder added on this device",
+                                    "Recordatorio agregado en este dispositivo",
+                                    language
+                                ),
                                 dueIso = dueIso,
                                 kind = DeadlineKind.DOCUMENT_REQUEST,
-                                detail = "Local only - not saved after the app closes."
+                                detail = localized(
+                                    "Local only - not saved after the app closes.",
+                                    "Solo local: no se guarda al cerrar la aplicación.",
+                                    language
+                                )
                             )
                         }
                         showDatePicker = false
                     }
                 ) {
-                    Text("Add reminder")
+                    Text(localized("Add reminder", "Agregar recordatorio", language))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showDatePicker = false }) { Text("Cancel") }
+                TextButton(onClick = { showDatePicker = false }) {
+                    Text(localized("Cancel", "Cancelar", language))
+                }
             }
         ) {
             DatePicker(state = datePickerState)
@@ -193,7 +209,12 @@ fun DeadlineTimelineTracker(
 }
 
 @Composable
-private fun TimelineRowItem(row: TimelineRow, isFirst: Boolean, isLast: Boolean) {
+private fun TimelineRowItem(
+    row: TimelineRow,
+    isFirst: Boolean,
+    isLast: Boolean,
+    language: V13Language
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -231,11 +252,11 @@ private fun TimelineRowItem(row: TimelineRow, isFirst: Boolean, isLast: Boolean)
             headlineContent = { Text(row.item.title) },
             supportingContent = {
                 Text(
-                    text = "${row.item.kind.labelEn} · ${row.item.kind.labelEs} · due ${row.item.dueIso}",
+                    text = "${row.item.kind.label(language)} · ${localized("due", "vence", language)} ${row.item.dueIso}",
                     style = MaterialTheme.typography.bodySmall
                 )
             },
-            trailingContent = { V13UrgencyBadge(row.urgency) },
+            trailingContent = { V13UrgencyBadge(row.urgency, language) },
             modifier = Modifier.weight(1f)
         )
     }
