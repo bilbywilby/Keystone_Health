@@ -29,6 +29,12 @@ java -jar verify.jar
 
 Expected: `OK: N checks passed`.
 
+## Monorepo
+
+This repository folds several Keystone projects. For the full map, invariants
+and CI overview read [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md); for
+contributing see [`CONTRIBUTING.md`](CONTRIBUTING.md).
+
 ## Related repositories
 
 - [`bilbywilby/keystone-audit`](https://github.com/bilbywilby/keystone-audit) -- the PA medical-debt audit engine (`schema.py`, `audit_engine.py`, `cli.py`) with its 105-test suite.

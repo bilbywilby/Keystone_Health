@@ -1,0 +1,43 @@
+name: Bug report
+description: Something in the Keystone Health monorepo does not work
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. **Do not paste real member data, documents,
+        salts or keys** - use synthetic examples.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, what happened instead?
+    validations:
+      required: true
+  - type: input
+    id: component
+    attributes:
+      label: Component
+      description: e.g. keystone-health-ui, src/audit_engine.py, Pennsylvania_Health_Insurance_2026
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. ...
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Relevant output
+      description: Paste error output with PII removed.
+      render: shell
+  - type: input
+    id: version
+    attributes:
+      label: Commit or version
