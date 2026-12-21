@@ -16,3 +16,6 @@ backups/
 data/
 scratch/
 firetv_adb_status.txt
+
+# Kotlin source package named "data" is source, not runtime data
+!keystone-health-ui/src/main/kotlin/com/keystone/health/data/
