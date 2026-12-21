@@ -241,4 +241,13 @@ object KeystoneV13Samples {
             sourceLabel = "GitHub release (synthetic placeholder)"
         )
     )
+
+    // Audit queue placeholders for the queue/FAB dashboard.
+    val queueEntries: List<AuditQueueEntry> = listOf(
+        AuditQueueEntry("CLM-DEMO-0001", OverturnStatus.OVERTURN_ELIGIBLE, inDays(5), 44000),
+        AuditQueueEntry("CLM-DEMO-0002", OverturnStatus.DEADLINE_SOON, inDays(2), 33000),
+        AuditQueueEntry("CLM-DEMO-0003", OverturnStatus.PENDING_DOCS, inDays(21), 2500),
+        AuditQueueEntry("CLM-DEMO-0004", OverturnStatus.UNDER_REVIEW, inDays(40), 0),
+        AuditQueueEntry("CLM-DEMO-0005", OverturnStatus.UPHELD, inDays(-3), 60000)
+    )
 }

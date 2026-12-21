@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Balance
 import androidx.compose.material.icons.outlined.Event
+import androidx.compose.material.icons.outlined.FactCheck
 import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Policy
 import androidx.compose.material.icons.outlined.Shield
@@ -54,7 +55,8 @@ enum class V13Destination(
     VARIANCE("Variance Waterfall (PA claims)", "Variance", Icons.Outlined.Balance),
     ESTIMATOR("Precision Cost & Variance Estimator", "Estimate", Icons.Outlined.Balance),
     DEADLINES("Deadline & Appeal Timeline", "Deadlines", Icons.Outlined.Event),
-    RELEASE("Release & Data-Pack Integrity", "Release", Icons.Outlined.Shield)
+    RELEASE("Release & Data-Pack Integrity", "Release", Icons.Outlined.Shield),
+    QUEUE("Audit Queue & Actions", "Queue", Icons.Outlined.FactCheck)
 }
 
 /**
@@ -167,6 +169,12 @@ fun KeystoneV13Hub(
             )
 
             V13Destination.RELEASE -> ReleaseIntegrityVerifier(
+                language = language,
+                modifier = Modifier.weight(1f)
+            )
+
+            V13Destination.QUEUE -> AuditQueueView(
+                todayIso = todayIso,
                 language = language,
                 modifier = Modifier.weight(1f)
             )
