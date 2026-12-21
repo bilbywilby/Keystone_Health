@@ -35,18 +35,18 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3AdaptiveApi::class)
 @Composable
-fun <T> KeystoneV13ListDetailScaffold(
-    navigator: ThreePaneScaffoldNavigator<T>,
-    supportingState: SupportingPaneState<T>,
+fun <K, P> KeystoneV13ListDetailScaffold(
+    navigator: ThreePaneScaffoldNavigator<K>,
+    supportingState: SupportingPaneState<P>,
     language: V13Language,
     onTogglePinSupporting: () -> Unit,
     onDismissSupporting: () -> Unit,
     listContent: @Composable () -> Unit,
     detailContent: @Composable (onOpenSupporting: () -> Unit) -> Unit,
-    supportingContent: @Composable (T) -> Unit,
+    supportingContent: @Composable (P) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val supportingAdapted = navigator.scaffoldValue[ListDetailPaneScaffoldRole.Supporting]
+    val supportingAdapted = navigator.scaffoldValue[ListDetailPaneScaffoldRole.Extra]
     val showSupportingSlot = supportingState.isVisible &&
         supportingAdapted != PaneAdaptedValue.Hidden
     val scope = rememberCoroutineScope()
@@ -60,11 +60,11 @@ fun <T> KeystoneV13ListDetailScaffold(
         detailPane = {
             detailContent {
                 scope.launch {
-                    navigator.navigateTo(ListDetailPaneScaffoldRole.Supporting)
+                    navigator.navigateTo(ListDetailPaneScaffoldRole.Extra)
                 }
             }
         },
-        supportingPane = {
+        extraPane = {
             val payload = supportingState.payload
             if (showSupportingSlot && payload != null) {
                 SupportingPaneFrame(
