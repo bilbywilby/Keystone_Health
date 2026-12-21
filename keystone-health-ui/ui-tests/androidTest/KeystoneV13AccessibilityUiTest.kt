@@ -17,7 +17,7 @@ import androidx.compose.ui.test.assertDoesNotExist
 import androidx.compose.ui.test.assertExists
 import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
-import androidx.compose.ui.test.assertIsOn
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -103,7 +103,7 @@ class KeystoneV13AccessibilityUiTest {
             .onNodeWithContentDescription("Filter: Deadline soon, Plazo próximo")
             .assertHasClickAction()
             .performClick()
-            .assertIsOn()
+            .assertIsSelected()
 
         composeTestRule
             .onNodeWithTag("v13-triage-row-CLM-DEMO-0002")

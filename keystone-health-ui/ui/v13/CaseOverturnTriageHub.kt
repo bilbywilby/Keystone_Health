@@ -30,7 +30,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,7 +38,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.Composable
@@ -57,7 +56,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.window.core.layout.WindowWidthSizeClass
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun CaseOverturnTriageHub(
     entries: List<OverturnTriageEntry>,
@@ -162,7 +161,7 @@ fun CaseOverturnTriageHub(
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun TriageFilterStrip(
     searchState: androidx.compose.foundation.text.input.TextFieldState,
@@ -189,15 +188,14 @@ private fun TriageFilterStrip(
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             TriageFilter.entries.forEach { option ->
-                ToggleButton(
-                    checked = filter == option,
-                    onCheckedChange = { checked -> if (checked) onFilterChange(option) },
+                FilterChip(
+                    selected = filter == option,
+                    onClick = { onFilterChange(option) },
+                    label = { Text(option.labelEn) },
                     modifier = Modifier.semantics {
                         contentDescription = "Filter: ${option.labelEn}, ${option.labelEs}"
                     }
-                ) {
-                    Text(option.labelEn)
-                }
+                )
             }
         }
     }
