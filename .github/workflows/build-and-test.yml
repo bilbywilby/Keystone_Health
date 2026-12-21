@@ -33,6 +33,13 @@ jobs:
       - name: Run JVM unit tests
         run: ./gradlew test --console=plain
 
+      - name: Upload unit test results on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unit-test-results
+          path: keystone-health-ui/app/build/test-results/testDebugUnitTest/
+
       # Instrumented tests need a connected device or emulator; run them
       # locally with ./gradlew connectedAndroidTest when one is available.
 

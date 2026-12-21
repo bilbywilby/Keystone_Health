@@ -102,21 +102,21 @@ class SafDocumentWriter(
 
     /**
      * Tries a truncating "wt" stream first (so re-exports do not append to an
-     * old file) and falls back to the plain stream for providers that reject
-     * the mode.
+     * old file) and falls back to the classic "w" mode for providers that
+     * reject "wt". Both are mode-explicit on purpose: the one-argument
+     * openOutputStream has legacy fallbacks that can return a no-op stream
+     * instead of failing, which would hide an unwritable destination.
      */
     private fun openDestinationStream(uri: Uri): OutputStream? {
-        val truncating = try {
-            contentResolver.openOutputStream(uri, "wt")
-        } catch (e: Exception) {
-            null
+        for (mode in listOf("wt", "w")) {
+            try {
+                val stream = contentResolver.openOutputStream(uri, mode)
+                if (stream != null) return stream
+            } catch (e: Exception) {
+                // Try the next mode; a null result means the open failed.
+            }
         }
-        if (truncating != null) return truncating
-        return try {
-            contentResolver.openOutputStream(uri)
-        } catch (e: Exception) {
-            null
-        }
+        return null
     }
 
     private fun sha256Hex(bytes: ByteArray): String =
