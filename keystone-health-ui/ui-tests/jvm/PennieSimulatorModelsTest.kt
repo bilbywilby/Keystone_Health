@@ -57,12 +57,32 @@ class PennieSimulatorModelsTest {
 
     @Test
     fun repaymentCapsFollowTheFplBandAndHouseholdSize() {
-        assertEquals(37_500L, repaymentCapCents(BigDecimal("150"), 1))
-        assertEquals(75_000L, repaymentCapCents(BigDecimal("150"), 3))
-        assertEquals(97_500L, repaymentCapCents(BigDecimal("250"), 1))
-        assertEquals(195_000L, repaymentCapCents(BigDecimal("250"), 2))
-        assertEquals(157_500L, repaymentCapCents(BigDecimal("350"), 1))
-        assertNull(repaymentCapCents(BigDecimal("450"), 1))
+        assertEquals(37_500L, repaymentCapCents(2_347_500L, 1))   // ~150% FPL
+        assertEquals(75_000L, repaymentCapCents(3_997_500L, 3))   // ~150% FPL, family
+        assertEquals(97_500L, repaymentCapCents(3_912_500L, 1))   // ~250% FPL
+        assertEquals(195_000L, repaymentCapCents(5_287_500L, 2))  // ~250% FPL, family
+        assertEquals(157_500L, repaymentCapCents(5_477_500L, 1))  // ~350% FPL
+        assertNull(repaymentCapCents(7_042_500L, 1))              // ~450% FPL
+    }
+
+    @Test
+    fun repaymentCapCliffComparesExactCentsNotTheRoundedPercent() {
+        val cliff = fplGuidelineCents(1) * 4  // exactly 400% FPL
+
+        // One cent below the cliff rounds to 400.00% for display, but the exact
+        // comparison still grants the 300-400% cap.
+        assertEquals(BigDecimal("400.00"), fplPercent(cliff - 1, 1))
+        assertEquals(157_500L, repaymentCapCents(cliff - 1, 1))
+
+        // Exactly 400% FPL: no cap (income must be *less than* 400%).
+        assertNull(repaymentCapCents(cliff, 1))
+        assertNull(repaymentCapCents(cliff + 1, 1))
+    }
+
+    @Test
+    fun fplPercentHandlesZeroIncome() {
+        assertEquals(BigDecimal("0.00"), fplPercent(0L, 1))
+        assertEquals(BigDecimal("223.64"), fplPercent(3_500_000L, 1))
     }
 
     @Test
@@ -181,5 +201,24 @@ class PennieSimulatorModelsTest {
             input(deductible = 900_000L, serviceCost = 2_000_000L, oopMax = 0L)
         )
         assertEquals(1_124_000L, uncapped.outOfPocketCents)
+    }
+
+    @Test
+    fun copayIsNotChargedWithoutAService() {
+        val noService = simulatePennie(input(copay = 4_000L, serviceCost = 0L))
+        assertEquals(0L, noService.outOfPocketCents)
+        assertEquals(0L, noService.deductibleAppliedCents)
+        assertEquals(0L, noService.coinsuranceCents)
+    }
+
+    @Test
+    fun netImpactIsTheSignedSumOfReconciliationAndOutOfPocket() {
+        listOf(input(advance = 400_000L), input(advance = 700_000L)).forEach { case ->
+            val result = simulatePennie(case)
+            assertEquals(
+                result.cappedReconciliationCents + result.outOfPocketCents,
+                result.netHouseholdImpactCents
+            )
+        }
     }
 }

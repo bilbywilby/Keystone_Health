@@ -140,7 +140,11 @@ fun parseDollarTextToCents(raw: String): Long? {
     val whole = parts[0].toLongOrNull() ?: return null
     val fraction = parts.getOrNull(1)?.padEnd(2, '0')?.take(2) ?: "00"
     val cents = fraction.toLongOrNull() ?: return null
-    return whole * 100 + cents
+    return try {
+        Math.addExact(Math.multiplyExact(whole, 100L), cents)
+    } catch (e: ArithmeticException) {
+        null
+    }
 }
 
 /** Lowercase SHA-256 hex of the UTF-8 text (fingerprints exported packets). */

@@ -22,6 +22,14 @@ fun fplGuidelineCents(householdSize: Int): Long {
     return FPL_BASE_CENTS + (householdSize - 1) * FPL_PER_PERSON_CENTS
 }
 
+/** FPL percentage for display, rounded HALF_UP to two decimals. */
+fun fplPercent(incomeCents: Long, householdSize: Int): BigDecimal {
+    require(incomeCents >= 0) { "incomeCents must be non-negative" }
+    return BigDecimal(incomeCents)
+        .multiply(HUNDRED)
+        .divide(BigDecimal(fplGuidelineCents(householdSize)), 2, RoundingMode.HALF_UP)
+}
+
 /**
  * Applicable percentage of income (the ACA sliding scale), piecewise linear
  * between the documented breakpoints. Clamped to 0..9.5 outside the range.
@@ -52,9 +60,18 @@ private fun lerp(
     return a.add(b.subtract(a).multiply(fraction))
 }
 
-/** Repayment cap for APTC reconciliation; null above 400% FPL (no cap). */
-fun repaymentCapCents(fplPct: BigDecimal, householdSize: Int): Long? {
-    if (fplPct >= BigDecimal(400)) return null
+/**
+ * Repayment cap for APTC reconciliation; null at or above 400% FPL because
+ * 26 U.S.C. 36B(c)(1)(A) requires income *less than* 400% of the poverty line.
+ * The cliff is compared on exact income cents, never on the rounded
+ * percentage, so a household at 400.004% cannot keep a cap by rounding.
+ */
+fun repaymentCapCents(incomeCents: Long, householdSize: Int): Long? {
+    require(incomeCents >= 0) { "incomeCents must be non-negative" }
+    val guideline = fplGuidelineCents(householdSize)
+    // 400% of the poverty line is four times the guideline (cents stay exact).
+    if (incomeCents >= guideline * 4) return null
+    val fplPct = fplPercent(incomeCents, householdSize)
     val single = when {
         fplPct < BigDecimal(200) -> 37_500L
         fplPct < BigDecimal(300) -> 97_500L
@@ -102,28 +119,29 @@ data class PennieSimulatorResult(
     val deductibleAppliedCents: Long,
     val coinsuranceCents: Long,
     val outOfPocketCents: Long,
-    /** APTC repayment plus this claim's out-of-pocket exposure. */
+    /**
+     * Signed cash impact: the capped APTC reconciliation (positive = repay,
+     * negative = refund that reduces the outlay) plus this claim's
+     * out-of-pocket exposure.
+     */
     val netHouseholdImpactCents: Long,
     val flags: List<String>
 )
 
 fun simulatePennie(input: PennieSimulatorInput): PennieSimulatorResult {
     val income = input.annualIncomeCents + input.unreportedIncomeCents
-    val guideline = fplGuidelineCents(input.householdSize)
-    val fplPct = BigDecimal(income)
-        .multiply(HUNDRED)
-        .divide(BigDecimal(guideline), 2, RoundingMode.HALF_UP)
+    val fplPct = fplPercent(income, input.householdSize)
     val applicable = applicablePercentage(fplPct)
 
     val contribution = BigDecimal(income)
         .multiply(applicable)
         .divide(HUNDRED, 0, RoundingMode.HALF_UP)
-        .toLong()
+        .longValueExact()
     val computedAptc = (input.benchmarkPremiumCents - contribution)
         .coerceIn(0L, input.enrolledPremiumCents)
 
     val reconciliation = input.advanceCreditReceivedCents - computedAptc
-    val cap = repaymentCapCents(fplPct, input.householdSize)
+    val cap = repaymentCapCents(income, input.householdSize)
     val capped = if (reconciliation > 0 && cap != null) {
         minOf(reconciliation, cap)
     } else {
@@ -135,8 +153,10 @@ fun simulatePennie(input: PennieSimulatorInput): PennieSimulatorResult {
     val coinsurance = BigDecimal(postDeductible)
         .multiply(BigDecimal(input.coinsurancePct))
         .divide(HUNDRED, 0, RoundingMode.HALF_UP)
-        .toLong()
-    val rawOutOfPocket = input.copayCents + deductibleApplied + coinsurance
+        .longValueExact()
+    // The copay is a per-service fee: no service, no copay.
+    val copayApplied = if (input.serviceCostCents > 0) input.copayCents else 0L
+    val rawOutOfPocket = copayApplied + deductibleApplied + coinsurance
     val outOfPocket = if (input.outOfPocketMaxCents > 0) {
         minOf(rawOutOfPocket, input.outOfPocketMaxCents)
     } else {
@@ -148,7 +168,7 @@ fun simulatePennie(input: PennieSimulatorInput): PennieSimulatorResult {
         if (computedAptc == 0L && input.advanceCreditReceivedCents > 0) {
             add("No final credit: the full advance amount is reconciled.")
         }
-        if (fplPct >= BigDecimal(400)) {
+        if (cap == null) {
             add("Above 400% FPL: no repayment cap applies.")
         }
         if (reconciliation > 0) {

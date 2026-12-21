@@ -96,6 +96,7 @@ class V13AddOnModelsTest {
         assertNull(parseDollarTextToCents("12.345"))
         assertNull(parseDollarTextToCents("abc"))
         assertNull(parseDollarTextToCents(""))
+        assertNull(parseDollarTextToCents("99999999999999999999"))
     }
 
     @Test
