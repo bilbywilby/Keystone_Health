@@ -2,8 +2,8 @@
   "files": [
     {
       "path": ".flake8",
-      "sha256": "4e392df1f6d54b7ba6a71d02ee4a6f3cbc622d136ec0fa3f435165ffac1feb99",
-      "size": 130
+      "sha256": "68b75fe4957fda4cdfc1ca2cf13aad053fc7e7564936f15b6687cfb5ee45cb1b",
+      "size": 182
     },
     {
       "path": ".gitattributes",
@@ -32,8 +32,8 @@
     },
     {
       "path": ".gitignore",
-      "sha256": "350f6f778bccb5416ce08da7b8672070840f52358540a7badabeae429fd33e14",
-      "size": 816
+      "sha256": "346f37233cc20fd85e27ca17bfa974ccd7efbff58836c11f0bff9a703af68abf",
+      "size": 73
     },
     {
       "path": ".manifests/MANIFEST.sha256.part-000",
@@ -52,8 +52,8 @@
     },
     {
       "path": "DEPENDENCIES.md",
-      "sha256": "2ef47099f48e3da5719ac7da29fc871466dc9a6e4c9c0e334f39e1d188fd8b81",
-      "size": 883
+      "sha256": "2797c1b0a76d3090be15431ed9b63a119298515262ba9566bf346a8afd193326",
+      "size": 887
     },
     {
       "path": "Executive_Summary.md",
@@ -62,18 +62,18 @@
     },
     {
       "path": "GOVERNANCE.md",
-      "sha256": "4af6becd5a637c44204d1f0b01dc0a72ee7b341c8b722ceef3262cb8292fa487",
-      "size": 4428
+      "sha256": "ca137dde5282d010603e9077c41cd395509efd8cada64556a8ca0525659a6be1",
+      "size": 4440
     },
     {
       "path": "HANDOVER.json",
-      "sha256": "29bbb35c0b6c3d970af263a2055b3990063c55b03a82291b979525dd0a0d419a",
-      "size": 3697
+      "sha256": "34e78849d4ecb1f87393be7de19695dfe169275953d13740bcc5616754f5836b",
+      "size": 4751
     },
     {
       "path": "HANDOVER.md",
-      "sha256": "1525ee308630459049b5b6740c908f72a9a00f6af25c36629c1c22922a842929",
-      "size": 23319
+      "sha256": "60d1ae3ef895c38683f29f0407ee40ed4d4ef32dc9741e780f1cfd82328a9167",
+      "size": 23315
     },
     {
       "path": "Keystone_Health_Portal.html",
@@ -84,11 +84,6 @@
       "path": "LICENSE",
       "sha256": "82882f4aaa503624c9a83d3f62ed38fedd2fb2034fefe91aee8df08b2d07a247",
       "size": 1067
-    },
-    {
-      "path": "MANIFEST.sha256",
-      "sha256": "c9b7c928d5778f7ffa96144aea3cbd0f96eefcb0c98c4712aa9fa3e9c6186983",
-      "size": 478648
     },
     {
       "path": "Makefile",
@@ -102,8 +97,8 @@
     },
     {
       "path": "README.md",
-      "sha256": "7b5590c4fc9574df582132156c91ded02eaca58ef921035ec982d592824210e7",
-      "size": 3513
+      "sha256": "e84cffff3b63409e72f6c6308c8a58b926d6fd4776ccb51439d1c85f4d06df08",
+      "size": 1302
     },
     {
       "path": "Regulatory Governance, Operational Enforcement, and Architectural Compliance in Healthcare Billing and Debt Recovery.txt",
@@ -112,8 +107,8 @@
     },
     {
       "path": "SECURITY.md",
-      "sha256": "f5378949f519f871165fb57590983c661edaed81bb1297567157ded69cf26ba5",
-      "size": 987
+      "sha256": "30f9e129cc93e932f5f3878e8b18c564f2586cfa7d3563dda57f937aa584a3e3",
+      "size": 991
     },
     {
       "path": "STATUTORY COMPLIANCE & DISPUTE AUDIT CHECKLIST",
@@ -132,8 +127,8 @@
     },
     {
       "path": "THE ASYMMETRIC GUIDE: Pennsylvania Medical Debt Protection.md",
-      "sha256": "e1733145a6c2ae12bfbb19c425e70596eea39ffc76563d861a43399c57298c31",
-      "size": 22458
+      "sha256": "8f6f588667b36ca514d16ac5e5ba1901d288f3a84eccb3dd9a036aab1e8a3cf3",
+      "size": 22463
     },
     {
       "path": "THREE THINGS THAT CAN HARM YOUR CASE.txt",
@@ -142,8 +137,8 @@
     },
     {
       "path": "TROUBLESHOOTING.md",
-      "sha256": "e6a61d353dd8ab186bd5645c60c522b830216fe405b8bb05758a9f6bc45080e4",
-      "size": 214352
+      "sha256": "22522957973cb17899356239a9cfb4d63df413d7ed600d45a466f92ba74390ff",
+      "size": 214380
     },
     {
       "path": "Test Suite.md",
@@ -227,8 +222,8 @@
     },
     {
       "path": "addons/pa_addons/scenario_router.py",
-      "sha256": "4dfaf7cf53490a5a0d3a9ba82ddb400377653868d4df5b1c48abe739cbe06d75",
-      "size": 2850
+      "sha256": "93e560705515c8dff80b5bf53b7d50776017ad0b3745ce0d8c255e60bc147e82",
+      "size": 2827
     },
     {
       "path": "addons/pyproject.toml",
@@ -247,8 +242,8 @@
     },
     {
       "path": "addons/tests/test_appeal_export.py",
-      "sha256": "f224b049a3b75ecbee90ce5d88dd1e635672303e9ce31a1b416113e3d25ad4cb",
-      "size": 1368
+      "sha256": "45fa4cfa95743011da353359606c80ed439f534ac187d21cf8f270dbf830e5af",
+      "size": 1372
     },
     {
       "path": "addons/tests/test_dispute_packet_flow.py",
@@ -257,8 +252,48 @@
     },
     {
       "path": "addons/tests/test_rtk_verify.py",
-      "sha256": "2e106aacf91c3a86d3f918090405e61cc42fca910c2d4029638aa3cc9fafea3b",
-      "size": 1688
+      "sha256": "67e2a4c8adebe8f43d2c93b1cd628803c0d1c6a6dc6dc43af931ab907edb8c7d",
+      "size": 1673
+    },
+    {
+      "path": "app/build.gradle",
+      "sha256": "079e419f05c865d8605abfc03b59bb43846d2830d248bcf371e2ddddbb0a2c9a",
+      "size": 1292
+    },
+    {
+      "path": "app/proguard-rules.pro",
+      "sha256": "cc98ffcc29a57836c0ddd1684e56f5bee04e3cdc617eb7f8289dc03967891a8c",
+      "size": 124
+    },
+    {
+      "path": "app/src/main/AndroidManifest.xml",
+      "sha256": "447bb343faf85b74880cdf1dad767f6afcdd8117f5b724f68c0b677ae2f1912c",
+      "size": 254
+    },
+    {
+      "path": "app/src/main/kotlin/org/keystonehealth/vault/BundleIntegrityChecker.kt",
+      "sha256": "cfc4659a83a1dbb8e206c8dfa2cd761634236ee942dc2c8649d4997473285fb1",
+      "size": 1442
+    },
+    {
+      "path": "app/src/main/kotlin/org/keystonehealth/vault/Ed25519Verifier.kt",
+      "sha256": "5e36d1e25e6da5bd106f7616794170d1215f2e31a6e1850b5f7af3f06c4326a1",
+      "size": 863
+    },
+    {
+      "path": "app/src/main/kotlin/org/keystonehealth/vault/PythonBridge.kt",
+      "sha256": "ec4a7691795d9b5dadbe56b11346033db4bd0ec2714af61396a8f82e62b5deab",
+      "size": 1441
+    },
+    {
+      "path": "app/src/main/python/api.py",
+      "sha256": "97a38a03b1f25052dc9b0b9e05007b040c1f18d1a93d02e46d42222cbbc41656",
+      "size": 420
+    },
+    {
+      "path": "app/src/test/kotlin/org/keystonehealth/vault/Ed25519BridgeTest.kt",
+      "sha256": "ef60ebe6d100eec5d23426818024b0e232481fbf2574c84b3c4670fac0874bd2",
+      "size": 2724
     },
     {
       "path": "backups/.gitkeep",
@@ -266,9 +301,34 @@
       "size": 0
     },
     {
+      "path": "build.gradle",
+      "sha256": "8faf889c2018567124704f3253f122e5ba0a7d72985e1607d2f13abf86188fbe",
+      "size": 196
+    },
+    {
+      "path": "citation_hit_finder.sh",
+      "sha256": "bdbfa947c94c0745eec9803599479f04835688b5c22f288a4994a913b90eb016",
+      "size": 687
+    },
+    {
+      "path": "conftest.py",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size": 0
+    },
+    {
       "path": "data/debts.json",
       "sha256": "1056261bd303ba927ff1cc792232caff0aeedb7d5050fb984c17719b97efef09",
       "size": 811
+    },
+    {
+      "path": "deploy_src03.sh",
+      "sha256": "f5932bbcbfb3d5e839b86ad6f3a3449aea99eaa531c091ca989ce520c4071c1c",
+      "size": 3252
+    },
+    {
+      "path": "deploy_src04.sh",
+      "sha256": "7ee84817af7e25710ee3a3089dcb5d0a3e746b21e70ba9d4fab3ff9cdc38ac39",
+      "size": 13194
     },
     {
       "path": "docs/attachments/Pennsylvania Medical Bill Defense Toolkit.docx",
@@ -367,8 +427,8 @@
     },
     {
       "path": "docs/reference/citations.md",
-      "sha256": "0a70bf0fe6bafd8df13c27b6a0dc1cada6d9e6047fade32245370d50a47ed379",
-      "size": 13584
+      "sha256": "6518beb95063b878ca739c896fa465bd9cf0be17c813ae317013bd6b1d0aa9fa",
+      "size": 13580
     },
     {
       "path": "docs/reference/complete-dispute-package-checklist-and-exhibits.txt",
@@ -417,8 +477,8 @@
     },
     {
       "path": "docs/reference/hardened-python-date-mathematics-and-sol-engine.md",
-      "sha256": "12d7a2fd098742454b2677780f3edc9710ac684bb7c113b52f26063f93b4a40a",
-      "size": 57806
+      "sha256": "e400b5cdbc09f778e2efd9363973b7ad9df9ceadc1fff3135bc765e86cb4f6ac",
+      "size": 57810
     },
     {
       "path": "docs/reference/irs-501r-fap-and-no-surprises-act.txt",
@@ -457,13 +517,13 @@
     },
     {
       "path": "docs/reference/pa-case-law-statute-of-limitations-restarts-42-pacs-5525a.md",
-      "sha256": "d50405a6c573251048a41f979fbde6690caf5a34f24470bf0ac96ce8c07cf719",
-      "size": 12934
+      "sha256": "1419182d8ecd81feab880712fa9964f3e1b95ab0b70fe9660c656cb27cd04f76",
+      "size": 13034
     },
     {
       "path": "docs/reference/pa-medical-bill-defense-checklist.md",
-      "sha256": "7a9292995d7b77bc7e6b1a472b87a5590703baf1e657a31641cdd81cc3402a27",
-      "size": 7068
+      "sha256": "223496851499660d34f6da6bc871f189fe019b129f5f3724cf4519497b361f04",
+      "size": 7064
     },
     {
       "path": "docs/reference/pa-medical-bill-defense-toolkit-and-legal-reference.md",
@@ -482,8 +542,8 @@
     },
     {
       "path": "docs/reference/pa-medical-debt-defense-framework-rev-2.md",
-      "sha256": "338a9b216fb95f8fcfda70462034964be5afdfe4ca60c7621cedd54a5881e69d",
-      "size": 13999
+      "sha256": "ba2ac9b8f99d6a08a83e5a7ee1af8610a47ab8362172ec7c563a4923efe4901d",
+      "size": 14003
     },
     {
       "path": "docs/reference/pa-medical-debt-defense-framework-rev-4-1.md",
@@ -492,18 +552,18 @@
     },
     {
       "path": "docs/reference/pa-medical-debt-defense-framework.md",
-      "sha256": "cdb51c2d61ebd6be92ecfbdaacd1e0f87e362fc0034e7e89f3605cb5ad84ab6b",
-      "size": 13291
+      "sha256": "1dc0e3791422af010c7ebed284014348e119395113960ac219ef35fbb3f2c4a0",
+      "size": 13295
     },
     {
       "path": "docs/reference/pa-medical-debt-defense-master-framework-rev-2026-11-05.md",
-      "sha256": "bc8af76a29e5226c479841a9d9ab3f71ac5d729b323d5eb8758c5723a37546a3",
-      "size": 37810
+      "sha256": "fdc77971f9d3acae51dcf44cc5c9ef559a549e113bbfb9dfec6cd582d8430412",
+      "size": 37806
     },
     {
       "path": "docs/reference/panel-evaluation-report.md",
-      "sha256": "f1bb6316e72e91563896bd94aed8e0fc2d5fe91c0508a7b43407438fa6ffe565",
-      "size": 6027
+      "sha256": "9611ab4826c89d093082b8cb822de8c986b0681301e4df27538acf6e21e9be7d",
+      "size": 6023
     },
     {
       "path": "docs/reference/patch-notes.md",
@@ -522,8 +582,28 @@
     },
     {
       "path": "docs/release-v2026.11.28-postmortem.md",
-      "sha256": "2bd634917d5b7b9e88786b3a5eff404692ef95c51f30d2011462eea68702bc75",
-      "size": 9537
+      "sha256": "401c4703bf88c3f06ea2c7916b06a4df52172f378a4ef8a636a97ac1edfdb17c",
+      "size": 9541
+    },
+    {
+      "path": "fixtures/fceua_track_b.json",
+      "sha256": "2453f3dc1f3495ea0389059ab374c3a4df0736965401b42c53e489456445ee4f",
+      "size": 642
+    },
+    {
+      "path": "fixtures/nonprofit_gap.json",
+      "sha256": "157704869b97830929dd98a6190c8eb59afae65484a05f8143be81147023872b",
+      "size": 448
+    },
+    {
+      "path": "fixtures/nsa_trap.json",
+      "sha256": "ca106290b980ce327baa94df08276de7a749e7de332a2de17d5ef715bf17d2e5",
+      "size": 442
+    },
+    {
+      "path": "fixtures/zombie_debt.json",
+      "sha256": "032afe72d5541fb5475a9101532631d25a0029ed83f7265292751a80fe86e982",
+      "size": 436
     },
     {
       "path": "folded_scripts/2026-11-30/keystone_pa_folder.py",
@@ -531,19 +611,59 @@
       "size": 5157
     },
     {
+      "path": "gradle.properties",
+      "sha256": "73fbf2d528d70b943e5bb44dead49adbfdd9e673043d32c484f796abf01b1829",
+      "size": 195
+    },
+    {
+      "path": "gradle/wrapper/gradle-wrapper.jar",
+      "sha256": "621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8",
+      "size": 49154
+    },
+    {
+      "path": "gradle/wrapper/gradle-wrapper.properties",
+      "sha256": "44e2b8be0610c90df239e3f807daa491bd149a2ff379373a76d14d38d0bb5ee2",
+      "size": 366
+    },
+    {
+      "path": "gradlew",
+      "sha256": "a5a5c199ba02189ae8c46a334223371a20599d9c298ef65e7540ede4a3f72d59",
+      "size": 8656
+    },
+    {
+      "path": "gradlew.bat",
+      "sha256": "f17917f8dbe61182b149273ee78090fec1197442c3f38276af907bfa5190db16",
+      "size": 4888
+    },
+    {
       "path": "no_surprises_dispute_tracker.csv",
       "sha256": "bdd135a5ac5d88551d52fe8f84e8ce1b4701a29813fd00db972f2299636016b7",
       "size": 2761
     },
     {
+      "path": "notes_citation_corrections_20261209.txt",
+      "sha256": "098a0824d6afbbe14ba9dd7b725a1d8b6db031b0732c6696d8ebc117a8c64cbe",
+      "size": 4202
+    },
+    {
+      "path": "notes_run_log_and_statutes_20261209.txt",
+      "sha256": "1ec514d738b2c9ffbed89fd128ecabb030b68cd4e212431a6549fc74c25f8a0c",
+      "size": 6539
+    },
+    {
       "path": "pytest.ini",
-      "sha256": "c809c969ec7e11b9ff37784e9c6fcc0b7c5148d168e18b05aed797e03fbd6ead",
-      "size": 27
+      "sha256": "3e2e1ef3678452eeb6f1bb74db0b218796ef65164526ee83cfe40e775f688b29",
+      "size": 73
     },
     {
       "path": "requirements-ci.txt",
       "sha256": "3765179412b5d0d6f8e45cb6056bb012c045b25f7ce33abd8ce2c7c970ac26dc",
       "size": 180
+    },
+    {
+      "path": "run_env_audit.sh",
+      "sha256": "6923bace04618fe62f5ef8cfb1839a46baf79947d6562ac9933a5e48e5946b2d",
+      "size": 1042
     },
     {
       "path": "schema/dispute_template_escalation.schema.json",
@@ -591,24 +711,14 @@
       "size": 5251
     },
     {
-      "path": "scripts/dispatch_work_orders.py new",
-      "sha256": "85b560c2a11d23f2fd3230af8358a2c33dd13544a3cf052e59dbfcd9103f0411",
-      "size": 5585
-    },
-    {
-      "path": "scripts/dispatch_work_orders.py new 2",
-      "sha256": "1becb1198220fe6e2c4e3c3cb2cf55d8c573c4f493e603264a70be434990ef62",
-      "size": 3949
-    },
-    {
       "path": "scripts/fdcpa_freeze_bot.py",
-      "sha256": "1911d4bd4ab2430e3a13a310f3b66493c8d6cd237f71b007cb35a84605595344",
-      "size": 1773
+      "sha256": "80fba56325c2fe74db3b75085f88518e2f2b6273006ebf894bbf1d7f8b5c6ad3",
+      "size": 1730
     },
     {
       "path": "scripts/fold_more_repos.py",
-      "sha256": "00c99f040edccefb9a4aaf525058785a421731d57a89d7f236c61d22ab2f04cc",
-      "size": 2909
+      "sha256": "65e52c40214b188a18f5cd8a32fbaaf49de29c0d53a2284fb836f01796979221",
+      "size": 2912
     },
     {
       "path": "scripts/folded/Keystone_Health__.github__dependabot.yml",
@@ -1217,8 +1327,8 @@
     },
     {
       "path": "scripts/generate_notices.py",
-      "sha256": "616d96f12731d91be726a18afa9ef42c0bbdd85e3c88830086076f4262d86c8f",
-      "size": 7357
+      "sha256": "b8937168d0235f1f0a8e1a7d10b38d2df11b7be83a471771bc204b6744d71f78",
+      "size": 7331
     },
     {
       "path": "scripts/harden_permissions.py",
@@ -1247,13 +1357,13 @@
     },
     {
       "path": "scripts/maintain.py",
-      "sha256": "bb419ee1b2b57141ba529260596f6dd4ddb9770f982812f74a28a550fcdc8e2c",
-      "size": 12838
+      "sha256": "821f3f71b2321ffe5546304c16b1fb9145e3fb800dff1d8e08277dc13e034db0",
+      "size": 13013
     },
     {
       "path": "scripts/medical_debt_cms.py",
-      "sha256": "1485b19992e6c6377bf363c67ab8da0d9677fbeccdeae7b56646dc5a42127bbe",
-      "size": 6814
+      "sha256": "bfd774f640d4925f54999e42eb41dc23905654a2e10d5715a464227b0a167862",
+      "size": 6713
     },
     {
       "path": "scripts/merge_green_prs.sh",
@@ -1267,8 +1377,8 @@
     },
     {
       "path": "scripts/repo_verify.py",
-      "sha256": "686c1661b3d55ac6d6eba5cfc9ffc6312a7cc6fc6b24e5d11d96d1491ee762aa",
-      "size": 4730
+      "sha256": "5dc9051ec182000eb33c17c59e467c771f2a783a1c16bac470f32c88b42552ab",
+      "size": 6950
     },
     {
       "path": "scripts/smoke_keystone_sync.sh",
@@ -1277,18 +1387,18 @@
     },
     {
       "path": "scripts/split_and_fold.py",
-      "sha256": "f640c539d62234b1b1904d7101d2ac4a3fdf09c4e48d856b547a9255f6fc641b",
-      "size": 5822
+      "sha256": "ff9a65b19a02ddde59de5fc99f51b90c83f3a2fae425d7d377d3a70431f30900",
+      "size": 5827
     },
     {
       "path": "scripts/validate_environment.py",
-      "sha256": "725844081acbfa75eaa7477fca642f4660a94b6b80741c741ef2e0765b63ef59",
-      "size": 4736
+      "sha256": "2f0f953521e4db157a364d005442e7e84dedfc964bedab309588ad3f0a2901c5",
+      "size": 4677
     },
     {
       "path": "scripts/validate_schema.py",
-      "sha256": "2a8044ec3b854fd59d209b276f1489d625d99a639675b7d185ef63ccbb0507a2",
-      "size": 1911
+      "sha256": "2db4ee90d18b2031f8dbaba3aa86e9099f7e778f79aa3f0aa0c6297a274cdb1a",
+      "size": 1891
     },
     {
       "path": "scripts/verify_ci_and_prune.sh",
@@ -1306,14 +1416,19 @@
       "size": 1416
     },
     {
+      "path": "settings.gradle",
+      "sha256": "7318e89fae46c15e7c7ea668cd0466df0011aebae6eafd8fcc3dc7f3a14b5cc1",
+      "size": 334
+    },
+    {
       "path": "ship_nsa_dispute_kit.sh",
       "sha256": "e3f2f8079e07ee72c5e790ee4e1855a457bbfa2c0586e9cf29a3a550ddf8c348",
       "size": 12220
     },
     {
       "path": "sources-by-document.md",
-      "sha256": "2f3710d01fbaa74f0ff43f2b998b04e3e88246c043cd49cb9492c5bb36ab9372",
-      "size": 24817
+      "sha256": "3143d30cbccdd6cf5e1b4d08cd4e30f6acb2212d21c8ca7bc92711eedc47c866",
+      "size": 24813
     },
     {
       "path": "sources/Keystone_Health/.gitignore",
@@ -1332,8 +1447,8 @@
     },
     {
       "path": "sources/Keystone_Health/All_files.md",
-      "sha256": "6ae3b730f426ac2cc8228776dc790852752a224e00324cff2163f099e757541d",
-      "size": 93063
+      "sha256": "97ad60ed0f6242fe38c7db359b65e767d29c1799d90d663dbfd7843c0861cdc0",
+      "size": 93067
     },
     {
       "path": "sources/Keystone_Health/CI Workflows.md",
@@ -1479,11 +1594,6 @@
       "path": "sources/Keystone_Health_November_2026/HANDOVER.json",
       "sha256": "5afd6fe1fae03d5f683195d90620d963d9e3faa60dd461b0bb9c3f6bd439ff97",
       "size": 13430
-    },
-    {
-      "path": "sources/Keystone_Health_November_2026/MANIFEST.sha256",
-      "sha256": "4dfab1d714db6c0e2b91e5067dffe823abbe0ebddb64cff24d3dd88c7f7abfbc",
-      "size": 4732
     },
     {
       "path": "sources/Keystone_Health_November_2026/PA_ACA_Forensic_Audit_PY2027_November_2026.md",
@@ -1742,8 +1852,8 @@
     },
     {
       "path": "sources/Keystone_Health_downloadable_files/GOVERANCE.md",
-      "sha256": "1f0023c059f947d1c04185ca72f039a9c26b36d211ecf24a18b312ea2f1060af",
-      "size": 4418
+      "sha256": "51943eb8cc7ea583f06b8bbb4ec6e7038bd5ff15e7cecad2e264c793b869a239",
+      "size": 4430
     },
     {
       "path": "sources/Keystone_Health_downloadable_files/HANDOVER.json",
@@ -1752,13 +1862,13 @@
     },
     {
       "path": "sources/Keystone_Health_downloadable_files/HANDOVER.md",
-      "sha256": "bb9c58b81979fcb9b6de96834b728be0f7d424a5e9f9ef7a5f6eb33b75c723d7",
-      "size": 22807
+      "sha256": "9d99e9de790bdef99dbf6a0c0d653c9b8aee98c313a94a40378e48a50ae9aaae",
+      "size": 22803
     },
     {
       "path": "sources/Keystone_Health_downloadable_files/Hardened Python Date Mathematics & SOL Engine.md",
-      "sha256": "532c2195c27ff54dcb8ae7f5d4ca3e338b4d4aec0adc0474714f73403595629c",
-      "size": 57732
+      "sha256": "53f417250d254d539be578c79b236ce00fe7055e075794da23f0eae28e6d2e3f",
+      "size": 57736
     },
     {
       "path": "sources/Keystone_Health_downloadable_files/Insurance Carrier Companion Letter.txt",
@@ -1787,13 +1897,13 @@
     },
     {
       "path": "sources/Keystone_Health_downloadable_files/Panel Evaluation Report.md",
-      "sha256": "7f4e2197f923c403a59031f562b7194e5422fe1eb1214e5ceb6652a878af2b48",
-      "size": 6019
+      "sha256": "3e2490d914d9973b2b532a08adb1bb4f5d39db2f6ff8acc4d21f415bb8b9bcbf",
+      "size": 6015
     },
     {
       "path": "sources/Keystone_Health_downloadable_files/Pennsylvania Medical Debt Defense Master Framework (Rev 05 Nov 2026).md",
-      "sha256": "f9ea4f4a5e42194b8d9200a1cf83889df391cc1c10922c77baf6094b03b1e8a1",
-      "size": 37809
+      "sha256": "0341e2a6e2b1a12e402f4a9aaab75202a2d83f7fde4a23a246460bd30f36734f",
+      "size": 37805
     },
     {
       "path": "sources/Keystone_Health_downloadable_files/Provider Escalation & Administrative Hold Demand (Post-Rejection).md",
@@ -1822,8 +1932,8 @@
     },
     {
       "path": "sources/Keystone_Health_downloadable_files/TROUBLESHOOTING.md",
-      "sha256": "2dffbe54d78a65fdb209568d27df1251ed8baf3235efc33f808fa1cfa518e81e",
-      "size": 213964
+      "sha256": "0bcafd5d5d201c1d383496e6ee7a5e7c394ac48fb3160c97097d392cd06c41da",
+      "size": 213988
     },
     {
       "path": "sources/Keystone_Health_downloadable_files/Test Suite.md",
@@ -1857,8 +1967,8 @@
     },
     {
       "path": "sources/Keystone_Health_downloadable_files/sources-by-document.md",
-      "sha256": "1bf30f961d2126dec68d4b6bc95bd7deb0d76d144c9abdcaf00c5faad73ea6d9",
-      "size": 24773
+      "sha256": "1afe62c21c57e92e0aa8274d7e4343da247810c95b73d0417c333e91c9359379",
+      "size": 24769
     },
     {
       "path": "sources/Keystone_Health_downloadable_files/template_dispute_letter",
@@ -1889,11 +1999,6 @@
       "path": "sources/Pennsylvania_Health_Insurance_November_2026/HANDOVER.json",
       "sha256": "22552ff50363f2f06abaee9a194b92a44be3d525ee9b3f96ceddd49c75db5f7b",
       "size": 14592
-    },
-    {
-      "path": "sources/Pennsylvania_Health_Insurance_November_2026/MANIFEST.sha256",
-      "sha256": "6a6638f3aea9cbb04516f85837baed0c0f71cadde2a5ea32dacf2f6ed56e6ad6",
-      "size": 7734
     },
     {
       "path": "sources/Pennsylvania_Health_Insurance_November_2026/reconciliation/RECONCILIATION_SUMMARY.md",
@@ -2007,8 +2112,8 @@
     },
     {
       "path": "sources/Pennsylvania_Health_Insurance_October_2026/README.md",
-      "sha256": "28b3d8a287d75c4b0d39b49a6b8ece0bace70e19af2593729b79b3c1a6043c82",
-      "size": 153390
+      "sha256": "fbc6091d5d86e648e8329362a6ccd2a8f65baf2cae285ae88510ad776e7a4e70",
+      "size": 153394
     },
     {
       "path": "sources/Pennsylvania_Health_Insurance_October_2026/SECURITY.md",
@@ -4427,18 +4532,18 @@
     },
     {
       "path": "sources/animated-umbrella/README.md",
-      "sha256": "df3f24bb1fc8e3968706a711ce0e03b95c6ee47e9fb81b577eedab31b82c2987",
-      "size": 149430
+      "sha256": "054ed3f2b82229e495eec5ce467adedfe548de480440f952143b7d5f6bfc7cb9",
+      "size": 149434
     },
     {
       "path": "sources/animated-umbrella/SECRETS_AUDIT.md",
-      "sha256": "cc748b6e1c9166d5336351386035ba469001eea6e1cba843dc01dfd432822f6e",
-      "size": 827
+      "sha256": "f9c100dcbfa4c70e660e8cb3d010b2826aa8c90f553d805f3f65e3bf17828b6f",
+      "size": 831
     },
     {
       "path": "sources/animated-umbrella/Sauces.md",
-      "sha256": "8ac084c7c0a26f6be4759e8832948b42777c2f21a59941044ae30d5a0d1f6f4e",
-      "size": 127151
+      "sha256": "84696672cc87e9683e83bd548fe7ec51af2953601e761ea40cb2b65a369bcd48",
+      "size": 127155
     },
     {
       "path": "sources/animated-umbrella/WIKI_DEPLOY_CHECKLIST.md",
@@ -4697,8 +4802,8 @@
     },
     {
       "path": "sources/keystone-citation-auditor/README.md",
-      "sha256": "0ecdec56362ffe6339f37f0a8becbb6fa36cc8f73d88688a22819890a591ca2e",
-      "size": 1124
+      "sha256": "f5bd66e37c5528d281c2e6167da4feab29c100705b38a9f8f97d3bfb0ca57e40",
+      "size": 1128
     },
     {
       "path": "sources/keystone-citation-auditor/keystone-cit.py",
@@ -4967,8 +5072,8 @@
     },
     {
       "path": "sources/keystone-health/All_files.md",
-      "sha256": "2f07251e009687243444479d3d6c75b6c485cec72033d88f9b49343daca2fd57",
-      "size": 92741
+      "sha256": "6f7b96832a0b2a74b8406ab7941b7baa322a6a0e039d5c2fe97d291eb7cdd3ab",
+      "size": 92745
     },
     {
       "path": "sources/keystone-health/Compliance Audit & Operational Mapping",
@@ -5064,11 +5169,6 @@
       "path": "sources/keystone-sync/Home.md",
       "sha256": "1654ef50c56203e5d91abdda1f30dd30f697b90ecfd83c8eca6b4cd3e0d0e2ab",
       "size": 1997
-    },
-    {
-      "path": "sources/keystone-sync/MANIFEST.sha256",
-      "sha256": "8b362ecbe5a122bcfacce8051d2d8a3937130cc9178100edd7aee5637e92b463",
-      "size": 5267
     },
     {
       "path": "sources/keystone-sync/Methodology-and-Verification.md",
@@ -5932,8 +6032,8 @@
     },
     {
       "path": "sources/keystone_health/wiki/Template-Debt-Validation-Statutory-Dispute-Notice.md",
-      "sha256": "88931e0c34188abd23a69377dbdf4e87aa231f1b603cd9219307a814a9ecb627",
-      "size": 14438
+      "sha256": "681dc4d6b64a0a17d3fff25a457d63633995ed1772a1c2026c61873b935c2acc",
+      "size": 14434
     },
     {
       "path": "sources/keystone_pdf_text/Healthcare Compliance CSV Finalization.txt",
@@ -6086,19 +6186,9 @@
       "size": 6047
     },
     {
-      "path": "sources/pa_health_repos/Pennsylvania_Health_Insurance_November_2026/MANIFEST.sha256",
-      "sha256": "e6f58bfe864c409b9d400f23cdd9f4ec28b61e778a261ecec0856b22c774cf6e",
-      "size": 12458
-    },
-    {
       "path": "sources/pa_nov2026_review/20261111_005719/work_dir_backup.bundle",
       "sha256": "06670a59e04ea8f3a1c5cb91a1352ac1389ce6130572152f27067a5b823bec76",
       "size": 1807586
-    },
-    {
-      "path": "sources/pa_ra_onepagers/MANIFEST.sha256",
-      "sha256": "6a303bc66152af85a2344c3dbbf436baf488983f11f164fbf1eed7224860b534",
-      "size": 1428
     },
     {
       "path": "sources/pa_ra_onepagers/README.md",
@@ -6197,8 +6287,8 @@
     },
     {
       "path": "sources/pennsylvania-health-insurance-audit-2026/Incomplete.md",
-      "sha256": "06c03765747f299674805ca90613d8ab9b8393cd38b370d70a187cf00f9b622f",
-      "size": 50613
+      "sha256": "68a767b42b834e27b22847aaf0acba725252f0e3966750acf7ab715e178497e3",
+      "size": 50617
     },
     {
       "path": "sources/pennsylvania-health-insurance-audit-2026/Monitoring and Observability",
@@ -6212,8 +6302,8 @@
     },
     {
       "path": "sources/pennsylvania-health-insurance-audit-2026/README.md",
-      "sha256": "9018fab8491a07b817c5668b1fb8afb571a2c22019514a06a0bdebca3a7e9485",
-      "size": 137341
+      "sha256": "1c60dad3be893a25a4687d9df67ed431323bafcc31e301483d6810226df6e999",
+      "size": 137345
     },
     {
       "path": "sources/pennsylvania-health-insurance-audit-2026/Readme_beta",
@@ -6461,6 +6551,66 @@
       "size": 11469
     },
     {
+      "path": "src/audit_engine.py",
+      "sha256": "e743cb715a95058d0df52809bb925224196e7f3b008b13bead45f818969ab0e4",
+      "size": 6585
+    },
+    {
+      "path": "src/cli.py",
+      "sha256": "73cf0c7c8d9fb91a87d1ff432e5cab23dc298bce80c88f9fee13ab916378c5cb",
+      "size": 11673
+    },
+    {
+      "path": "src/crypto_boundary.py",
+      "sha256": "529830e33e5b46b003ee31846bf58e9607a8f0f3c1ce94dc90bd942c33fd8b1e",
+      "size": 4012
+    },
+    {
+      "path": "src/engine.py",
+      "sha256": "8385ecc18fb0b938bab18d5824d9bd8c7d1aaa38039e551593fe6270e42f3ea6",
+      "size": 6633
+    },
+    {
+      "path": "src/eob_reconciler.py",
+      "sha256": "c515b3ffc6544a8ef803f672027a0daf8797395630440f49a1b190ddf8753d76",
+      "size": 15451
+    },
+    {
+      "path": "src/intake.py",
+      "sha256": "564f02f10ece6bb87bd8e1be3a6e3d99a3e79de816395c667095c5ef53f22bf3",
+      "size": 11405
+    },
+    {
+      "path": "src/plugin_loader.py",
+      "sha256": "8195dec31a5a13273d67fab47e328e7dd8d68e76c16632fb93335b7e50f8f199",
+      "size": 8976
+    },
+    {
+      "path": "src/response_generator.py",
+      "sha256": "4d110d3fa2f38ece44a1cf1f31125cab0a1d5701c929b5eac41fbb8487be2d2f",
+      "size": 5178
+    },
+    {
+      "path": "src/rules_ns501r.py",
+      "sha256": "29cd6d47f8f5300cc4294c3902e0d153b710723d9fc70dbc7978fd05cd5bdda0",
+      "size": 5993
+    },
+    {
+      "path": "src/schema.py",
+      "sha256": "fed2facc11cfc104f4f07ee4e458e94562b6e7b109f68e7948a8bca49c5df78c",
+      "size": 7567
+    },
+    {
+      "path": "src/sol_rule.py",
+      "sha256": "0001c7e7625e2f44dd1584c8d06cd14eb9248d85d2d42f852fed1286d0af15d3",
+      "size": 7332
+    },
+    {
+      "path": "src/state_processors.py",
+      "sha256": "d197187072711bbf88f378c995e94f5f50443ad87d38d8578dcefaef9f894724",
+      "size": 9673
+    },
+    {
       "path": "templates/501(r) FAP Demand Letter.md",
       "sha256": "6f230cc446e06cca77403ed027a60e8d9964b6951f612f34f8660fac41d84867",
       "size": 2457
@@ -6522,8 +6672,8 @@
     },
     {
       "path": "templates/Standardized Act 252 & No Surprises Act Notice of Statutory Dispute and Demand for Complete Rescission.txt",
-      "sha256": "d9e416de1925ae9e243dc8b30a2cf268795ae947334e75ae22c4c75b343ac941",
-      "size": 6003
+      "sha256": "86b3aae29cec00c4e1ff0d6d433015a64298b2c584c38488b1ec93cb247e53d6",
+      "size": 6264
     },
     {
       "path": "templates/template_dispute_letter",
@@ -6536,9 +6686,39 @@
       "size": 717
     },
     {
+      "path": "tests/fixtures/golden/claims.jsonl",
+      "sha256": "b80ded084412006ac83c29a24e3203ec64055ccd801c8c0ac3415b3372c8f20f",
+      "size": 252
+    },
+    {
+      "path": "tests/fixtures/golden/report.jsonl.golden",
+      "sha256": "8a4c01a79eedc8d84710f0dcd3e862ae685b9724a5a6b1ab1ecef76d0860ffc2",
+      "size": 1188
+    },
+    {
+      "path": "tests/fixtures/golden/rules_config.yaml",
+      "sha256": "bd7c3155a77ab230b47bc5cee16b9d5a33eca0b1e19d13a3e283f237d7e05231",
+      "size": 163
+    },
+    {
       "path": "tests/medical_debt_cms.py",
-      "sha256": "e10f6a5a03682fb1cb5d4b67bb56b3b323a10db4f0220430de030ff592240f5f",
-      "size": 4015
+      "sha256": "f4295713d0e345ed3124cda7bd1711e6da139bdb86dff1e4f898f3970a4ff51a",
+      "size": 3969
+    },
+    {
+      "path": "tests/test_audit_pipeline.py",
+      "sha256": "4a6bed270bf2be217447eac893f27d46faf546b01a5c10e75c2a0ca2ab70357b",
+      "size": 3187
+    },
+    {
+      "path": "tests/test_charity_care_501r_rule.py",
+      "sha256": "0b23ee68b92f9dc57760f37244aa9d1d22fbf91a9919df871828a0da4b1371a4",
+      "size": 2137
+    },
+    {
+      "path": "tests/test_cli_exit_codes.py",
+      "sha256": "8faed0c2a3390edba49967a7f3739560c03d4bf82559cae3a0cfeae743489d0c",
+      "size": 1567
     },
     {
       "path": "tests/test_debt_validation_schema.py",
@@ -6547,18 +6727,58 @@
     },
     {
       "path": "tests/test_debt_validation_v2.py",
-      "sha256": "b80266eea7c7f90094ab517f2f284a681c39d4e7ce01e17bce5cc5ee2b81c6af",
-      "size": 3089
+      "sha256": "8cffbed4e8e90188a48cd61e5cfba6d95d9fdf98836343e751c12f6d6b231ad6",
+      "size": 3098
     },
     {
       "path": "tests/test_dispatch_work_orders.py",
-      "sha256": "8e671399c41b6ef1fd83c5f27d9426fbf7a1dad56db0b68b091321e99ebf6ea8",
-      "size": 4181
+      "sha256": "c1bac5005f54ac1ffa7c6976dff2af701847230252aada3ad8d7cd15ff072b4f",
+      "size": 4145
+    },
+    {
+      "path": "tests/test_ed25519_boundary.py",
+      "sha256": "0f49788e3759d4a28b0bc74ef76a689909429a4a5fe914715a7180bfc5c918cc",
+      "size": 2364
+    },
+    {
+      "path": "tests/test_eob_reconciler.py",
+      "sha256": "0d41b3077b353cc96d5438c081abc59180a74c70905e75f31561e40e5b7abd5f",
+      "size": 7233
+    },
+    {
+      "path": "tests/test_golden_cli.py",
+      "sha256": "66dbdb5fdd2193e2bf5a8a7c8e54a37bc9bb593445be00036ac2bea44ce7d701",
+      "size": 4504
     },
     {
       "path": "tests/test_medical_debt_cms.py",
-      "sha256": "e9b4dd6f4d175b884de9b6acae2e42adb119c284e3a033586986891a2550604b",
-      "size": 3850
+      "sha256": "34db84836a109e9fc3ea61d134c351e245e7aa786c8a4bc25209713229f7a6e2",
+      "size": 3854
+    },
+    {
+      "path": "tests/test_money.py",
+      "sha256": "44d8a6337187b51c9c7c2fe306f996726db20ba3e9bf13d16f51e06dbbf875d3",
+      "size": 1276
+    },
+    {
+      "path": "tests/test_parity_inv_pa_884920.py",
+      "sha256": "4147add51bb6a99620d373f1b664785fc61c09f2cce03c75fd91bf8cc87661be",
+      "size": 8407
+    },
+    {
+      "path": "tests/test_plugin_loader.py",
+      "sha256": "8b17a47e4ae6a1c44cda703b9c3fceae748a4ac47df263d11e5d4fad6fffba51",
+      "size": 3738
+    },
+    {
+      "path": "tests/test_plugin_loader_invariants.py",
+      "sha256": "f030687b4a7e14ee2d835f696b6e3cac33d336bb4d24e34d9a3ef4d510cf882d",
+      "size": 3036
+    },
+    {
+      "path": "tests/test_plugin_loader_pyyaml_fallback.py",
+      "sha256": "2426d4225751e54acda11f370b0bce63b3796da70f6b385fca22b42f9ef947c3",
+      "size": 3713
     },
     {
       "path": "tests/test_reconcile_fold_manifest.py",
@@ -6567,8 +6787,28 @@
     },
     {
       "path": "tests/test_root.py",
-      "sha256": "675a8302c62190746cd8fc229c6186f11fb5314218b20d1b742920301a495b75",
-      "size": 14
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "size": 0
+    },
+    {
+      "path": "tests/test_rules_ns501r.py",
+      "sha256": "f7ba35f163543d79672799d8bf237bfbfd98e24709a5ba7fd6704f9506d3819f",
+      "size": 2856
+    },
+    {
+      "path": "tests/test_sol_math.py",
+      "sha256": "e7955f9fca8a7a6c379d8d1b4049b8908ada72e55296353c07d86c7c101e08a9",
+      "size": 5458
+    },
+    {
+      "path": "tests/test_state_processors.py",
+      "sha256": "e8f073d96dce0b8c83e0ebff59dd844a52146d62f79b92ad72c4a19e55855cd8",
+      "size": 5732
+    },
+    {
+      "path": "tests/test_trust_core.py",
+      "sha256": "0a936de3786ff277e917c1f3d8fbdb4340bb5e3bb29092008a6fef3ade7b774d",
+      "size": 11135
     },
     {
       "path": "wiki/Appealing-a-Denied-Claim-or-Prior-Auth.md",
@@ -6972,8 +7212,8 @@
     },
     {
       "path": "wiki/Template-Act-252-NSA-Rescission-Demand.md",
-      "sha256": "b78437f6658825f07798a9c1e0569c400ac246ed50ce2f342dc8e91686ac1cea",
-      "size": 10355
+      "sha256": "4dcb2b4565ea48821de7eb8449e962191c0f5c0285109bbee9cfdcfd633bcd96",
+      "size": 10362
     },
     {
       "path": "wiki/Template-CMS-Complaint-Narrative-Self-Funded-ERISA.md",
@@ -6982,8 +7222,8 @@
     },
     {
       "path": "wiki/Template-Debt-Validation-Statutory-Dispute-Notice.md",
-      "sha256": "e4c4ea369a0b205889c11f30c2352ba2f302b9402e9fa0441e1205e3d256f8a2",
-      "size": 14557
+      "sha256": "bdbbb67a8190b9a8ff224d35d7dbfc920a6a7f9fc99e00b05907239a962dc45a",
+      "size": 14553
     },
     {
       "path": "wiki/Template-Financial-Assistance-IRS-501-r-Request.md",
@@ -7071,6 +7311,6 @@
       "size": 7871
     }
   ],
-  "file_count": 1414,
-  "reconciled_at": "2026-12-04T12:46:50Z"
+  "file_count": 1462,
+  "reconciled_at": "2026-12-21T17:49:40Z"
 }
