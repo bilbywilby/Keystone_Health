@@ -3,6 +3,8 @@ package com.keystone.health.ui.audit
 // Requires: androidx.compose.material3 (1.5.0+), material-icons-extended.
 
 import android.os.Build
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -26,6 +28,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -35,10 +38,16 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun RateExplorerPlaceholder(
     ratingAreas: List<String>,
+    rateFilings: List<PaRateFiling> = PaRateFilings.samples,
     modifier: Modifier = Modifier
 ) {
+    val visibleFilings = remember(rateFilings, ratingAreas) {
+        PaRateFilings.forRatingAreas(rateFilings, ratingAreas)
+    }
     Column(
-        modifier = modifier.padding(16.dp),
+        modifier = modifier
+            .padding(16.dp)
+            .verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         ElevatedCard(modifier = Modifier.fillMaxWidth()) {
@@ -52,11 +61,69 @@ fun RateExplorerPlaceholder(
                     fontWeight = FontWeight.SemiBold
                 )
                 Text(
-                    text = "Coverage areas indexed: ${ratingAreas.joinToString(", ")}. Connect your local rate-filing dataset here to compare carrier deltas and metal tiers.",
+                    text = "Coverage areas indexed: ${ratingAreas.joinToString(", ")}.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                Text(
+                    text = "${visibleFilings.size} placeholder filing(s) · average approved increase " +
+                        "${PaRateFilings.averageApprovedPct(visibleFilings).toPlainString()}%",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
+        }
+        visibleFilings.forEach { filing ->
+            RateFilingCard(filing)
+        }
+    }
+}
+
+@Composable
+private fun RateFilingCard(filing: PaRateFiling) {
+    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(14.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Row(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    text = filing.carrierName,
+                    modifier = Modifier.weight(1f),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold
+                )
+                Text(
+                    text = filing.ratingArea,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace
+                )
+            }
+            Text(
+                text = "${filing.metalTier.label} · plan year ${filing.planYear}",
+                style = MaterialTheme.typography.bodySmall
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    text = "Requested ${filing.requestedIncreasePct.toPlainString()}%",
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Text(
+                    text = "Approved ${filing.approvedIncreasePct.toPlainString()}%",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            }
+            Text(
+                text = "Effective ${filing.effectiveDateIso} · ${filing.sourceLabel}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Text(
+                text = "Last updated ${filing.lastUpdatedIso}",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

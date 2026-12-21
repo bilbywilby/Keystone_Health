@@ -17,9 +17,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import com.keystone.health.ui.audit.AuditIntegritySummary
-import com.keystone.health.ui.audit.ClaimAuditRecord
 import com.keystone.health.ui.audit.KeystoneAdaptiveAuditScaffold
+import com.keystone.health.ui.audit.KeystonePlaceholderData
 import com.keystone.health.ui.audit.KeystoneThemeStore
 import com.keystone.health.ui.audit.ThemeModeOption
 import com.keystone.health.ui.audit.ThemePreferencesState
@@ -54,15 +53,8 @@ class MainActivity : ComponentActivity() {
                 )
             }
 
-            val claims = remember { emptyList<ClaimAuditRecord>() }
-            val integritySummary = remember(claims) {
-                AuditIntegritySummary(
-                    manifestVerified = true,
-                    offlineRulesetVersion = "PA-PY2027-v2.1",
-                    localClaimCount = claims.size,
-                    lastVerifiedTimestamp = "Local ledger ready"
-                )
-            }
+            val claims = remember { KeystonePlaceholderData.claims }
+            val integritySummary = remember(claims) { KeystonePlaceholderData.integritySummary }
 
             KeystoneTheme(
                 darkTheme = effectiveDarkTheme,
