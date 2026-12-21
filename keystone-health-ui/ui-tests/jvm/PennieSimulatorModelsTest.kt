@@ -1,0 +1,135 @@
+package com.keystone.health.ui.v13
+
+// JVM unit tests for the Cost & Pennie simulator models.
+// Pure Kotlin/JDK - no Android, no network.
+
+import java.math.BigDecimal
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+
+class PennieSimulatorModelsTest {
+
+    private fun input(
+        householdSize: Int = 1,
+        income: Long = 3_500_000L,
+        unreported: Long = 0L,
+        benchmark: Long = 720_000L,
+        enrolled: Long = 600_000L,
+        advance: Long = 400_000L,
+        deductible: Long = 150_000L,
+        copay: Long = 4_000L,
+        coinsurance: Int = 20,
+        serviceCost: Long = 200_000L,
+        oopMax: Long = 600_000L
+    ) = PennieSimulatorInput(
+        householdSize = householdSize,
+        annualIncomeCents = income,
+        unreportedIncomeCents = unreported,
+        benchmarkPremiumCents = benchmark,
+        enrolledPremiumCents = enrolled,
+        advanceCreditReceivedCents = advance,
+        deductibleRemainingCents = deductible,
+        copayCents = copay,
+        coinsurancePct = coinsurance,
+        serviceCostCents = serviceCost,
+        outOfPocketMaxCents = oopMax
+    )
+
+    @Test
+    fun povertyGuidelineIsBasePlusPerPerson() {
+        assertEquals(1_565_000L, fplGuidelineCents(1))
+        assertEquals(3_215_000L, fplGuidelineCents(4))
+    }
+
+    @Test
+    fun applicablePercentageHitsTheBreakpoints() {
+        assertEquals(BigDecimal("0.0000"), applicablePercentage(BigDecimal("100")))
+        assertEquals(BigDecimal("2.0000"), applicablePercentage(BigDecimal("150")))
+        assertEquals(BigDecimal("4.0000"), applicablePercentage(BigDecimal("200")))
+        assertEquals(BigDecimal("6.3000"), applicablePercentage(BigDecimal("250")))
+        assertEquals(BigDecimal("8.0500"), applicablePercentage(BigDecimal("300")))
+        assertEquals(BigDecimal("9.5000"), applicablePercentage(BigDecimal("400")))
+        assertEquals(BigDecimal("9.5000"), applicablePercentage(BigDecimal("650")))
+    }
+
+    @Test
+    fun repaymentCapsFollowTheFplBandAndHouseholdSize() {
+        assertEquals(37_500L, repaymentCapCents(BigDecimal("150"), 1))
+        assertEquals(75_000L, repaymentCapCents(BigDecimal("150"), 3))
+        assertEquals(97_500L, repaymentCapCents(BigDecimal("250"), 1))
+        assertEquals(195_000L, repaymentCapCents(BigDecimal("250"), 2))
+        assertEquals(157_500L, repaymentCapCents(BigDecimal("350"), 1))
+        assertNull(repaymentCapCents(BigDecimal("450"), 1))
+    }
+
+    @Test
+    fun simulatorComputesTheExactWaterfall() {
+        val result = simulatePennie(input())
+
+        assertEquals(3_500_000L, result.householdIncomeCents)
+        assertEquals(BigDecimal("223.64"), result.fplPct)
+        assertEquals(BigDecimal("5.0874"), result.applicablePct)
+        assertEquals(178_059L, result.expectedContributionCents)
+        assertEquals(541_941L, result.computedAptcCents)
+        assertEquals(400_000L, result.advanceCreditCents)
+        assertEquals(-141_941L, result.reconciliationCents)
+        assertEquals(-141_941L, result.cappedReconciliationCents)
+        assertEquals(150_000L, result.deductibleAppliedCents)
+        assertEquals(10_000L, result.coinsuranceCents)
+        assertEquals(164_000L, result.outOfPocketCents)
+        assertEquals(22_059L, result.netHouseholdImpactCents)
+    }
+
+    @Test
+    fun unreportedIncomeReducesTheCreditAndCanTriggerRepayment() {
+        val base = simulatePennie(input(unreported = 0L, advance = 700_000L))
+        val shifted = simulatePennie(input(unreported = 1_000_000L, advance = 700_000L))
+
+        assertTrue(shifted.fplPct > base.fplPct)
+        assertTrue(shifted.computedAptcCents < base.computedAptcCents)
+        assertTrue(shifted.reconciliationCents > base.reconciliationCents)
+        assertTrue(shifted.flags.any { it.contains("Unreported income") })
+    }
+
+    @Test
+    fun outOfPocketMaxCapsTheServiceExposure() {
+        val result = simulatePennie(
+            input(deductible = 900_000L, serviceCost = 2_000_000L, oopMax = 300_000L)
+        )
+        assertEquals(300_000L, result.outOfPocketCents)
+        assertEquals(900_000L, result.deductibleAppliedCents)
+    }
+
+    @Test
+    fun highIncomeLosesTheRepaymentCap() {
+        val result = simulatePennie(input(income = 10_000_000L))
+        assertTrue(result.fplPct >= BigDecimal(400))
+        assertNull(result.repaymentCapCents)
+        assertTrue(result.flags.any { it.contains("no repayment cap") || it.contains("No repayment cap") })
+    }
+
+    @Test
+    fun invalidInputIsRejected() {
+        try {
+            input(householdSize = 0)
+            fail("expected IllegalArgumentException for householdSize 0")
+        } catch (expected: IllegalArgumentException) {
+            // expected
+        }
+        try {
+            input(coinsurance = 101)
+            fail("expected IllegalArgumentException for coinsurance 101")
+        } catch (expected: IllegalArgumentException) {
+            // expected
+        }
+        try {
+            input(income = -1L)
+            fail("expected IllegalArgumentException for negative income")
+        } catch (expected: IllegalArgumentException) {
+            // expected
+        }
+    }
+}

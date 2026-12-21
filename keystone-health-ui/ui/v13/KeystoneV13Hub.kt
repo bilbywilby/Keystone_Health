@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Balance
+import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.FactCheck
 import androidx.compose.material.icons.outlined.Gavel
@@ -56,7 +57,8 @@ enum class V13Destination(
     ESTIMATOR("Precision Cost & Variance Estimator", "Estimate", Icons.Outlined.Balance),
     DEADLINES("Deadline & Appeal Timeline", "Deadlines", Icons.Outlined.Event),
     RELEASE("Release & Data-Pack Integrity", "Release", Icons.Outlined.Shield),
-    QUEUE("Audit Queue & Actions", "Queue", Icons.Outlined.FactCheck)
+    QUEUE("Audit Queue & Actions", "Queue", Icons.Outlined.FactCheck),
+    SIMULATOR("Cost & Pennie Simulator", "Simulator", Icons.Outlined.Calculate)
 }
 
 /**
@@ -175,6 +177,11 @@ fun KeystoneV13Hub(
 
             V13Destination.QUEUE -> AuditQueueView(
                 todayIso = todayIso,
+                language = language,
+                modifier = Modifier.weight(1f)
+            )
+
+            V13Destination.SIMULATOR -> PennieSimulatorView(
                 language = language,
                 modifier = Modifier.weight(1f)
             )
