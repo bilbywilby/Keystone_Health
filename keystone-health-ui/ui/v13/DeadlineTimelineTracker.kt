@@ -23,8 +23,11 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
@@ -33,10 +36,14 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,6 +55,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import java.time.Instant
 import java.time.ZoneOffset
@@ -67,6 +75,8 @@ fun DeadlineTimelineTracker(
     val rows = remember(items, localItems, todayIso) {
         timelineFor(items + localItems, todayIso)
     }
+    var showVerification by remember { mutableStateOf(false) }
+    val checklistText = remember(rows, language) { disputeChecklistText(rows, language) }
 
     // SAF CreateDocument: writes one text file the patient picks. No storage
     // permission, no network.
@@ -157,6 +167,13 @@ fun DeadlineTimelineTracker(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+                OutlinedButton(
+                    onClick = { showVerification = true },
+                    enabled = rows.isNotEmpty(),
+                    modifier = Modifier.testTag("v13-deadline-verify")
+                ) {
+                    Text(localized("Verify", "Verificar", language))
+                }
                 Button(
                     onClick = { exportLauncher.launch("keystone-dispute-checklist.txt") },
                     enabled = rows.isNotEmpty(),
@@ -167,6 +184,15 @@ fun DeadlineTimelineTracker(
                 }
             }
         }
+    }
+
+    if (showVerification) {
+        EvidencePacketVerificationSheet(
+            checklistText = checklistText,
+            rowCount = rows.size,
+            language = language,
+            onDismiss = { showVerification = false }
+        )
     }
 
     if (showDatePicker) {
@@ -277,4 +303,144 @@ private fun urgencyColor(urgency: Urgency): Color = when (urgency) {
     Urgency.DUE_SOON -> MaterialTheme.colorScheme.tertiary
     Urgency.UPCOMING -> MaterialTheme.colorScheme.secondary
     Urgency.LATER -> MaterialTheme.colorScheme.outline
+}
+
+/**
+ * Evidence packet verification sheet: fingerprints the checklist exactly as
+ * it will be exported and lets the user compare a digest they kept earlier.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun EvidencePacketVerificationSheet(
+    checklistText: String,
+    rowCount: Int,
+    language: V13Language,
+    onDismiss: () -> Unit
+) {
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+    val digest = remember(checklistText) { sha256Hex(checklistText) }
+    val digestState = rememberTextFieldState()
+    var check by remember { mutableStateOf<DigestCheck?>(null) }
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        modifier = Modifier.testTag("v13-evidence-sheet")
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 24.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.CheckCircle, contentDescription = null)
+                Text(
+                    text = localized(
+                        "Evidence packet verification",
+                        "Verificación del paquete de evidencia",
+                        language
+                    ),
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.padding(start = 8.dp)
+                )
+            }
+            Text(
+                text = localized(
+                    "This digest fingerprints the checklist exactly as it will be exported. Keep it with the exported file to prove it was not changed.",
+                    "Este digest identifica la lista exactamente como se exportará. Guárdalo con el archivo exportado para probar que no cambió.",
+                    language
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            VerificationLine(localized("Entries", "Entradas", language), rowCount.toString())
+            VerificationLine(localized("Language", "Idioma", language), language.label)
+
+            Text("SHA-256", style = MaterialTheme.typography.labelSmall)
+            Text(
+                text = digest,
+                style = MaterialTheme.typography.bodySmall,
+                fontFamily = FontFamily.Monospace,
+                modifier = Modifier.testTag("v13-evidence-digest")
+            )
+
+            OutlinedTextField(
+                state = digestState,
+                label = { Text(localized("Paste digest to compare", "Pega el digest para comparar", language)) },
+                lineLimits = TextFieldLineLimits.SingleLine,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("v13-evidence-input")
+            )
+            Button(
+                onClick = { check = verifyManifestDigest(digestState.text.toString(), digest) },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(localized("Check digest", "Comprobar digest", language))
+            }
+
+            check?.let { result ->
+                val ok = result.matches
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = MaterialTheme.shapes.medium,
+                    color = if (ok) {
+                        MaterialTheme.colorScheme.primaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.errorContainer
+                    },
+                    contentColor = if (ok) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onErrorContainer
+                    }
+                ) {
+                    Text(
+                        text = when {
+                            !result.validFormat -> localized(
+                                "Enter a 64-character hex digest.",
+                                "Ingresa un digest hexadecimal de 64 caracteres.",
+                                language
+                            )
+                            ok -> localized(
+                                "Digest matches: the packet is unchanged.",
+                                "El digest coincide: el paquete no cambió.",
+                                language
+                            )
+                            else -> localized(
+                                "Digest does NOT match: do not trust this packet.",
+                                "El digest NO coincide: no confíes en este paquete.",
+                                language
+                            )
+                        },
+                        modifier = Modifier.padding(12.dp),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            }
+
+            OutlinedButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
+                Text(localized("Close", "Cerrar", language))
+            }
+        }
+    }
+}
+
+@Composable
+private fun VerificationLine(label: String, value: String) {
+    Row(Modifier.fillMaxWidth()) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodySmall,
+            fontFamily = FontFamily.Monospace
+        )
+    }
 }

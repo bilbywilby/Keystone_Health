@@ -142,3 +142,9 @@ fun parseDollarTextToCents(raw: String): Long? {
     val cents = fraction.toLongOrNull() ?: return null
     return whole * 100 + cents
 }
+
+/** Lowercase SHA-256 hex of the UTF-8 text (fingerprints exported packets). */
+fun sha256Hex(text: String): String =
+    java.security.MessageDigest.getInstance("SHA-256")
+        .digest(text.toByteArray(Charsets.UTF_8))
+        .joinToString("") { "%02x".format(it) }

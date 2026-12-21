@@ -24,6 +24,7 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.ExpandLess
@@ -37,10 +38,14 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -58,6 +63,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.window.core.layout.WindowWidthSizeClass
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -90,6 +96,10 @@ fun StatutoryRuleBreakdownView(
     }
 
     val pagerState = rememberPagerState(pageCount = { rules.size })
+    val useTwoPane = currentWindowAdaptiveInfo().windowSizeClass.windowWidthSizeClass !=
+        WindowWidthSizeClass.COMPACT
+    var showSupportingSheet by rememberSaveable { mutableStateOf(false) }
+    val currentRule = rules[pagerState.currentPage.coerceIn(0, rules.lastIndex)]
 
     Column(
         modifier = modifier.fillMaxSize(),
@@ -101,45 +111,149 @@ fun StatutoryRuleBreakdownView(
             todayIso = todayIso,
             language = language
         )
-        HorizontalPager(
-            state = pagerState,
-            modifier = Modifier
-                .weight(1f)
-                .testTag("v13-rule-pager"),
-            contentPadding = PaddingValues(horizontal = 16.dp),
-            pageSpacing = 12.dp
-        ) { page ->
-            RuleCard(
-                rule = rules[page],
-                todayIso = todayIso,
-                active = pagerState.currentPage == page,
-                language = language,
-                onCopyDisputeWording = onCopyDisputeWording
-            )
-        }
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 12.dp),
-            horizontalArrangement = Arrangement.Center
-        ) {
-            repeat(rules.size) { index ->
-                val active = index == pagerState.currentPage
-                Box(
+        Row(Modifier.weight(1f)) {
+            Column(Modifier.weight(if (useTwoPane) 0.58f else 1f)) {
+                HorizontalPager(
+                    state = pagerState,
                     modifier = Modifier
-                        .padding(horizontal = 3.dp)
-                        .size(if (active) 10.dp else 8.dp)
-                        .background(
-                            color = if (active) {
-                                MaterialTheme.colorScheme.primary
-                            } else {
-                                MaterialTheme.colorScheme.outlineVariant
-                            },
-                            shape = CircleShape
+                        .weight(1f)
+                        .testTag("v13-rule-pager"),
+                    contentPadding = PaddingValues(horizontal = 16.dp),
+                    pageSpacing = 12.dp
+                ) { page ->
+                    RuleCard(
+                        rule = rules[page],
+                        todayIso = todayIso,
+                        active = pagerState.currentPage == page,
+                        language = language,
+                        onCopyDisputeWording = onCopyDisputeWording
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.Center
+                ) {
+                    repeat(rules.size) { index ->
+                        val active = index == pagerState.currentPage
+                        Box(
+                            modifier = Modifier
+                                .padding(horizontal = 3.dp)
+                                .size(if (active) 10.dp else 8.dp)
+                                .background(
+                                    color = if (active) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.outlineVariant
+                                    },
+                                    shape = CircleShape
+                                )
                         )
+                    }
+                }
+                if (!useTwoPane) {
+                    TextButton(
+                        onClick = { showSupportingSheet = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 8.dp)
+                            .testTag("v13-supporting-open")
+                    ) {
+                        Text(localized("Citation details", "Detalles de la cita", language))
+                    }
+                }
+            }
+            if (useTwoPane) {
+                VerticalDivider()
+                RuleSupportingPane(
+                    rule = currentRule,
+                    todayIso = todayIso,
+                    language = language,
+                    modifier = Modifier
+                        .weight(0.42f)
+                        .verticalScroll(rememberScrollState())
+                        .padding(16.dp)
+                        .testTag("v13-supporting-pane")
                 )
             }
         }
+    }
+
+    if (!useTwoPane && showSupportingSheet) {
+        ModalBottomSheet(
+            onDismissRequest = { showSupportingSheet = false },
+            sheetState = androidx.compose.material3.rememberModalBottomSheetState()
+        ) {
+            RuleSupportingPane(
+                rule = currentRule,
+                todayIso = todayIso,
+                language = language,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp)
+                    .padding(bottom = 24.dp)
+                    .testTag("v13-supporting-pane")
+            )
+        }
+    }
+}
+
+/**
+ * Supporting pane (#2): citation provenance for the rule currently in the
+ * pager, shown side-by-side on wide windows or in a sheet on phones.
+ */
+@Composable
+private fun RuleSupportingPane(
+    rule: RuleExplanation,
+    todayIso: String,
+    language: V13Language,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        V13SectionTitle(localized("Citation details", "Detalles de la cita", language))
+        SupportingLine(localized("Rule id", "ID de regla", language), rule.ruleId)
+        SupportingLine(localized("Citation", "Cita", language), rule.citation)
+        SupportingLine(localized("Filing deadline", "Fecha límite", language), rule.filingDeadlineIso)
+        V13UrgencyBadge(urgencyFor(rule.filingDeadlineIso, todayIso), language)
+        if (rule.codeDefinitions.isNotEmpty()) {
+            HorizontalDivider()
+            V13SectionTitle(localized("Billing codes", "Códigos de facturación", language))
+            rule.codeDefinitions.forEach { (code, definition) ->
+                Text(
+                    text = code,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontFamily = FontFamily.Monospace
+                )
+                Text(text = definition, style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        HorizontalDivider()
+        Text(
+            text = localized(
+                "Citations identify the rule that applies. They are summaries for consumers: open the official source for authoritative wording.",
+                "Las citas identifican la regla aplicable. Son resúmenes para consumidores: abre la fuente oficial para el texto autoritativo.",
+                language
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun SupportingLine(label: String, value: String) {
+    Row(Modifier.fillMaxWidth()) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodySmall,
+            fontFamily = FontFamily.Monospace
+        )
     }
 }
 
