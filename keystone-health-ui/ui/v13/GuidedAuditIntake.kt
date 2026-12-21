@@ -39,7 +39,7 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -285,9 +285,9 @@ private fun GuidedAuditIntakeStepper(
         }
 
         if (hashing) {
-            LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth())
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         } else {
-            LinearWavyProgressIndicator(
+            LinearProgressIndicator(
                 progress = { step.index / INTAKE_STEP_COUNT.toFloat() },
                 modifier = Modifier.fillMaxWidth()
             )
