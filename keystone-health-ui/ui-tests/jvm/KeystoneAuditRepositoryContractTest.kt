@@ -122,28 +122,71 @@ class KeystoneAuditRepositoryContractTest {
     }
 
     @Test
-    fun chaquopyBackedRepositoryMapsBridgeFailures() {
-        val failingBridge = object : ChaquopyAuditBridge {
-            override suspend fun runAudit(request: AuditRunRequest): ClaimAuditRecord =
-                throw PyException("bridge down")
-
-            override suspend fun verifyBundleDigest(expectedSha256Hex: String): Boolean =
-                throw IOException("ledger closed")
-        }
-
+    fun chaquopyBridgeMapsFailuresAndRuntimeState() {
         runBlocking {
-            val repository = ChaquopyBackedRepository(failingBridge)
+            val failing = FakePythonBridge(failWith = PyException("bridge down"))
             assertEquals(
                 AuditErrorCode.PYTHON_BRIDGE_FAILURE,
-                assertErr(repository.runAudit(request)).code
+                assertErr(failing.repository.runAudit(request)).code
             )
-            val verify = assertErr(repository.verifyBundleDigest("a".repeat(64)))
+
+            val noRuntime = FakePythonBridge(runtimeAvailable = false)
+            assertEquals(
+                AuditErrorCode.PYTHON_BRIDGE_FAILURE,
+                assertErr(noRuntime.repository.runAudit(request)).code
+            )
+            assertEquals(
+                AuditErrorCode.PYTHON_BRIDGE_FAILURE,
+                assertErr(noRuntime.repository.loadSnapshot()).code
+            )
+
+            val malformed = FakePythonBridge(customResponseJson = { "not json" })
+            assertEquals(
+                AuditErrorCode.SCHEMA_MISMATCH,
+                assertErr(malformed.repository.runAudit(request)).code
+            )
+
+            val invariantBreaking = FakePythonBridge(
+                customResponseJson = {
+                    """{"claim_id":"CLM-PA-0001","billed_cents":100,"allowed_cents":200,"responsibility_cents":50}"""
+                }
+            )
+            assertEquals(
+                AuditErrorCode.INVALID_LEDGER_INVARIANT,
+                assertErr(invariantBreaking.repository.runAudit(request)).code
+            )
+
+            val noDigest = FakePythonBridge(manifestDigest = null)
+            val verify = assertErr(noDigest.repository.verifyBundleDigest("a".repeat(64)))
             assertEquals(AuditErrorCode.DB_UNAVAILABLE, verify.code)
             assertTrue(verify.retryable)
+
+            val good = FakePythonBridge(manifestDigest = "a".repeat(64))
+            assertEquals(true, assertOk(good.repository.verifyBundleDigest("a".repeat(64))))
+            assertEquals(false, assertOk(good.repository.verifyBundleDigest("b".repeat(64))))
             assertEquals(
-                AuditErrorCode.MISSING_SOURCE_MODULE,
-                assertErr(repository.loadSnapshot()).code
+                AuditErrorCode.CRYPTO_VERIFY_FAILED,
+                assertErr(good.repository.verifyBundleDigest("nope")).code
             )
+        }
+    }
+
+    @Test
+    fun chaquopyBridgeOverridesProvenanceAndPersistsAuditResults() {
+        runBlocking {
+            val fake = FakePythonBridge(initialClaims = KeystonePlaceholderData.claims)
+
+            val snapshot = assertOk(fake.repository.loadSnapshot())
+            assertEquals(DataSourceKind.CHAQUOPY_AUDIT_V2, snapshot.provenance.sourceKind)
+            assertEquals("src.audit_engine:chaquopy", snapshot.provenance.generatorId)
+            assertEquals(KeystonePlaceholderData.claims.size, snapshot.claims.size)
+
+            val record = assertOk(fake.repository.runAudit(request))
+            assertEquals("CLM-PA-0001", record.claimId)
+            assertEquals(AuditStatus.VERIFIED, record.status)
+            assertEquals(1, fake.invocations.size)
+            assertTrue(fake.invocations.first().first.endsWith(".audit_claim_json"))
+            assertTrue(fake.claimsSnapshot().any { it.claimId == "CLM-PA-0001" })
         }
     }
 
