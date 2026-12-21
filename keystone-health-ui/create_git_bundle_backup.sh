@@ -168,7 +168,31 @@ fi
 
 git bundle verify "${FINAL_BUNDLE}" >/dev/null
 
+# Dry-run restore: prove the published bundle can actually be cloned and
+# fsck'd, not just verified as a file. Runs in the scratch dir that the EXIT
+# trap removes.
+RESTORE_DIR="${WORK_TMP}/restore"
+if ! git clone --quiet "${FINAL_BUNDLE}" "${RESTORE_DIR}"; then
+  printf 'ERROR: Bundle restore failed: %s\n' "${FINAL_BUNDLE}" >&2
+  exit 1
+fi
+if ! git -C "${RESTORE_DIR}" fsck --full --strict >/dev/null 2>&1; then
+  printf 'ERROR: fsck failed on the restored clone of %s\n' "${FINAL_BUNDLE}" >&2
+  exit 1
+fi
+SOURCE_HEAD="$(git -C "${REPO_DIR}" rev-parse HEAD)"
+if ! git -C "${RESTORE_DIR}" cat-file -e "${SOURCE_HEAD}^{commit}" 2>/dev/null; then
+  printf 'ERROR: Restored bundle is missing HEAD commit %s\n' "${SOURCE_HEAD}" >&2
+  exit 1
+fi
+RESTORED_REF_COUNT="$(git -C "${RESTORE_DIR}" show-ref | wc -l)"
+if [ "${RESTORED_REF_COUNT}" -lt 1 ]; then
+  printf 'ERROR: Restored bundle contains no refs\n' >&2
+  exit 1
+fi
+
 printf 'Bundle created and verified:\n'
 printf '  Bundle   : %s\n' "${FINAL_BUNDLE}"
 printf '  Checksum : %s\n' "${FINAL_CHECKSUM}"
 printf '  SHA-256  : %s\n' "${BUNDLE_DIGEST}"
+printf '  Restore  : clone + fsck OK (%s refs, HEAD present)\n' "${RESTORED_REF_COUNT}"
