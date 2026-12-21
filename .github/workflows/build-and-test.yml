@@ -9,6 +9,9 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: keystone-health-ui
 
     steps:
       - name: Checkout repository
@@ -24,24 +27,22 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x gradlew
 
-      - name: Grant execute permission for Gradle
-        run: chmod +x gradlew
+      - name: Build debug APK
+        run: ./gradlew assembleDebug --console=plain
 
-      - name: Build APK
-        run: ./gradlew assembleDebug
+      - name: Run JVM unit tests
+        run: ./gradlew test --console=plain
 
-      - name: Run unit tests
-        run: ./gradlew test
-
-      - name: Run Android instrumented tests
-        run: ./gradlew connectedAndroidTest
-        env:
-          ANDROID_DEVICE: emulator-5554
+      # Instrumented tests need a connected device or emulator; run them
+      # locally with ./gradlew connectedAndroidTest when one is available.
 
   # Optional: Lint and static analysis
   lint:
     needs: build
     runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: keystone-health-ui
     steps:
       - uses: actions/checkout@v4
 
@@ -55,10 +56,10 @@ jobs:
         run: chmod +x gradlew
 
       - name: Run lint
-        run: ./gradlew lint
+        run: ./gradlew lint --console=plain
 
       - name: Upload lint results
         uses: actions/upload-artifact@v4
         with:
           name: lint-results
-          path: app/build/reports/lint-results/
+          path: keystone-health-ui/app/build/reports/lint-results/

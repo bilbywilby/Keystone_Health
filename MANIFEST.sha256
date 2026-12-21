@@ -2,7 +2,7 @@
 f3cda74fe0db8ff93eae2cae42f567abd87c506f11ae5cb724134bc4e1b2630a  .githooks/pre-commit
 8bce4c378514cebd783a983c5d04453083df553928e949f367b0a97a9358bfbc  .githooks/pre-push
 e8d82174e0e0ea126f011159a05a4f43816c0f06e510bb0d65b986b2a376318e  .github/workflows/audit-verify.yml
-b97621a4dcac7df0237889fb33e2f07afad7d7a29547cef0bff18e2f8a89d6db  .github/workflows/build-and-test.yml
+f709dd331787d8556ca91a0235f51d83fd801d36298d34e9ad0d9caa6ea5422a  .github/workflows/build-and-test.yml
 b14e57f6b870593f835b27efeb3e479c0a24c90d0f5b3fff674296f933063e21  .github/workflows/hook-and-manifest-parity.yml
 53761532886f2006cb6e9b77608a7db374e1d0ca94e2d57b803e5e857dad4290  .github/workflows/publish-annotated-tag-tests.yml
 3a4284bc8a49f54539c506c4999f4d7de044f3ca0d4c1ae594f5ea5e40e8b4bf  .gitignore
