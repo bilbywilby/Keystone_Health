@@ -40,11 +40,15 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
+import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -55,14 +59,16 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import androidx.window.core.layout.WindowWidthSizeClass
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun CaseOverturnTriageHub(
     entries: List<OverturnTriageEntry>,
     todayIso: String,
     language: V13Language = V13Language.EN,
+    rules: List<RuleExplanation> = KeystoneV13Samples.ruleExplanations,
     onOpenRuleBreakdown: (OverturnTriageEntry) -> Unit = {},
     onStartDisputePacket: (OverturnTriageEntry) -> Unit = {},
     modifier: Modifier = Modifier
@@ -70,28 +76,43 @@ fun CaseOverturnTriageHub(
     var filter by rememberSaveable { mutableStateOf(TriageFilter.ALL) }
     val searchState = rememberTextFieldState("")
     val query = searchState.text.toString()
-    var selectedId by rememberSaveable { mutableStateOf<String?>(null) }
-    var showDetail by rememberSaveable { mutableStateOf(false) }
 
     val filtered = remember(entries, filter, query, todayIso) {
         filterTriageEntries(entries, filter, query, todayIso)
     }
-    val selected = filtered.firstOrNull { it.claimId == selectedId } ?: filtered.firstOrNull()
     val listState = rememberLazyListState()
-    val useTwoPane = currentWindowAdaptiveInfo().windowSizeClass.windowWidthSizeClass !=
-        WindowWidthSizeClass.COMPACT
 
-    if (!useTwoPane && showDetail) {
-        BackHandler { showDetail = false }
+    val navigator = rememberListDetailPaneScaffoldNavigator<String>()
+    val scope = rememberCoroutineScope()
+    var supporting by remember { mutableStateOf(SupportingPaneState<RuleExplanation>()) }
+
+    val selectedCase = navigator.currentDestination?.contentKey?.let { id ->
+        entries.firstOrNull { it.claimId == id }
     }
 
-    Box(modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxSize()) {
-            Column(
-                modifier = Modifier
-                    .weight(if (useTwoPane) 0.42f else 1f)
-                    .fillMaxHeight()
-            ) {
+    // Switching the selected case clears context panes but keeps pinned ones.
+    LaunchedEffect(selectedCase?.claimId) {
+        supporting = supporting.onPrimarySelectionChanged()
+    }
+
+    BackHandler(enabled = navigator.canNavigateBack()) {
+        scope.launch { navigator.navigateBack() }
+    }
+
+    KeystoneV13ListDetailScaffold(
+        navigator = navigator,
+        supportingState = supporting,
+        language = language,
+        onTogglePinSupporting = {
+            supporting = if (supporting.mode == SupportingPaneMode.PINNED_REFERENCE) {
+                supporting.unpin()
+            } else {
+                supporting.pin()
+            }
+        },
+        onDismissSupporting = { supporting = supporting.dismiss() },
+        listContent = {
+            Column(Modifier.fillMaxSize()) {
                 TriageFilterStrip(
                     searchState = searchState,
                     filter = filter,
@@ -114,10 +135,14 @@ fun CaseOverturnTriageHub(
                                 entry = entry,
                                 todayIso = todayIso,
                                 language = language,
-                                selected = useTwoPane && selected?.claimId == entry.claimId,
+                                selected = selectedCase?.claimId == entry.claimId,
                                 onClick = {
-                                    selectedId = entry.claimId
-                                    showDetail = true
+                                    scope.launch {
+                                        navigator.navigateTo(
+                                            ListDetailPaneScaffoldRole.Detail,
+                                            entry.claimId
+                                        )
+                                    }
                                 }
                             )
                         }
@@ -125,48 +150,47 @@ fun CaseOverturnTriageHub(
                 }
                 V13Disclaimer(language, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
             }
-
-            if (useTwoPane) {
-                VerticalDivider()
-                Box(
-                    modifier = Modifier
-                        .weight(0.58f)
-                        .fillMaxHeight()
-                        .testTag("v13-triage-detail")
-                ) {
-                    if (selected != null) {
-                        TriageDetail(
-                            entry = selected,
-                            todayIso = todayIso,
-                            language = language,
-                            onOpenRuleBreakdown = onOpenRuleBreakdown,
-                            onStartDisputePacket = onStartDisputePacket
-                        )
-                    } else {
-                        EmptyTriageDetail(language)
-                    }
-                }
-            }
-        }
-
-        if (!useTwoPane && showDetail && selected != null) {
-            Surface(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .testTag("v13-triage-detail"),
-                color = MaterialTheme.colorScheme.background
-            ) {
+        },
+        detailContent = { onOpenSupporting ->
+            val entry = selectedCase
+            if (entry == null) {
+                EmptyTriageDetail(language)
+            } else {
                 TriageDetail(
-                    entry = selected,
+                    entry = entry,
                     todayIso = todayIso,
                     language = language,
                     onOpenRuleBreakdown = onOpenRuleBreakdown,
                     onStartDisputePacket = onStartDisputePacket,
-                    onBack = { showDetail = false }
+                    onBack = if (navigator.canNavigateBack()) {
+                        { scope.launch { navigator.navigateBack() } }
+                    } else {
+                        null
+                    },
+                    onOpenSupporting = {
+                        val rule = entry.ruleId?.let { id ->
+                            rules.firstOrNull { it.ruleId == id }
+                        } ?: rules.firstOrNull()
+                        if (rule != null) {
+                            supporting = supporting.openContext(rule)
+                            onOpenSupporting()
+                        }
+                    }
                 )
             }
-        }
-    }
+        },
+        supportingContent = { rule ->
+            RuleCitationPane(
+                rule = rule,
+                todayIso = todayIso,
+                language = language,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+            )
+        },
+        modifier = modifier.fillMaxSize()
+    )
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -278,8 +302,10 @@ private fun TriageDetail(
     entry: OverturnTriageEntry,
     todayIso: String,
     language: V13Language = V13Language.EN,
+    rules: List<RuleExplanation> = KeystoneV13Samples.ruleExplanations,
     onOpenRuleBreakdown: (OverturnTriageEntry) -> Unit,
     onStartDisputePacket: (OverturnTriageEntry) -> Unit,
+    onOpenSupporting: () -> Unit = {},
     onBack: (() -> Unit)? = null
 ) {
     Column(
@@ -398,6 +424,13 @@ private fun TriageDetail(
             ) {
                 Text(localized("Dispute packet", "Paquete de disputa", language))
             }
+        }
+
+        OutlinedButton(
+            onClick = onOpenSupporting,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(localized("Citation details", "Detalles de la cita", language))
         }
 
         V13Disclaimer(language)

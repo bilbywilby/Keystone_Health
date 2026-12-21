@@ -99,7 +99,8 @@ data class OverturnTriageEntry(
     val status: OverturnStatus,
     val appealDeadlineIso: String,
     val documentsPending: Int = 0,
-    val rulesVersion: String = V13_RULES_VERSION
+    val rulesVersion: String = V13_RULES_VERSION,
+    val ruleId: String? = null
 ) {
     init {
         require(claimId.isNotBlank()) { "claimId must not be blank" }

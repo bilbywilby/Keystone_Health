@@ -166,7 +166,7 @@ fun StatutoryRuleBreakdownView(
             }
             if (useTwoPane) {
                 VerticalDivider()
-                RuleSupportingPane(
+                RuleCitationPane(
                     rule = currentRule,
                     todayIso = todayIso,
                     language = language,
@@ -185,7 +185,7 @@ fun StatutoryRuleBreakdownView(
             onDismissRequest = { showSupportingSheet = false },
             sheetState = androidx.compose.material3.rememberModalBottomSheetState()
         ) {
-            RuleSupportingPane(
+            RuleCitationPane(
                 rule = currentRule,
                 todayIso = todayIso,
                 language = language,
@@ -204,7 +204,7 @@ fun StatutoryRuleBreakdownView(
  * pager, shown side-by-side on wide windows or in a sheet on phones.
  */
 @Composable
-private fun RuleSupportingPane(
+fun RuleCitationPane(
     rule: RuleExplanation,
     todayIso: String,
     language: V13Language,

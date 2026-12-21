@@ -12,6 +12,7 @@ object KeystoneV13Samples {
     val triageEntries: List<OverturnTriageEntry> = listOf(
         OverturnTriageEntry(
             claimId = "CLM-DEMO-0001",
+            ruleId = "NSA-EMERGENCY",
             displayName = "Sample member A",
             carrierName = "Example Health Plan",
             billedCents = 168000,
@@ -22,6 +23,7 @@ object KeystoneV13Samples {
         ),
         OverturnTriageEntry(
             claimId = "CLM-DEMO-0002",
+            ruleId = "PA-SB1071",
             displayName = "Sample member B",
             carrierName = "Example Health Plan",
             billedCents = 94000,
@@ -32,6 +34,7 @@ object KeystoneV13Samples {
         ),
         OverturnTriageEntry(
             claimId = "CLM-DEMO-0003",
+            ruleId = "IRS-501R",
             displayName = "Sample member C",
             carrierName = "Sample Insurance Co.",
             billedCents = 48000,
@@ -52,6 +55,7 @@ object KeystoneV13Samples {
         ),
         OverturnTriageEntry(
             claimId = "CLM-DEMO-0005",
+            ruleId = "FCEUA",
             displayName = "Sample member E",
             carrierName = "Example Health Plan",
             billedCents = 250000,
