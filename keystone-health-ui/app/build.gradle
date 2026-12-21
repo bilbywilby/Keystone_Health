@@ -128,6 +128,10 @@ dependencies {
     implementation composeBom
     implementation "androidx.compose.ui:ui"
     implementation "androidx.compose.material3:material3"
+    // Adaptive artifacts are pinned together (all 1.0.0): the base artifact was
+    // already in use, and CI resolves them from Google Maven. Do not bump one
+    // without the others - ListDetailPaneScaffold lives in adaptive-layout and
+    // its navigator in adaptive-navigation.
     implementation "androidx.compose.material3.adaptive:adaptive:1.0.0"
     implementation "androidx.compose.material3.adaptive:adaptive-layout:1.0.0"
     implementation "androidx.compose.material3.adaptive:adaptive-navigation:1.0.0"
