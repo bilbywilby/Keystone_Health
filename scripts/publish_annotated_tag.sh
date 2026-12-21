@@ -3,14 +3,21 @@ set -euo pipefail
 umask 077
 
 usage() {
-  printf 'usage: %s <tag> [branch] [remote]\n' "${0##*/}" >&2
+  printf 'Usage: %s <tag> <branch> [remote]\n' "${0##*/}" >&2
   exit 2
 }
 
-[[ $# -ge 1 && $# -le 3 ]] || usage
+case "${1-}" in
+  -h | --help)
+    printf 'Usage: %s <tag> <branch> [remote]\n' "${0##*/}"
+    exit 0
+    ;;
+esac
+
+[[ $# -ge 2 && $# -le 3 ]] || usage
 
 tag="$1"
-branch="${2-main}"
+branch="$2"
 remote="${3-origin}"
 
 [[ -n "$tag" && -n "$branch" && -n "$remote" ]] || usage
@@ -55,7 +62,7 @@ if [[ -z "$obj_type" ]]; then
   exit 1
 fi
 if [[ "$obj_type" != "tag" ]]; then
-  printf 'error: ref %s is %s, expected annotated tag\n' "$local_tag_ref" "$obj_type" >&2
+  printf 'error: %s is not a valid annotated tag object (got %s)\n' "$local_tag_ref" "$obj_type" >&2
   exit 1
 fi
 
@@ -84,7 +91,7 @@ if [[ -n "$remote_tag_oid" ]]; then
     printf 'ok: tag %s (%s) already published on %s\n' "$tag" "$local_tag_oid" "$remote"
     exit 0
   fi
-  printf 'error: remote tag %s points to %s, expected %s\n' "$remote_tag_ref" "$remote_tag_oid" "$local_tag_oid" >&2
+  printf 'error: remote tag %s diverges: remote points to %s, local tag object is %s\n' "$remote_tag_ref" "$remote_tag_oid" "$local_tag_oid" >&2
   exit 1
 fi
 
