@@ -220,4 +220,25 @@ object KeystoneV13Samples {
             patientShareCents = 5000
         )
     )
+
+    // Release/data-pack placeholders for add-on #10. Digests are synthetic
+    // (sha256 of a label string), clearly not a live release.
+    val releasePacks: List<ReleasePackInfo> = listOf(
+        ReleasePackInfo(
+            rulePackVersion = "PA-PY2027-v2.1",
+            releaseTag = "local-rule-pack",
+            commitSha = "128ffca",
+            manifestDigestHex = "49f9c101e0722d51429c86f006be4022859cfb4b9fbdcf760284d53a48b18d5f",
+            signatureState = SignatureState.VERIFIED,
+            sourceLabel = "Local rule pack (synthetic placeholder)"
+        ),
+        ReleasePackInfo(
+            rulePackVersion = "PA-PY2027-v2.1",
+            releaseTag = "v2.1.0",
+            commitSha = "d130d22",
+            manifestDigestHex = "de842424a0c410f06bf47964ad457a88044a4ac2867f4cec8e2ae919a466297b",
+            signatureState = SignatureState.UNKNOWN,
+            sourceLabel = "GitHub release (synthetic placeholder)"
+        )
+    )
 }

@@ -19,6 +19,7 @@ import androidx.compose.material.icons.outlined.Balance
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Policy
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.UploadFile
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -51,7 +52,9 @@ enum class V13Destination(
     INTAKE("Guided Bill & EOB Intake", "Intake", Icons.Outlined.UploadFile),
     RULES("Statutory Rule & Dispute Breakdown", "Rules", Icons.Outlined.Policy),
     VARIANCE("Variance Waterfall (PA claims)", "Variance", Icons.Outlined.Balance),
-    DEADLINES("Deadline & Appeal Timeline", "Deadlines", Icons.Outlined.Event)
+    ESTIMATOR("Precision Cost & Variance Estimator", "Estimate", Icons.Outlined.Balance),
+    DEADLINES("Deadline & Appeal Timeline", "Deadlines", Icons.Outlined.Event),
+    RELEASE("Release & Data-Pack Integrity", "Release", Icons.Outlined.Shield)
 }
 
 /**
@@ -155,6 +158,16 @@ fun KeystoneV13Hub(
 
             V13Destination.VARIANCE -> VarianceWaterfallView(
                 lines = paClaimLines,
+                modifier = Modifier.weight(1f)
+            )
+
+            V13Destination.ESTIMATOR -> PrecisionVarianceEstimator(
+                language = language,
+                modifier = Modifier.weight(1f)
+            )
+
+            V13Destination.RELEASE -> ReleaseIntegrityVerifier(
+                language = language,
                 modifier = Modifier.weight(1f)
             )
 
