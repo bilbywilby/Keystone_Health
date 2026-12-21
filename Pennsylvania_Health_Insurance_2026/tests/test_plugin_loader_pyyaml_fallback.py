@@ -59,7 +59,14 @@ def test_plugin_loader_json_fallback_succeeds_without_pyyaml(
 
     rule = registry.get("PA_SOL_CHECK")
     assert isinstance(rule, ExtendedSolRule)
+    # Full field parity: partial deserialization must not mask schema drift.
+    assert rule.rule_id == "PA_SOL_CHECK"
+    assert rule.statute_citation == "42 Pa.C.S. § 5525(a)"
     assert rule.enabled is False
+    assert rule.sol_years == 4
+    assert rule.moratorium_days == 120
+    assert rule.pass_band_max == 15.0
+    assert rule.audit_band_max == 40.0
 
 
 def test_plugin_loader_rejects_yaml_explicitly_without_pyyaml(
