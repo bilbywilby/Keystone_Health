@@ -38,19 +38,21 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TooltipBox
 import androidx.compose.material3.TooltipDefaults
-import androidx.compose.material3.VerticalDivider
-import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.navigation.rememberSupportingPaneScaffoldNavigator
 import androidx.compose.material3.rememberTooltipState
+import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -63,9 +65,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.window.core.layout.WindowWidthSizeClass
+import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun StatutoryRuleBreakdownView(
     rules: List<RuleExplanation>,
@@ -96,23 +98,44 @@ fun StatutoryRuleBreakdownView(
     }
 
     val pagerState = rememberPagerState(pageCount = { rules.size })
-    val useTwoPane = currentWindowAdaptiveInfo().windowSizeClass.windowWidthSizeClass !=
-        WindowWidthSizeClass.COMPACT
-    var showSupportingSheet by rememberSaveable { mutableStateOf(false) }
+    val navigator = rememberSupportingPaneScaffoldNavigator<String>()
+    val scope = rememberCoroutineScope()
+    var supporting by remember { mutableStateOf(SupportingPaneState<String>()) }
     val currentRule = rules[pagerState.currentPage.coerceIn(0, rules.lastIndex)]
 
-    Column(
-        modifier = modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        RuleSummaryHeader(
-            totalCents = totalSavingsCents(rules),
-            deadlineIso = earliestDeadline(rules),
-            todayIso = todayIso,
-            language = language
-        )
-        Row(Modifier.weight(1f)) {
-            Column(Modifier.weight(if (useTwoPane) 0.58f else 1f)) {
+    // Keep an open supporting pane in sync with the rule currently shown.
+    LaunchedEffect(pagerState.currentPage, supporting.isVisible) {
+        if (supporting.isVisible) {
+            supporting = supporting.openContext(currentRule.ruleId)
+        }
+    }
+    BackHandler(enabled = navigator.canNavigateBack()) {
+        scope.launch { navigator.navigateBack() }
+    }
+
+    KeystoneV13SupportingScaffold(
+        navigator = navigator,
+        supportingState = supporting,
+        language = language,
+        onTogglePinSupporting = {
+            supporting = if (supporting.mode == SupportingPaneMode.PINNED_REFERENCE) {
+                supporting.unpin()
+            } else {
+                supporting.pin()
+            }
+        },
+        onDismissSupporting = { supporting = supporting.dismiss() },
+        mainContent = { onOpenSupporting ->
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                RuleSummaryHeader(
+                    totalCents = totalSavingsCents(rules),
+                    deadlineIso = earliestDeadline(rules),
+                    todayIso = todayIso,
+                    language = language
+                )
                 HorizontalPager(
                     state = pagerState,
                     modifier = Modifier
@@ -130,9 +153,7 @@ fun StatutoryRuleBreakdownView(
                     )
                 }
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 8.dp),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.Center
                 ) {
                     repeat(rules.size) { index ->
@@ -152,51 +173,33 @@ fun StatutoryRuleBreakdownView(
                         )
                     }
                 }
-                if (!useTwoPane) {
-                    TextButton(
-                        onClick = { showSupportingSheet = true },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 8.dp)
-                            .testTag("v13-supporting-open")
-                    ) {
-                        Text(localized("Citation details", "Detalles de la cita", language))
-                    }
+                TextButton(
+                    onClick = {
+                        supporting = supporting.openContext(currentRule.ruleId)
+                        onOpenSupporting()
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(bottom = 8.dp)
+                        .testTag("v13-supporting-open")
+                ) {
+                    Text(localized("Citation details", "Detalles de la cita", language))
                 }
             }
-            if (useTwoPane) {
-                VerticalDivider()
-                RuleCitationPane(
-                    rule = currentRule,
-                    todayIso = todayIso,
-                    language = language,
-                    modifier = Modifier
-                        .weight(0.42f)
-                        .verticalScroll(rememberScrollState())
-                        .padding(16.dp)
-                        .testTag("v13-supporting-pane")
-                )
-            }
-        }
-    }
-
-    if (!useTwoPane && showSupportingSheet) {
-        ModalBottomSheet(
-            onDismissRequest = { showSupportingSheet = false },
-            sheetState = androidx.compose.material3.rememberModalBottomSheetState()
-        ) {
+        },
+        supportingContent = { ruleId ->
+            val rule = rules.firstOrNull { it.ruleId == ruleId } ?: currentRule
             RuleCitationPane(
-                rule = currentRule,
+                rule = rule,
                 todayIso = todayIso,
                 language = language,
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
-                    .padding(bottom = 24.dp)
-                    .testTag("v13-supporting-pane")
+                    .fillMaxSize()
+                    .verticalScroll(rememberScrollState())
             )
-        }
-    }
+        },
+        modifier = modifier.fillMaxSize()
+    )
 }
 
 /**

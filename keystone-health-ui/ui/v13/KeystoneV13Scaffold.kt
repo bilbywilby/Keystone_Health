@@ -1,8 +1,11 @@
 package com.keystone.health.ui.v13
 
-// Generic list-detail-supporting scaffold for add-on #2. The supporting pane
-// lives in ListDetailPaneScaffold's supportingPane slot, separate from the
-// primary detail selection, and its state is owned by SupportingPaneState.
+// Adaptive scaffolds for add-on #2. The supporting pane lives in the
+// scaffold's own supporting/extra slot, separate from the primary detail
+// selection, and its state is owned by SupportingPaneState.
+//
+// adaptive-layout 1.0.0 naming: ListDetailPaneScaffold uses the Extra role;
+// SupportingPaneScaffold has a dedicated Main/Supporting role pair.
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -23,6 +26,8 @@ import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffold
 import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
 import androidx.compose.material3.adaptive.layout.PaneAdaptedValue
+import androidx.compose.material3.adaptive.layout.SupportingPaneScaffold
+import androidx.compose.material3.adaptive.layout.SupportingPaneScaffoldRole
 import androidx.compose.material3.adaptive.navigation.ThreePaneScaffoldNavigator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
@@ -67,6 +72,53 @@ fun <K, P> KeystoneV13ListDetailScaffold(
         extraPane = {
             val payload = supportingState.payload
             if (showSupportingSlot && payload != null) {
+                SupportingPaneFrame(
+                    language = language,
+                    isPinned = supportingState.mode == SupportingPaneMode.PINNED_REFERENCE,
+                    onTogglePin = onTogglePinSupporting,
+                    onDismiss = {
+                        onDismissSupporting()
+                        scope.launch { navigator.navigateBack() }
+                    }
+                ) {
+                    supportingContent(payload)
+                }
+            }
+        },
+        modifier = modifier
+    )
+}
+
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+@Composable
+fun <P> KeystoneV13SupportingScaffold(
+    navigator: ThreePaneScaffoldNavigator<P>,
+    supportingState: SupportingPaneState<P>,
+    language: V13Language,
+    onTogglePinSupporting: () -> Unit,
+    onDismissSupporting: () -> Unit,
+    mainContent: @Composable (onOpenSupporting: () -> Unit) -> Unit,
+    supportingContent: @Composable (P) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val supportingAdapted = navigator.scaffoldValue[SupportingPaneScaffoldRole.Supporting]
+    val showSupporting = supportingState.isVisible &&
+        supportingAdapted != PaneAdaptedValue.Hidden
+    val scope = rememberCoroutineScope()
+
+    SupportingPaneScaffold(
+        directive = navigator.scaffoldDirective,
+        value = navigator.scaffoldValue,
+        mainPane = {
+            mainContent {
+                scope.launch {
+                    navigator.navigateTo(SupportingPaneScaffoldRole.Supporting)
+                }
+            }
+        },
+        supportingPane = {
+            val payload = supportingState.payload
+            if (showSupporting && payload != null) {
                 SupportingPaneFrame(
                     language = language,
                     isPinned = supportingState.mode == SupportingPaneMode.PINNED_REFERENCE,
