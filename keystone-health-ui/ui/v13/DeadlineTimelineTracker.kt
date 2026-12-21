@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Button
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
@@ -45,6 +46,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,6 +57,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import java.time.Instant
@@ -76,7 +81,9 @@ fun DeadlineTimelineTracker(
         timelineFor(items + localItems, todayIso)
     }
     var showVerification by remember { mutableStateOf(false) }
-    val checklistText = remember(rows, language) { disputeChecklistText(rows, language) }
+    val checklistExport = remember(rows, language, todayIso) {
+        EvidenceVerificationEngine.buildChecklistExport(rows, language, todayIso)
+    }
 
     // SAF CreateDocument: writes one text file the patient picks. No storage
     // permission, no network.
@@ -188,8 +195,7 @@ fun DeadlineTimelineTracker(
 
     if (showVerification) {
         EvidencePacketVerificationSheet(
-            checklistText = checklistText,
-            rowCount = rows.size,
+            export = checklistExport,
             language = language,
             onDismiss = { showVerification = false }
         )
@@ -312,15 +318,17 @@ private fun urgencyColor(urgency: Urgency): Color = when (urgency) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun EvidencePacketVerificationSheet(
-    checklistText: String,
-    rowCount: Int,
+    export: EvidencePacketExport,
     language: V13Language,
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
-    val digest = remember(checklistText) { sha256Hex(checklistText) }
     val digestState = rememberTextFieldState()
-    var check by remember { mutableStateOf<DigestCheck?>(null) }
+    val verification by remember(export.sha256Hex) {
+        derivedStateOf {
+            EvidenceVerificationEngine.verifyDigest(export.sha256Hex, digestState.text.toString())
+        }
+    }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -356,12 +364,13 @@ private fun EvidencePacketVerificationSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            VerificationLine(localized("Entries", "Entradas", language), rowCount.toString())
+            VerificationLine(localized("Packet", "Paquete", language), export.packetId)
+            VerificationLine(localized("Entries", "Entradas", language), export.items.size.toString())
             VerificationLine(localized("Language", "Idioma", language), language.label)
 
             Text("SHA-256", style = MaterialTheme.typography.labelSmall)
             Text(
-                text = digest,
+                text = export.sha256Hex,
                 style = MaterialTheme.typography.bodySmall,
                 fontFamily = FontFamily.Monospace,
                 modifier = Modifier.testTag("v13-evidence-digest")
@@ -369,56 +378,63 @@ private fun EvidencePacketVerificationSheet(
 
             OutlinedTextField(
                 state = digestState,
-                label = { Text(localized("Paste digest to compare", "Pega el digest para comparar", language)) },
+                label = {
+                    Text(localized("Paste SHA-256 to verify", "Pega SHA-256 para verificar", language))
+                },
+                placeholder = { Text("sha256:...") },
                 lineLimits = TextFieldLineLimits.SingleLine,
                 modifier = Modifier
                     .fillMaxWidth()
                     .testTag("v13-evidence-input")
             )
-            Button(
-                onClick = { check = verifyManifestDigest(digestState.text.toString(), digest) },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(localized("Check digest", "Comprobar digest", language))
+
+            val status: Triple<String, Color, Color> = when (val state = verification) {
+                DigestVerificationState.Idle -> Triple(
+                    localized("Waiting for a SHA-256 digest.", "Esperando un resumen SHA-256.", language),
+                    MaterialTheme.colorScheme.surfaceContainerHighest,
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                is DigestVerificationState.Valid -> Triple(
+                    localized("Exact match: integrity verified.", "Coincidencia exacta: integridad verificada.", language),
+                    MaterialTheme.colorScheme.primaryContainer,
+                    MaterialTheme.colorScheme.onPrimaryContainer
+                )
+                is DigestVerificationState.Mismatch -> Triple(
+                    localized("Mismatch: packet may have been altered.", "No coincide: el paquete puede haber sido alterado.", language),
+                    MaterialTheme.colorScheme.errorContainer,
+                    MaterialTheme.colorScheme.onErrorContainer
+                )
+                is DigestVerificationState.InvalidFormat -> Triple(
+                    localized("Invalid format: ", "Formato inválido: ", language) + state.reason + ".",
+                    MaterialTheme.colorScheme.tertiaryContainer,
+                    MaterialTheme.colorScheme.onTertiaryContainer
+                )
             }
 
-            check?.let { result ->
-                val ok = result.matches
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.medium,
-                    color = if (ok) {
-                        MaterialTheme.colorScheme.primaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.errorContainer
-                    },
-                    contentColor = if (ok) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onErrorContainer
-                    }
+            Surface(
+                color = status.second,
+                contentColor = status.third,
+                shape = MaterialTheme.shapes.small,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { liveRegion = LiveRegionMode.Polite }
+                    .testTag("v13-evidence-status")
+            ) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = when {
-                            !result.validFormat -> localized(
-                                "Enter a 64-character hex digest.",
-                                "Ingresa un digest hexadecimal de 64 caracteres.",
-                                language
-                            )
-                            ok -> localized(
-                                "Digest matches: the packet is unchanged.",
-                                "El digest coincide: el paquete no cambió.",
-                                language
-                            )
-                            else -> localized(
-                                "Digest does NOT match: do not trust this packet.",
-                                "El digest NO coincide: no confíes en este paquete.",
-                                language
-                            )
+                    Icon(
+                        imageVector = if (verification is DigestVerificationState.Valid) {
+                            Icons.Outlined.CheckCircle
+                        } else {
+                            Icons.Outlined.Info
                         },
-                        modifier = Modifier.padding(12.dp),
-                        style = MaterialTheme.typography.bodySmall
+                        contentDescription = null,
+                        modifier = Modifier.size(18.dp)
                     )
+                    Text(text = status.first, style = MaterialTheme.typography.bodyMedium)
                 }
             }
 
