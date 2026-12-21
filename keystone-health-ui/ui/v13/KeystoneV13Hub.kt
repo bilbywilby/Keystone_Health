@@ -150,6 +150,7 @@ fun KeystoneV13Hub(
             )
 
             V13Destination.INTAKE -> GuidedAuditIntake(
+                language = language,
                 modifier = Modifier.weight(1f)
             )
 

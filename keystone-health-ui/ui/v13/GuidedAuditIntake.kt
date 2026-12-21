@@ -74,6 +74,7 @@ import kotlinx.coroutines.withContext
 
 @Composable
 fun GuidedAuditIntake(
+    language: V13Language = V13Language.EN,
     onCommit: (IntakeDraft, String?, String?) -> Unit = { _, _, _ -> },
     modifier: Modifier = Modifier
 ) {
@@ -107,7 +108,7 @@ fun GuidedAuditIntake(
                     onClick = { showSheet = true },
                     modifier = Modifier.testTag("v13-intake-start")
                 ) {
-                    Text("Start intake")
+                    Text(localized("Start intake", "Comenzar", language))
                 }
                 val committed = lastCommitted
                 if (committed != null) {
@@ -135,6 +136,7 @@ fun GuidedAuditIntake(
 
     if (showSheet) {
         GuidedAuditIntakeSheet(
+            language = language,
             onDismiss = { showSheet = false },
             onCommit = { draft, preview, salt ->
                 onCommit(draft, preview, salt)
@@ -148,6 +150,7 @@ fun GuidedAuditIntake(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun GuidedAuditIntakeSheet(
+    language: V13Language,
     onDismiss: () -> Unit,
     onCommit: (IntakeDraft, String?, String?) -> Unit
 ) {
@@ -165,6 +168,7 @@ private fun GuidedAuditIntakeSheet(
         modifier = Modifier.testTag("v13-intake-sheet")
     ) {
         GuidedAuditIntakeStepper(
+            language = language,
             onRequestDismiss = requestDismiss,
             onUnsavedWorkChange = { hasUnsavedWork = it },
             onCommit = onCommit
@@ -174,8 +178,8 @@ private fun GuidedAuditIntakeSheet(
     if (showDiscardDialog) {
         AlertDialog(
             onDismissRequest = { showDiscardDialog = false },
-            title = { Text("Discard intake?") },
-            text = { Text("Your current redaction preview and notes haven't been saved yet.") },
+            title = { Text(localized("Discard intake?", "¿Descartar el ingreso?", language)) },
+            text = { Text(localized("Your current redaction preview and notes haven't been saved yet.", "La vista previa y las notas actuales aún no se han guardado.", language)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -183,12 +187,12 @@ private fun GuidedAuditIntakeSheet(
                         onDismiss()
                     }
                 ) {
-                    Text("Discard")
+                    Text(localized("Discard", "Descartar", language))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showDiscardDialog = false }) {
-                    Text("Keep editing")
+                    Text(localized("Keep editing", "Seguir editando", language))
                 }
             }
         )
@@ -198,6 +202,7 @@ private fun GuidedAuditIntakeSheet(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun GuidedAuditIntakeStepper(
+    language: V13Language,
     onRequestDismiss: () -> Unit,
     onUnsavedWorkChange: (Boolean) -> Unit,
     onCommit: (IntakeDraft, String?, String?) -> Unit
@@ -280,7 +285,11 @@ private fun GuidedAuditIntakeStepper(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(Icons.Outlined.Lock, contentDescription = null)
-            V13SectionTitle("Intake · step ${step.index} of $INTAKE_STEP_COUNT")
+            V13SectionTitle(
+            localized("Intake", "Ingreso", language) + " · " +
+                localized("step", "paso", language) + " ${step.index} " +
+                localized("of", "de", language) + " $INTAKE_STEP_COUNT"
+        )
         }
 
         if (hashing) {
@@ -305,7 +314,7 @@ private fun GuidedAuditIntakeStepper(
                     enabled = !hashing,
                     modifier = Modifier.testTag("v13-intake-pick")
                 ) {
-                    Text(if (hashing) "Reading file…" else "Choose bill or EOB")
+                    Text(if (hashing) localized("Reading file…", "Leyendo archivo…", language) else localized("Choose bill or EOB", "Elegir factura o EOB", language))
                 }
                 Text(
                     text = "Android's document picker shares only the file you choose. No storage permission is requested, and nothing leaves this device.",
@@ -342,6 +351,7 @@ private fun GuidedAuditIntakeStepper(
                 }
                 PracticeModeRow(
                     practiceMode = draft.practiceMode,
+                    language = language,
                     onToggle = { draft = draft.copy(practiceMode = it) }
                 )
             }
@@ -354,7 +364,7 @@ private fun GuidedAuditIntakeStepper(
 
                 OutlinedTextField(
                     state = caseLabelState,
-                    label = { Text("Case label") },
+                    label = { Text(localized("Case label", "Nombre del caso", language)) },
                     placeholder = { Text("e.g., October ER visit") },
                     lineLimits = TextFieldLineLimits.SingleLine,
                     modifier = Modifier
@@ -363,7 +373,7 @@ private fun GuidedAuditIntakeStepper(
                 )
                 OutlinedTextField(
                     state = notesState,
-                    label = { Text("Audit notes (optional)") },
+                    label = { Text(localized("Audit notes (optional)", "Notas de auditoría (opcional)", language)) },
                     lineLimits = TextFieldLineLimits.MultiLine(
                         minHeightInLines = 3,
                         maxHeightInLines = 6
@@ -374,7 +384,7 @@ private fun GuidedAuditIntakeStepper(
                 )
                 OutlinedSecureTextField(
                     state = saltState,
-                    label = { Text("Custom HMAC salt (optional)") },
+                    label = { Text(localized("Custom HMAC salt (optional)", "Sal HMAC personalizada (opcional)", language)) },
                     textObfuscationMode = if (showSalt) {
                         TextObfuscationMode.Visible
                     } else {
@@ -436,26 +446,26 @@ private fun GuidedAuditIntakeStepper(
                         step = IntakeStep.SELECT_FILE
                     }
                 ) {
-                    Text("Cancel")
+                    Text(localized("Cancel", "Cancelar", language))
                 }
             } else {
                 when (step) {
                     IntakeStep.SELECT_FILE -> TextButton(onClick = onRequestDismiss) {
-                        Text("Close")
+                        Text(localized("Close", "Cerrar", language))
                     }
                     IntakeStep.REVIEW_REDACTION -> {
-                        TextButton(onClick = { step = IntakeStep.SELECT_FILE }) { Text("Back") }
+                        TextButton(onClick = { step = IntakeStep.SELECT_FILE }) { Text(localized("Back", "Atrás", language)) }
                         Spacer(Modifier.weight(1f))
                         Button(
                             onClick = { step = IntakeStep.CONFIRM },
                             enabled = canAdvance(step, draft),
                             modifier = Modifier.testTag("v13-intake-continue")
                         ) {
-                            Text("Continue")
+                            Text(localized("Continue", "Continuar", language))
                         }
                     }
                     IntakeStep.CONFIRM -> {
-                        TextButton(onClick = { step = IntakeStep.REVIEW_REDACTION }) { Text("Back") }
+                        TextButton(onClick = { step = IntakeStep.REVIEW_REDACTION }) { Text(localized("Back", "Atrás", language)) }
                         Spacer(Modifier.weight(1f))
                         Button(
                             onClick = {
@@ -471,7 +481,7 @@ private fun GuidedAuditIntakeStepper(
                             enabled = canSave,
                             modifier = Modifier.testTag("v13-intake-save")
                         ) {
-                            Text(if (draft.practiceMode) "Finish practice run" else "Save to local ledger")
+                            Text(if (draft.practiceMode) localized("Finish practice run", "Terminar práctica", language) else localized("Save to local ledger", "Guardar en el registro local", language))
                         }
                     }
                 }
@@ -511,14 +521,18 @@ private fun FileSummaryRow(draft: IntakeDraft) {
 }
 
 @Composable
-private fun PracticeModeRow(practiceMode: Boolean, onToggle: (Boolean) -> Unit) {
+private fun PracticeModeRow(
+    practiceMode: Boolean,
+    language: V13Language,
+    onToggle: (Boolean) -> Unit
+) {
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Column(Modifier.weight(1f)) {
-            Text("Practice mode", style = MaterialTheme.typography.titleSmall)
+            Text(localized("Practice mode", "Modo de práctica", language), style = MaterialTheme.typography.titleSmall)
             Text(
                 text = "Try the flow without touching real records.",
                 style = MaterialTheme.typography.bodySmall,
