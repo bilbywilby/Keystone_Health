@@ -132,4 +132,54 @@ class PennieSimulatorModelsTest {
             // expected
         }
     }
+
+    @Test
+    fun reconciliationSignMeansRepayWhenPositiveAndCreditWhenNegative() {
+        // Advance below the computed credit: the household is owed more.
+        val owed = simulatePennie(input(advance = 400_000L))
+        assertTrue(owed.reconciliationCents < 0)
+        assertTrue(owed.cappedReconciliationCents < 0)
+
+        // Advance above the computed credit: the household repays.
+        val repay = simulatePennie(input(advance = 700_000L))
+        assertTrue(repay.reconciliationCents > 0)
+        assertTrue(repay.cappedReconciliationCents > 0)
+    }
+
+    @Test
+    fun fplCliffUsesReportedPlusUnreportedIncome() {
+        val below = simulatePennie(input(income = 6_000_000L, unreported = 0L))
+        val above = simulatePennie(input(income = 6_000_000L, unreported = 300_000L))
+
+        assertTrue(below.fplPct < BigDecimal(400))
+        assertTrue(above.fplPct >= BigDecimal(400))
+        assertEquals(157_500L, below.repaymentCapCents)
+        assertNull(above.repaymentCapCents)
+    }
+
+    @Test
+    fun percentagesKeepExplicitScale() {
+        val result = simulatePennie(input())
+        assertEquals(2, result.fplPct.scale())
+        assertEquals(4, result.applicablePct.scale())
+    }
+
+    @Test
+    fun computedCreditClampsAtZeroThenAtTheEnrolledPremium() {
+        // Contribution exceeds the benchmark: the credit floors at zero.
+        val noCredit = simulatePennie(input(income = 20_000_000L))
+        assertEquals(0L, noCredit.computedAptcCents)
+
+        // The enrolled premium is the ceiling even when the benchmark is higher.
+        val smallPlan = simulatePennie(input(enrolled = 100_000L))
+        assertEquals(100_000L, smallPlan.computedAptcCents)
+    }
+
+    @Test
+    fun zeroOutOfPocketMaxMeansNoCap() {
+        val uncapped = simulatePennie(
+            input(deductible = 900_000L, serviceCost = 2_000_000L, oopMax = 0L)
+        )
+        assertEquals(1_124_000L, uncapped.outOfPocketCents)
+    }
 }

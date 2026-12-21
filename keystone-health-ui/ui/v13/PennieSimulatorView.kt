@@ -37,6 +37,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -378,7 +380,10 @@ private fun SimulatorSlider(
             value = value,
             onValueChange = onChange,
             valueRange = range,
-            steps = steps
+            steps = steps,
+            modifier = Modifier.semantics {
+                contentDescription = "$label: $valueLabel"
+            }
         )
     }
 }
