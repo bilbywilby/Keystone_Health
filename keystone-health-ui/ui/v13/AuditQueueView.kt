@@ -1,12 +1,12 @@
 package com.keystone.health.ui.v13
 
 // Audit queue & FAB menu: pull-to-refresh of the local dataset + manifest
-// checksum, and one-tap FAB actions (add claim, export summary, consumer
-// resources). No network is used to refresh; the checksum is recomputed from
-// the local placeholder dataset.
+// checksum, one-tap FAB actions, and the queue bound into the supporting-pane
+// scaffold (list = queue, detail = claim, supporting = manifest details).
 
 import android.content.Intent
 import android.net.Uri
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -20,8 +20,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -45,7 +47,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
+import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -62,7 +68,7 @@ import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun AuditQueueView(
     todayIso: String,
@@ -85,6 +91,19 @@ fun AuditQueueView(
     var fabExpanded by remember { mutableStateOf(false) }
     var showAddSheet by rememberSaveable { mutableStateOf(false) }
     var showResources by rememberSaveable { mutableStateOf(false) }
+
+    val navigator = rememberListDetailPaneScaffoldNavigator<String>()
+    var supporting by remember { mutableStateOf(SupportingPaneState<String>()) }
+    val selectedEntry = navigator.currentDestination?.contentKey?.let { id ->
+        state.entries.firstOrNull { it.claimId == id }
+    }
+
+    LaunchedEffect(selectedEntry?.claimId) {
+        supporting = supporting.onPrimarySelectionChanged()
+    }
+    BackHandler(enabled = navigator.canNavigateBack()) {
+        scope.launch { navigator.navigateBack() }
+    }
 
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("text/plain")
@@ -142,44 +161,118 @@ fun AuditQueueView(
             }
         }
     ) { innerPadding ->
-        PullToRefreshBox(
-            isRefreshing = state.isRefreshing,
-            onRefresh = {
-                scope.launch {
-                    state = state.copy(isRefreshing = true)
-                    delay(600)
-                    state = refreshedState(state, todayIso)
+        KeystoneV13ListDetailScaffold(
+            navigator = navigator,
+            supportingState = supporting,
+            language = language,
+            onTogglePinSupporting = {
+                supporting = if (supporting.mode == SupportingPaneMode.PINNED_REFERENCE) {
+                    supporting.unpin()
+                } else {
+                    supporting.pin()
                 }
+            },
+            onDismissSupporting = { supporting = supporting.dismiss() },
+            listContent = {
+                PullToRefreshBox(
+                    isRefreshing = state.isRefreshing,
+                    onRefresh = {
+                        scope.launch {
+                            state = state.copy(isRefreshing = true)
+                            delay(600)
+                            state = refreshedState(state, todayIso)
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .testTag("v13-queue-refresh"),
+                    indicator = {
+                        if (state.isRefreshing) {
+                            CircularProgressIndicator(
+                                modifier = Modifier
+                                    .align(Alignment.TopCenter)
+                                    .padding(top = 8.dp)
+                                    .size(28.dp)
+                            )
+                        }
+                    }
+                ) {
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .testTag("v13-queue-list"),
+                        contentPadding = PaddingValues(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        item(key = "queue-header") { QueueHeaderCard(state, language) }
+                        items(state.entries, key = { it.claimId }) { entry ->
+                            QueueEntryRow(
+                                entry = entry,
+                                language = language,
+                                onClick = {
+                                    scope.launch {
+                                        navigator.navigateTo(
+                                            ListDetailPaneScaffoldRole.Detail,
+                                            entry.claimId
+                                        )
+                                    }
+                                }
+                            )
+                        }
+                        item(key = "queue-disclaimer") { V13Disclaimer(language) }
+                    }
+                }
+            },
+            detailContent = { onOpenSupporting ->
+                val entry = selectedEntry
+                if (entry == null) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(24.dp),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally
+                    ) {
+                        Text(
+                            text = localized(
+                                "Select a queue entry to inspect it.",
+                                "Selecciona una entrada de la cola para inspeccionarla.",
+                                language
+                            ),
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    }
+                } else {
+                    QueueEntryDetail(
+                        entry = entry,
+                        language = language,
+                        manifest = state.manifest,
+                        onOpenSupporting = {
+                            state.manifest?.let { manifest ->
+                                supporting = supporting.openContext(manifest.computedHex)
+                                onOpenSupporting()
+                            }
+                        },
+                        onBack = if (navigator.canNavigateBack()) {
+                            { scope.launch { navigator.navigateBack() } }
+                        } else {
+                            null
+                        }
+                    )
+                }
+            },
+            supportingContent = { digest ->
+                ManifestSupportingPane(
+                    digest = digest,
+                    manifest = state.manifest,
+                    entryCount = state.entries.size,
+                    language = language
+                )
             },
             modifier = Modifier
                 .padding(innerPadding)
                 .fillMaxSize()
-                .testTag("v13-queue-refresh"),
-            indicator = {
-                if (state.isRefreshing) {
-                    CircularProgressIndicator(
-                        modifier = Modifier
-                            .align(Alignment.TopCenter)
-                            .padding(top = 8.dp)
-                            .size(28.dp)
-                    )
-                }
-            }
-        ) {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .testTag("v13-queue-list"),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                item(key = "queue-header") { QueueHeaderCard(state, language) }
-                items(state.entries, key = { it.claimId }) { entry ->
-                    QueueEntryRow(entry, language)
-                }
-                item(key = "queue-disclaimer") { V13Disclaimer(language) }
-            }
-        }
+        )
     }
 
     if (showAddSheet) {
@@ -283,9 +376,14 @@ private fun QueueHeaderCard(state: AuditQueueState, language: V13Language) {
 }
 
 @Composable
-private fun QueueEntryRow(entry: AuditQueueEntry, language: V13Language) {
+private fun QueueEntryRow(
+    entry: AuditQueueEntry,
+    language: V13Language,
+    onClick: () -> Unit
+) {
     ElevatedCard(
-        Modifier
+        onClick = onClick,
+        modifier = Modifier
             .fillMaxWidth()
             .testTag("v13-queue-row-${entry.claimId}")
     ) {
@@ -314,6 +412,150 @@ private fun QueueEntryRow(entry: AuditQueueEntry, language: V13Language) {
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun QueueEntryDetail(
+    entry: AuditQueueEntry,
+    language: V13Language,
+    manifest: ManifestCheck?,
+    onOpenSupporting: () -> Unit,
+    onBack: (() -> Unit)?
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        if (onBack != null) {
+            OutlinedButton(onClick = onBack) {
+                Text(localized("Back to queue", "Volver a la cola", language))
+            }
+        }
+        Text(
+            text = entry.claimId,
+            style = MaterialTheme.typography.headlineSmall,
+            fontWeight = FontWeight.SemiBold
+        )
+        V13StatusBadge(entry.status, language)
+
+        ElevatedCard(Modifier.fillMaxWidth()) {
+            Column(
+                modifier = Modifier.padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                V13SectionTitle(localized("Claim review", "Revisión del reclamo", language))
+                Row(Modifier.fillMaxWidth()) {
+                    Text(
+                        text = localized("Variance", "Variación", language),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f)
+                    )
+                    V13VarianceChip(entry.varianceCents)
+                }
+                Row(Modifier.fillMaxWidth()) {
+                    Text(
+                        text = localized("Due date", "Fecha límite", language),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        text = entry.dueIso,
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
+            }
+        }
+
+        V13SectionTitle(localized("Manifest checksum", "Suma del manifiesto", language))
+        Text(
+            text = manifest?.computedHex ?: "-",
+            style = MaterialTheme.typography.bodySmall,
+            fontFamily = FontFamily.Monospace
+        )
+        OutlinedButton(onClick = onOpenSupporting, modifier = Modifier.fillMaxWidth()) {
+            Text(localized("Manifest details", "Detalles del manifiesto", language))
+        }
+
+        V13Disclaimer(language)
+    }
+}
+
+@Composable
+private fun ManifestSupportingPane(
+    digest: String,
+    manifest: ManifestCheck?,
+    entryCount: Int,
+    language: V13Language
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        V13SectionTitle(localized("Manifest details", "Detalles del manifiesto", language))
+        ManifestLine(localized("Entries", "Entradas", language), entryCount.toString())
+        ManifestLine(
+            localized("Active digest", "Digest activo", language),
+            digest.take(24) + "…"
+        )
+        ManifestLine(
+            localized("Expected", "Esperado", language),
+            manifest?.expectedHex?.take(24)?.plus("…") ?: "-"
+        )
+        ManifestLine(
+            localized("Computed", "Calculado", language),
+            manifest?.computedHex?.take(24)?.plus("…") ?: "-"
+        )
+        val ok = manifest?.matches == true
+        Surface(
+            shape = MaterialTheme.shapes.small,
+            color = if (ok) {
+                MaterialTheme.colorScheme.primaryContainer
+            } else {
+                MaterialTheme.colorScheme.errorContainer
+            },
+            contentColor = if (ok) {
+                MaterialTheme.colorScheme.onPrimaryContainer
+            } else {
+                MaterialTheme.colorScheme.onErrorContainer
+            }
+        ) {
+            Text(
+                text = if (ok) {
+                    localized("Checksum verified", "Suma verificada", language)
+                } else {
+                    localized("Checksum stale", "Suma desactualizada", language)
+                },
+                modifier = Modifier.padding(10.dp),
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
+        Text(
+            text = localized(
+                "Pull to refresh recomputes the checksum from the local dataset; adding a claim makes it stale on purpose.",
+                "Desliza para actualizar y recalcular la suma desde los datos locales; agregar un reclamo la marca como desactualizada a propósito.",
+                language
+            ),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun ManifestLine(label: String, value: String) {
+    Row(Modifier.fillMaxWidth()) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodySmall,
+            fontFamily = FontFamily.Monospace
+        )
     }
 }
 
