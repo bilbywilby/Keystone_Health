@@ -26,6 +26,7 @@ import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -54,6 +55,7 @@ fun ReleaseIntegrityVerifier(
     modifier: Modifier = Modifier
 ) {
     var selectedIndex by rememberSaveable { mutableIntStateOf(0) }
+    var showIntegritySheet by rememberSaveable { mutableStateOf(false) }
     val selected = packs.getOrNull(selectedIndex)
     val digestState = rememberTextFieldState()
     var check by remember { mutableStateOf<DigestCheck?>(null) }
@@ -231,6 +233,22 @@ fun ReleaseIntegrityVerifier(
         }
 
         V13Disclaimer(language)
+
+        OutlinedButton(
+            onClick = { showIntegritySheet = true },
+            modifier = Modifier
+                .fillMaxWidth()
+                .testTag("v13-integrity-open")
+        ) {
+            Text(localized("Integrity & FOSS details", "Detalles de integridad y FOSS", language))
+        }
+    }
+
+    if (showIntegritySheet) {
+        IntegrityFossSheet(
+            language = language,
+            onDismiss = { showIntegritySheet = false }
+        )
     }
 }
 

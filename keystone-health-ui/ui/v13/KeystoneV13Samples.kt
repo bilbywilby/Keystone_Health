@@ -254,4 +254,28 @@ object KeystoneV13Samples {
         AuditQueueEntry("CLM-DEMO-0004", OverturnStatus.UNDER_REVIEW, inDays(40), 0),
         AuditQueueEntry("CLM-DEMO-0005", OverturnStatus.UPHELD, inDays(-3), 60000)
     )
+
+    // Integrity & FOSS sheet placeholders: local verification status, bundle
+    // dates and the FOSS build/license metadata.
+    val integrityFossState: IntegrityFossState = IntegrityFossState(
+        manifestStatus = IntegrityStatus.VERIFIED,
+        manifestDigestHex = "49f9c101e0722d51429c86f006be4022859cfb4b9fbdcf760284d53a48b18d5f",
+        databaseStatus = IntegrityStatus.VERIFIED,
+        databaseClaimCount = 8,
+        bundle = BundleVersionInfo(
+            rulePackVersion = "PA-PY2027-v2.1",
+            datasetDateIso = "2026-11-15",
+            bundleBuiltIso = "2026-12-01",
+            manifestVerifiedIso = "2026-12-21"
+        ),
+        foss = FossBuildMetadata(
+            appName = "Keystone Health",
+            versionName = "1.0.1",
+            buildType = "debug",
+            commitLabel = "dev-snapshot",
+            licenseName = "MIT License",
+            licenseUrl = "https://opensource.org/license/mit",
+            repositoryUrl = "https://github.com/bilbywilby/Keystone_Health"
+        )
+    )
 }
