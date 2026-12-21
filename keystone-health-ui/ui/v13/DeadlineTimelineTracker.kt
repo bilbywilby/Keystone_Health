@@ -115,6 +115,15 @@ fun DeadlineTimelineTracker(
                 }
                 Box(Modifier.height(8.dp))
             }
+            item(key = "deadline-rail") {
+                DeadlineRail(
+                    rows = rows,
+                    todayIso = todayIso,
+                    language = language,
+                    contentPadding = PaddingValues(horizontal = 0.dp)
+                )
+                Box(Modifier.height(8.dp))
+            }
             itemsIndexed(rows, key = { _, row -> row.item.id }) { index, row ->
                 TimelineRowItem(
                     row = row,
