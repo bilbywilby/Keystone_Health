@@ -13,7 +13,7 @@ import re
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
-from typing import Any, Iterable
+from typing import Any, Iterable, Mapping
 
 from src.audit_types import AuditViolation, ClaimRecord, NetworkStatus, money
 from src.carc_rules import (  # noqa: F401
@@ -36,7 +36,9 @@ __all__ = [
     "audit_carc_adjustments",
     "classify_carc",
     "evaluate_record_carc_findings",
+    "extract_rationale_signals",
     "lookup_statutory_citations",
+    "resolve_active_citations",
 ]
 
 # Linear-time, non-capturing, no-lookaround placeholder detection.
@@ -972,4 +974,220 @@ def evaluate_carc_rules(
             if cid not in seen:
                 seen.add(cid); dedup.append(cid)
         findings.append(CarcFinding(f"CARC_{code}_{spec.category}", code, spec.default_severity, spec.summary, text or spec.summary, RULES_VERSION, _resolve_citations_compat(dedup, service_date), tuple(dict.fromkeys(extra_flags))))
+    return findings
+
+# ---------------------------------------------------------------------------
+# v2 rationale / service-date helpers.
+#
+# Reconstructed from the retained bytecode of the unreleased revision plus
+# tests/test_service_date_validation.py and tests/test_rationale_performance.py.
+# The registry is kept local so the public citation API above is unchanged.
+# See docs/SOURCE_RECOVERY.md.
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class _CarcAuthority:
+    citation_id: str
+    jurisdiction: str
+    code_cite: str
+    effective_date: date
+    deletion_date: date | None
+    patient_remedy: str
+    trigger_flags: tuple[str, ...]
+
+    def is_active_on(self, service_date: date) -> bool:
+        if service_date < self.effective_date:
+            return False
+        if self.deletion_date is not None and service_date >= self.deletion_date:
+            return False
+        return True
+
+
+_CARC_AUTHORITIES: tuple[_CarcAuthority, ...] = (
+    _CarcAuthority(
+        citation_id='NSA_149_120',
+        jurisdiction='FEDERAL',
+        code_cite='45 CFR § 149.120',
+        effective_date=date(2022, 1, 1),
+        deletion_date=None,
+        patient_remedy='Verify in-network cost-sharing calculation and separate written notice-and-consent.',
+        trigger_flags=('nsa_balance_billing', 'BALANCE_BILL_SIGNAL', 'CARC_45')
+    ),
+    _CarcAuthority(
+        citation_id='NSA_149_130',
+        jurisdiction='FEDERAL',
+        code_cite='45 CFR § 149.130',
+        effective_date=date(2022, 1, 1),
+        deletion_date=None,
+        patient_remedy='Challenge air ambulance balance billing and verify qualifying payment amount rules.',
+        trigger_flags=('nsa_air_ambulance', 'BALANCE_BILL_SIGNAL')
+    ),
+    _CarcAuthority(
+        citation_id='FDCPA_REG_F_1006_34',
+        jurisdiction='FEDERAL',
+        code_cite='12 CFR § 1006.34',
+        effective_date=date(2021, 11, 30),
+        deletion_date=None,
+        patient_remedy='Request debt validation notice and consistent itemization date details from collector.',
+        trigger_flags=('fdcpa_collection', 'COLLECTIONS_SIGNAL', 'CARC_16', 'CARC_23')
+    ),
+    _CarcAuthority(
+        citation_id='PA_ACT_252_DISCLOSURE',
+        jurisdiction='PA',
+        code_cite='PA Act 252 (2023)',
+        effective_date=date(2024, 1, 1),
+        deletion_date=None,
+        patient_remedy='Check required provider billing disclosures and file a PA Insurance Department review if violated.',
+        trigger_flags=('pa_disclosure_deficiency', 'BALANCE_BILL_SIGNAL')
+    ),
+    _CarcAuthority(
+        citation_id='PA_SB_1071_OUTPATIENT_CAP',
+        jurisdiction='PA',
+        code_cite='PA SB 1071',
+        effective_date=date(2025, 1, 1),
+        deletion_date=None,
+        patient_remedy='Audit outpatient coinsurance against statutory cap and appeal excess patient responsibility.',
+        trigger_flags=('pa_outpatient_coinsurance_cap', 'PA_SB1071_SIGNAL', 'CARC_2', 'OUTPATIENT_COST_SHARE')
+    ),
+    _CarcAuthority(
+        citation_id='PA_FCEUA_73_PS_2270_4',
+        jurisdiction='PA',
+        code_cite='73 P.S. § 2270.4',
+        effective_date=date(2000, 1, 1),
+        deletion_date=None,
+        patient_remedy='Document deceptive or unverified collection practices under PA FCEUA and UTPCPL.',
+        trigger_flags=('improper_collection', 'active_dispute', 'COLLECTIONS_SIGNAL', 'SOL_CHECK_REQUIRED')
+    ),
+    _CarcAuthority(
+        citation_id='PA_SOL_42_PACS_5525_A',
+        jurisdiction='PA',
+        code_cite='42 Pa.C.S. § 5525(a)',
+        effective_date=date(1978, 1, 1),
+        deletion_date=None,
+        patient_remedy='Check whether claim or collection action falls outside the 4-year Pennsylvania limitation period.',
+        trigger_flags=('time_barred_debt', 'SOL_CHECK_REQUIRED', 'COLLECTIONS_SIGNAL')
+    ),
+    _CarcAuthority(
+        citation_id='IRC_501R_FAP',
+        jurisdiction='FEDERAL',
+        code_cite='26 U.S.C. § 501(r)',
+        effective_date=date(2015, 12, 29),
+        deletion_date=None,
+        patient_remedy='Request nonprofit hospital financial assistance policy (FAP) screening before extraordinary collection.',
+        trigger_flags=('HOSPITAL_FAP_SIGNAL', 'COLLECTIONS_SIGNAL')
+    ),
+)
+
+_CARC_RULE_SPECS: dict[str, tuple[str, str, str, tuple[str, ...]]] = {
+    '2': ('CARC_2_PATIENT_COST_SHARE', 'CRITICAL_OVERCHARGE', 'Patient coinsurance cost-share requires statutory cap audit', ('CARC_2', 'OUTPATIENT_COST_SHARE')),
+    '16': ('CARC_16_ADMIN_DENIAL', 'POTENTIAL_AUDIT', 'Claim/service lacks information or carries collection validation trigger', ('CARC_16',)),
+    '23': ('CARC_23_PRIOR_PAYER_IMPACT', 'POTENTIAL_AUDIT', 'Prior payer adjudication impact requires balance and validation review', ('CARC_23',)),
+    '45': ('CARC_45_FEE_SCHEDULE_ADJUSTMENT', 'POTENTIAL_AUDIT', 'Charge exceeds fee schedule or maximum allowable; verify FMV and NSA protections', ('CARC_45', 'FMV_CHECK_REQUIRED')),
+    '97': ('CARC_97_BUNDLING_EDIT', 'CRITICAL_OVERCHARGE', 'Benefit included in payment for another service; verify NCCI PTP edit', ('CARC_97', 'NCCI_CHECK_REQUIRED')),
+}
+
+_RATIONALE_SIGNAL_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
+    ('BALANCE_BILL_SIGNAL', re.compile('\\b(?:out[- ]of[- ]network|balance bill(?:ing)?|non[- ]participating)\\b', re.IGNORECASE)),
+    ('NSA_AIR_AMBULANCE', re.compile('\\bair ambulance\\b', re.IGNORECASE)),
+    ('COLLECTIONS_SIGNAL', re.compile('\\b(?:collection(?:s| agency)?|third[- ]party collector|validation notice)\\b', re.IGNORECASE)),
+    ('PA_DISCLOSURE_SIGNAL', re.compile('\\b(?:act 252|provider disclosure|surprise billing notice)\\b', re.IGNORECASE)),
+    ('PA_SB1071_SIGNAL', re.compile('\\b(?:sb 1071|outpatient coinsurance|coinsurance cap)\\b', re.IGNORECASE)),
+    ('HOSPITAL_FAP_SIGNAL', re.compile('\\b(?:financial assistance|charity care|501\\(r\\))\\b', re.IGNORECASE)),
+    ('SOL_CHECK_REQUIRED', re.compile('\\b(?:time[- ]barred|statute of limitations)\\b', re.IGNORECASE)),
+)
+
+
+def _parse_service_date(raw_value: Any) -> date:
+    """Parse claim service_date from ISO string; raise ValueError if invalid."""
+    if isinstance(raw_value, date):
+        return raw_value
+    if not isinstance(raw_value, str) or not raw_value.strip():
+        raise ValueError("Missing or non-string service_date")
+    normalized = raw_value.strip()
+    if len(normalized) != 10 or normalized[4] != "-" or normalized[7] != "-":
+        raise ValueError(f"Service date must match YYYY-MM-DD: {raw_value!r}")
+    return date.fromisoformat(normalized)
+
+
+def extract_rationale_signals(rationale_text: str | None) -> set[str]:
+    """Return the set of signal flags whose regex matches ``rationale_text``."""
+    if not rationale_text:
+        return set()
+    matched_signals: set[str] = set()
+    for flag_name, pattern in _RATIONALE_SIGNAL_PATTERNS:
+        if pattern.search(rationale_text) is None:
+            continue
+        matched_signals.add(flag_name)
+    return matched_signals
+
+
+def resolve_active_citations(
+    service_date: date,
+    active_flags: Iterable[str],
+    registry: Iterable[_CarcAuthority] = _CARC_AUTHORITIES,
+) -> list[dict[str, str]]:
+    """Return deterministic, effective-date-filtered citation dicts for active flags."""
+    flag_set = {f.strip() for f in active_flags if f and f.strip()}
+    matched: list[dict[str, str]] = []
+    for authority in registry:
+        if not authority.is_active_on(service_date):
+            continue
+        if not flag_set.intersection(authority.trigger_flags):
+            continue
+        matched.append(
+            {
+                "citation_id": authority.citation_id,
+                "jurisdiction": authority.jurisdiction,
+                "code_cite": authority.code_cite,
+                "patient_remedy": authority.patient_remedy,
+            }
+        )
+    return matched
+
+
+def _evaluate_claim_findings(
+    claim: Mapping[str, Any],
+    *,
+    registry: Iterable[_CarcAuthority] = _CARC_AUTHORITIES,
+) -> list[dict[str, Any]]:
+    """Evaluate CARC codes and rationale signals on a claim.
+
+    Attaches date-gated citations and returns findings sorted by
+    (severity, carc_code, rule_id).
+    """
+    service_dt = _parse_service_date(claim.get("service_date"))
+    rationale = str(claim.get("rationale_text") or "")
+    rationale_signals = extract_rationale_signals(rationale)
+    raw_codes = claim.get("carc_codes") or []
+    normalized_codes = sorted(
+        {str(code).strip() for code in raw_codes if str(code).strip()}
+    )
+    findings: list[dict[str, Any]] = []
+    for code in normalized_codes:
+        spec = _CARC_RULE_SPECS.get(code)
+        if spec is None:
+            continue
+        rule_id, severity, summary, base_flags = spec
+        combined_flags = sorted(set(base_flags) | rationale_signals)
+        citations = resolve_active_citations(
+            service_dt, combined_flags, registry=registry
+        )
+        findings.append(
+            {
+                "rule_id": rule_id,
+                "carc_code": code,
+                "severity": severity,
+                "summary": summary,
+                "flags": combined_flags,
+                "citations": citations,
+            }
+        )
+    findings.sort(
+        key=lambda finding: (
+            finding["severity"],
+            finding["carc_code"],
+            finding["rule_id"],
+        )
+    )
     return findings
