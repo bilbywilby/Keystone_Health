@@ -266,7 +266,7 @@ fun RatingAreaSheetView(
  * for a specific rating area and metal tier.
  */
 @Composable
-fun CountyCostComparatorSection(
+fun ImprovedCountyCostComparator(
     language: V13Language = V13Language.EN,
     modifier: Modifier = Modifier
 ) {

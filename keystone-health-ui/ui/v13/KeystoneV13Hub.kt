@@ -241,6 +241,18 @@ fun KeystoneV13Hub(
 
     // Onboarding overlay for first-time users
     if (showOnboarding) {
+
+        // Hub tour: show primary vs secondary destinations
+        Text(
+            text = localized(
+                "The Keystone Health Hub contains 15 main destinations. Primary destinations (shown at the top tab row) include: Triage, Intake, Rules, Variance, Reconcile, Deadlines, Queue, Simulator, and Rating Areas. Secondary destinations are accessible via the More screen.",
+                "El Hub de Keystone Health contiene 15 destinos principales. Los destinos primarios (mostrados en la fila de pestañas superior) incluyen: Triage, Intake, Rules, Variance, Reconcile, Deadlines, Queue, Simulator, y Rating Areas. Los destinos secundarios se accesan a travxe;s de la pantalla de Mas.",
+                language
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            alignment = Alignment.Center
+        )
         V13OnboardingScreen(
             language = language,
             onClose = { showOnboarding = false },
