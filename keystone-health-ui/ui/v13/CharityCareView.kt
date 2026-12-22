@@ -20,9 +20,9 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.Title
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -31,8 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.keyEvent
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.PercentValue
 import com.keystone.health.ui.v13.V13Language.ES
 import com.keystone.health.ui.v13.V13Language.EN
 
@@ -121,7 +119,7 @@ fun CharityCareView(language: V13Language = V13Language.EN, modifier: Modifier =
 }
 
 @Composable
-fun CharityCareFilterChip(selected: Boolean, onSelected: () -> Unit, label: androidx.compose.ui.Text) {
+fun CharityCareFilterChip(selected: Boolean, onSelected: () -> Unit, label: Text) {
     Chip(
         selected = selected,
         onClick = onSelected,
@@ -138,8 +136,7 @@ fun CharityEligibilityResult(result: CharityScreenerResult, onRequestLetter: () 
         ) {
             Text(
                 text = localized("Eligibility result", "Resultado de elegibilidad", language),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = androidx.compose.ui.text.Semibold
+                style = MaterialTheme.typography.titleMedium
             )
             Text(text = result.reason(language), style = MaterialTheme.typography.bodyMedium)
             LinearProgressIndicator(style = LinearProgressIndicatorStyle.Outlined, max = 100, value = result.discountBandPct)
@@ -167,8 +164,7 @@ fun CharityCareFapLetter(input: CharityScreenerInput, language: V13Language, onC
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 text = fapRequestLetter(input, language),
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = androidx.compose.ui.text.Semibold
+                style = MaterialTheme.typography.bodyMedium
             )
             Button(onClick = onClose) {
                 Text(text = localized("Close", "Cerrar", language))

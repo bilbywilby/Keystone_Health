@@ -102,7 +102,8 @@ enum class V13Destination(
     RATING_AREAS("Rating Area Sheet (RA1-RA9)", "RA Sheet", Icons.Outlined.Place, V13DestinationGroup.UNDERSTAND),
     RULE_TRACE("Rule Trace Inspector", "Trace", Icons.Outlined.Search, V13DestinationGroup.UNDERSTAND),
     STATUTE_RADAR("Statute Radar", "Laws", Icons.Outlined.MenuBook, V13DestinationGroup.UNDERSTAND),
-    CHARITY_CARE("Charity Care", "Dollar", Icons.Outlined.Emergency, V13DestinationGroup.UNDERSTAND)
+    CHARITY_CARE("Charity Care", "Dollar", Icons.Outlined.Emergency, V13DestinationGroup.UNDERSTAND),
+    APPEAL_READINESS("Appeal Readiness", "Appeal", Icons.Outlined.Check, V13DestinationGroup.ACT)
 }
 
 /**
@@ -383,6 +384,11 @@ fun KeystoneV13Hub(
             )
 
             V13Destination.CHARITY_CARE -> CharityCareView(
+                language = language,
+                modifier = Modifier.weight(1f)
+            )
+
+            V13Destination.APPEAL_READINESS -> AppealReadinessView(
                 language = language,
                 modifier = Modifier.weight(1f)
             )
