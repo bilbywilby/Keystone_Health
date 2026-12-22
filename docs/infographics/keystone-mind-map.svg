@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080" role="img" aria-labelledby="doc-title doc-desc">
+  <title id="doc-title">Keystone Health — System Mind Map</title>
+  <desc id="doc-desc">Core statutory rules, fee schedules, patient dispute kits, and zero-permission integrity controls</desc>
+  <defs>
+    <linearGradient id="canvas-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#090d16" />
+      <stop offset="60%" stop-color="#0f172a" />
+      <stop offset="100%" stop-color="#111827" />
+    </linearGradient>
+    <linearGradient id="top-band" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1d4ed8" stop-opacity="0.38" />
+      <stop offset="50%" stop-color="#0d9488" stop-opacity="0.26" />
+      <stop offset="100%" stop-color="#b45309" stop-opacity="0.28" />
+    </linearGradient>
+    <pattern id="grid-40" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="1" stroke-opacity="0.45" />
+    </pattern>
+    <pattern id="grid-200" width="200" height="200" patternUnits="userSpaceOnUse">
+      <rect width="200" height="200" fill="url(#grid-40)" />
+      <path d="M 200 0 L 0 0 0 200" fill="none" stroke="#334155" stroke-width="1.2" stroke-opacity="0.5" />
+    </pattern>
+    <filter id="box-shadow" x="-6%" y="-6%" width="114%" height="118%">
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#020617" flood-opacity="0.5" />
+    </filter>
+    <marker id="arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M 1 2 L 10 6 L 1 10 z" fill="#94a3b8" />
+    </marker>
+  </defs>
+
+  <rect width="1920" height="1080" fill="url(#canvas-bg)" />
+  <rect x="0" y="112" width="1920" height="912" fill="url(#grid-200)" />
+
+  <rect x="0" y="0" width="1920" height="112" fill="#0b1120" />
+  <rect x="0" y="0" width="1920" height="112" fill="url(#top-band)" />
+  <line x1="0" y1="112" x2="1920" y2="112" stroke="#334155" stroke-width="2" />
+
+  <text x="56" y="50" fill="#f8fafc" font-family="DejaVu Sans, Arial, sans-serif" font-size="30" font-weight="700">Keystone Health — System Mind Map</text>
+  <text x="56" y="84" fill="#94a3b8" font-family="DejaVu Sans, Arial, sans-serif" font-size="17">Core statutory rules, fee schedules, patient dispute kits, and zero-permission integrity controls</text>
+
+  <rect x="1516" y="33" width="348" height="44" rx="22" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5" />
+  <text x="1690" y="61" text-anchor="middle" fill="#e0f2fe" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="700">MIND MAP • 0600 VECTOR</text>
+<path d="M 842 505 C 720 420, 660 290, 616 257" fill="none" stroke="#38bdf8" stroke-width="3" marker-end="url(#arrow)" />
+  <path d="M 842 630 C 720 715, 660 845, 616 883" fill="none" stroke="#2dd4bf" stroke-width="3" marker-end="url(#arrow)" />
+  <path d="M 1078 505 C 1200 420, 1260 290, 1304 257" fill="none" stroke="#fbbf24" stroke-width="3" marker-end="url(#arrow)" />
+  <path d="M 1078 630 C 1200 715, 1260 845, 1304 883" fill="none" stroke="#a78bfa" stroke-width="3" marker-end="url(#arrow)" />
+  <g filter="url(#box-shadow)">
+    <rect x="56" y="152" width="560" height="210" rx="12" fill="#111827" stroke="#334155" stroke-width="1.5" />
+    <rect x="56" y="152" width="8" height="210" rx="4" fill="#38bdf8" />
+    <text x="80" y="188" fill="#f8fafc" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" font-weight="700">Statutory &amp; Regulatory Rules</text>
+    <text x="80" y="220" fill="#cbd5e1" font-family="DejaVu Sans, Arial, sans-serif" font-size="15">• No Surprises Act (45 CFR 149) &amp; Good Faith Estimates</text>
+    <text x="80" y="244" fill="#cbd5e1" font-family="DejaVu Sans, Arial, sans-serif" font-size="15">• PA SB 1071 outpatient caps &amp; Act 252-2023 rules</text>
+    <text x="80" y="268" fill="#cbd5e1" font-family="DejaVu Sans, Arial, sans-serif" font-size="15">• PA SOL 42 Pa.C.S. 5525(a), FDCPA Reg F, FCEUA</text>
+  </g>
+  <g filter="url(#box-shadow)">
+    <rect x="56" y="776" width="560" height="214" rx="12" fill="#111827" stroke="#334155" stroke-width="1.5" />
+    <rect x="56" y="776" width="8" height="214" rx="4" fill="#2dd4bf" />
+    <text x="80" y="812" fill="#f8fafc" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" font-weight="700">Fee Schedules &amp; Valuation</text>
+    <text x="80" y="844" fill="#cbd5e1" font-family="DejaVu Sans, Arial, sans-serif" font-size="15">• Medicare Physician Fee Schedule (MPFS) FMV baseline</text>
+    <text x="80" y="868" fill="#cbd5e1" font-family="DejaVu Sans, Arial, sans-serif" font-size="15">• PA PY2027 rating areas (RA1-RA9) GPCI multipliers</text>
+    <text x="80" y="892" fill="#cbd5e1" font-family="DejaVu Sans, Arial, sans-serif" font-size="15">• NCCI PTP edits, CARC codes &amp; overturn analytics</text>
+    <text x="80" y="916" fill="#cbd5e1" font-family="DejaVu Sans, Arial, sans-serif" font-size="15">• IRC 501(r) billing &amp; financial assistance checks</text>
+  </g>
+  <g filter="url(#box-shadow)">
+    <rect x="1304" y="152" width="560" height="210" rx="12" fill="#111827" stroke="#334155" stroke-width="1.5" />
+    <rect x="1304" y="152" width="8" height="210" rx="4" fill="#fbbf24" />
+    <text x="1328" y="188" fill="#f8fafc" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" font-weight="700">Patient &amp; Dispute Workflows</text>
+    <text x="1328" y="220" fill="#cbd5e1" font-family="DejaVu Sans, Arial, sans-serif" font-size="15">• EOB, itemized bill &amp; EOC/SBC coverage comparison</text>
+    <text x="1328" y="244" fill="#cbd5e1" font-family="DejaVu Sans, Arial, sans-serif" font-size="15">• Verification of Benefits (VoB) &amp; benefit bunching</text>
+    <text x="1328" y="268" fill="#cbd5e1" font-family="DejaVu Sans, Arial, sans-serif" font-size="15">• Appeal packets, PPDR ($400 threshold) &amp; IDR prep</text>
+  </g>
+  <g filter="url(#box-shadow)">
+    <rect x="1304" y="776" width="560" height="214" rx="12" fill="#111827" stroke="#334155" stroke-width="1.5" />
+    <rect x="1304" y="776" width="8" height="214" rx="4" fill="#a78bfa" />
+    <text x="1328" y="812" fill="#f8fafc" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" font-weight="700">Runtime &amp; Integrity Controls</text>
+    <text x="1328" y="844" fill="#cbd5e1" font-family="DejaVu Sans, Arial, sans-serif" font-size="15">• Pure Python stdlib engine &amp; exact Decimal math</text>
+    <text x="1328" y="868" fill="#cbd5e1" font-family="DejaVu Sans, Arial, sans-serif" font-size="15">• HMAC-SHA256 PII scrubbing &amp; hash-chain ledgers</text>
+    <text x="1328" y="892" fill="#cbd5e1" font-family="DejaVu Sans, Arial, sans-serif" font-size="15">• Zero-permission Android app &amp; SHA-256 manifests</text>
+    <text x="1328" y="916" fill="#cbd5e1" font-family="DejaVu Sans, Arial, sans-serif" font-size="15">• Reproducible offline outputs &amp; audit verification</text>
+  </g>
+  <g filter="url(#box-shadow)">
+    <circle cx="960" cy="568" r="146" fill="#0b1120" stroke="#38bdf8" stroke-width="6" />
+    <text x="960" y="550" text-anchor="middle" fill="#f8fafc" font-family="DejaVu Sans, Arial, sans-serif" font-size="24" font-weight="700">KEYSTONE HEALTH</text>
+    <text x="960" y="584" text-anchor="middle" fill="#2dd4bf" font-family="DejaVu Sans, Arial, sans-serif" font-size="18" font-weight="700">DOMAIN MIND MAP</text>
+    <text x="960" y="616" text-anchor="middle" fill="#94a3b8" font-family="DejaVu Sans, Arial, sans-serif" font-size="14">PA Claims &amp; Rate Audit</text>
+  </g>
+  <line x1="0" y1="1024" x2="1920" y2="1024" stroke="#334155" stroke-width="2" />
+  <rect x="0" y="1025" width="1920" height="55" fill="#090d16" />
+  <text x="56" y="1058" fill="#94a3b8" font-family="DejaVu Sans, Arial, sans-serif" font-size="15">docs/infographics/keystone-mind-map.svg</text>
+  <text x="1864" y="1058" text-anchor="end" fill="#64748b" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="700">1920x1080 SVG</text>
+</svg>

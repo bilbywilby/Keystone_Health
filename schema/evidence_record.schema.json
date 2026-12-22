@@ -1,0 +1,78 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://keystone-health.example/schema/evidence_record.schema.json",
+  "title": "Keystone Health Evidence Record",
+  "description": "Draft interchange schema based on the existing evidence metadata model. Android-specific fields are optional extensions.",
+  "type": "object",
+  "properties": {
+    "evidence_uid": {
+      "type": "string",
+      "minLength": 1
+    },
+    "retention_class": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_path": {
+      "type": "string",
+      "minLength": 1
+    },
+    "sha256": {
+      "type": "string",
+      "pattern": "^[a-fA-F0-9]{64}$"
+    },
+    "size_bytes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "collected_at": {
+      "type": "string",
+      "minLength": 1
+    },
+    "deadline": {
+      "type": ["string", "null"]
+    },
+    "retain_until": {
+      "type": ["string", "null"]
+    },
+    "disposition": {
+      "type": "string",
+      "minLength": 1
+    },
+    "notes": {
+      "type": ["string", "null"]
+    },
+    "claim_id": {
+      "type": ["string", "null"]
+    },
+    "audit_run_id": {
+      "type": ["string", "null"]
+    },
+    "mime_type": {
+      "type": ["string", "null"]
+    },
+    "local_uri": {
+      "type": ["string", "null"]
+    },
+    "verification_status": {
+      "type": ["string", "null"],
+      "enum": [
+        "verified",
+        "unverified",
+        "mismatch",
+        "error",
+        null
+      ]
+    }
+  },
+  "required": [
+    "evidence_uid",
+    "retention_class",
+    "source_path",
+    "sha256",
+    "size_bytes",
+    "collected_at",
+    "disposition"
+  ],
+  "additionalProperties": true
+}
