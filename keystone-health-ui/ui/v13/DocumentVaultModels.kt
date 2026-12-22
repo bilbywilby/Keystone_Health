@@ -24,7 +24,7 @@ enum class DocumentKind(val labelEn: String, val labelEs: String, val fileExtens
 
     /** Return true if the given file extension matches this kind. */
     fun matchesExtension(extension: String): Boolean {
-        val ext = extension.trim().toLowerCase()
+        val ext = extension.trim().lowercase()
         return fileExtensions.any { it.equals(ext, ignoreCase = true) }
     }
 }
@@ -58,10 +58,10 @@ data class VaultDocument(
     val notes: String? = null
 ) {
     /** Format the UTC epoch day as ISO_LOCAL_DATE string. */
-    fun getDocumentDateString(): String
-        = documentDateEpochDay
-            .let { date -> DateTimeFormatter.ISO_LOCAL_DATE.withLocale(java.util.Locale.ROOT).format(LocalDate.ofEpochDay(date)) }
-            .orElse("—")
+    fun getDocumentDateString(): String {
+        val day = documentDateEpochDay ?: return "—"
+        return DateTimeFormatter.ISO_LOCAL_DATE.withLocale(java.util.Locale.ROOT).format(LocalDate.ofEpochDay(day))
+    }
 
     /** Human-readable size. */
     fun formatByteSize(): String {
@@ -111,7 +111,7 @@ fun computeSha256Hex(input: java.io.InputStream, byteCount: Long): String {
 /** Derive a stable docId from a SHA-256 hex string (first 16 chars + random salt). */
 fun deriveDocId(sha256Hex: String): String {
     val prefix = sha256Hex.take(16)
-    val suffix = Random.nextString(8)
+    val suffix = (1..8).joinToString("") { "0123456789abcdef"[Random.nextInt(16)].toString() }
     return "$prefix$suffix"
 }
 
