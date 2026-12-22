@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MenuBook
+import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Policy
 import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.material.icons.outlined.Settings
@@ -80,7 +81,8 @@ enum class V13Destination(
     GLOSSARY("Bill Glossary & Read-Aloud", "Glossary", Icons.Outlined.MenuBook),
     PRIVACY("Privacy Shield", "Privacy", Icons.Outlined.Lock),
     COMFORT("Comfort & Accessibility", "Comfort", Icons.Outlined.Settings),
-    PLANS("Plan Comparison Board", "Plans", Icons.Outlined.Savings)
+    PLANS("Plan Comparison Board", "Plans", Icons.Outlined.Savings),
+    RATING_AREAS("Rating Area Sheet (RA1-RA9)", "RA Sheet", Icons.Outlined.Place)
 }
 
 /**
@@ -318,6 +320,11 @@ fun KeystoneV13Hub(
                     composerDraft = ""
                     destination = V13Destination.COMPOSER
                 },
+                modifier = Modifier.weight(1f)
+            )
+
+            V13Destination.RATING_AREAS -> RatingAreaSheetView(
+                language = language,
                 modifier = Modifier.weight(1f)
             )
 

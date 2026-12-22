@@ -7,7 +7,7 @@ the repository integrity tooling. Builds on v1.0.1.
 > Informational tooling, not legal advice. Every screen cites rules without
 > promising an outcome.
 
-## The v1.3 hub (9 destinations)
+## The v1.3 hub (17 destinations)
 
 `KeystoneV13Hub` - scrollable tab row plus the EN/ES language bar
 (`V13LanguageToggleBar`). Language and tab state survive configuration changes;
@@ -39,6 +39,25 @@ each destination keeps its own filters, search and scroll position.
    opening Pennie/PID resources, all bound into the supporting-pane scaffold.
 9. **Simulator** (`PennieSimulatorView`) - out-of-pocket and advance premium
    tax credit reconciliation with an unreported-income slider.
+10. **Calendar** (`AppealDeadlineCalendarView`) - `DatePicker`, badged statutory
+    filter strip, day sheet with filing steps, draft-letter hand-off and a
+    zero-permission calendar export.
+11. **Reconcile** (`BillEobReconciliationView`) - deterministic bill/EOB line
+    matching with an issues-only filter and a supporting pane for unmatched
+    lines.
+12. **Wizard** (`BillWizardView`) - five chip questions routing to the right
+    tool with a typed pre-fill payload.
+13. **Letter** (`DisputeLetterComposerView`) - three statutory templates,
+    `TextFieldState` editing, debounced autosave and SAF export with an exact
+    SHA-256 fingerprint.
+14. **Glossary** (`GlossaryView`) - plain-language term tooltips and read-aloud
+    through the lifecycle-scoped TTS controller.
+15. **Privacy** (`PrivacyShieldView`) - FLAG_SECURE, Recents masking, clipboard
+    auto-clear and a masked HMAC salt.
+16. **Comfort** (`ComfortDashboardView`) - text scale, contrast and language
+    controls with a live preview and voice rate.
+17. **Plans** (`PlanComparisonView`) - up to three PA plans compared per metric
+    with best-value highlights.
 
 ## Integrity tooling
 
