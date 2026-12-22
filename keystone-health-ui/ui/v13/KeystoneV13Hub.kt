@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Policy
+import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.UploadFile
@@ -78,7 +79,8 @@ enum class V13Destination(
     COMPOSER("Dispute Letter Composer", "Letter", Icons.Outlined.Edit),
     GLOSSARY("Bill Glossary & Read-Aloud", "Glossary", Icons.Outlined.MenuBook),
     PRIVACY("Privacy Shield", "Privacy", Icons.Outlined.Lock),
-    COMFORT("Comfort & Accessibility", "Comfort", Icons.Outlined.Settings)
+    COMFORT("Comfort & Accessibility", "Comfort", Icons.Outlined.Settings),
+    PLANS("Plan Comparison Board", "Plans", Icons.Outlined.Savings)
 }
 
 /**
@@ -316,6 +318,11 @@ fun KeystoneV13Hub(
                     composerDraft = ""
                     destination = V13Destination.COMPOSER
                 },
+                modifier = Modifier.weight(1f)
+            )
+
+            V13Destination.PLANS -> PlanComparisonView(
+                language = language,
                 modifier = Modifier.weight(1f)
             )
 
