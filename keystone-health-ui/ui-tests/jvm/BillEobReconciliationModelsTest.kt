@@ -87,4 +87,23 @@ class BillEobReconciliationModelsTest {
         assertEquals(0L, result.totalBilledCents)
         assertEquals(0, result.discrepancyCount)
     }
+
+    @Test
+    fun netPatientDeltaSumsBilledMinusEobShare() {
+        val result = reconcileBillAndEob(bill, eob)
+        // pair 1: 24500 - 3200 = 21300; pair 2: 8000 - 1400 = 6600
+        assertEquals(27900L, result.netPatientDeltaCents)
+    }
+
+    @Test
+    fun sameDateAndCodeWithDifferentBilledStaysUnmatched() {
+        val result = reconcileBillAndEob(
+            listOf(BillLine("B", "2026-01-01", "X", "x", 1000)),
+            listOf(EobLine("E", "2026-01-01", "X", 900, 700, 500, 200))
+        )
+
+        assertTrue("a different billed amount must not be forced into a pair", result.pairs.isEmpty())
+        assertEquals(1, result.unmatchedBill.size)
+        assertEquals(1, result.unmatchedEob.size)
+    }
 }

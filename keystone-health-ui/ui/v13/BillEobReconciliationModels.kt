@@ -65,6 +65,8 @@ data class ReconciliationResult(
     val totalAllowedCents: Long,
     val totalPaidCents: Long,
     val totalPatientShareCents: Long,
+    /** Sum over matched pairs of bill billed minus EOB patient share. */
+    val netPatientDeltaCents: Long,
     val discrepancyCount: Int
 )
 
@@ -130,6 +132,7 @@ fun reconcileBillAndEob(
         totalAllowedCents = pairs.sumOf { it.eob.allowedCents },
         totalPaidCents = pairs.sumOf { it.eob.paidCents },
         totalPatientShareCents = pairs.sumOf { it.eob.patientShareCents },
+        netPatientDeltaCents = pairs.sumOf { it.bill.billedCents - it.eob.patientShareCents },
         discrepancyCount = pairs.count { it.hasDiscrepancy }
     )
 }

@@ -24,6 +24,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -38,6 +39,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -59,6 +61,7 @@ fun BillEobReconciliationView(
     val navigator = rememberListDetailPaneScaffoldNavigator<String>()
     val scope = rememberCoroutineScope()
     var supporting by remember { mutableStateOf(SupportingPaneState<String>()) }
+    var issuesOnly by rememberSaveable { mutableStateOf(false) }
 
     val selectedIndex = navigator.currentDestination?.contentKey?.toIntOrNull()
     val selectedPair = selectedIndex?.let { result.pairs.getOrNull(it) }
@@ -93,16 +96,35 @@ fun BillEobReconciliationView(
                 item(key = "summary") {
                     ReconciliationSummaryCard(result, language)
                 }
-                itemsIndexed(result.pairs, key = { index, _ -> "pair-$index" }) { index, pair ->
+                item(key = "issues-filter") {
+                    FilterChip(
+                        selected = issuesOnly,
+                        onClick = { issuesOnly = !issuesOnly },
+                        label = {
+                            Text(
+                                localized(
+                                    "Issues only (${result.discrepancyCount})",
+                                    "Solo problemas (${result.discrepancyCount})",
+                                    language
+                                )
+                            )
+                        },
+                        modifier = Modifier.testTag("v13-reconcile-issues")
+                    )
+                }
+                val visiblePairs = result.pairs.withIndex().filter { (_, pair) ->
+                    !issuesOnly || pair.hasDiscrepancy
+                }
+                itemsIndexed(visiblePairs, key = { _, indexed -> "pair-${indexed.index}" }) { _, indexed ->
                     ReconciliationPairRow(
-                        index = index,
-                        pair = pair,
+                        index = indexed.index,
+                        pair = indexed.value,
                         language = language,
                         onClick = {
                             scope.launch {
                                 navigator.navigateTo(
                                     ListDetailPaneScaffoldRole.Detail,
-                                    index.toString()
+                                    indexed.index.toString()
                                 )
                             }
                         }
