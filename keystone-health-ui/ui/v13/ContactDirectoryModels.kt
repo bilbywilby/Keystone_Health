@@ -45,15 +45,7 @@ enum class ResourceType(
     ONLINE_PORTAL("Online portal", "Portal en línea"),
     OTHER("Other", "Otro");
 
-  fun label(language: V13Language): String = localized(labelEn, labelEs, language)
-
-  abstract val labelEn: String
-  abstract val labelEs: String
-}
-
-/** Companion for ResourceType with an entries property. */
-object ResourceType {
-    val entries = listOf(LEGAL_AID, PA_Agency, INSURANCE_COMPANY, NONPROFIT, ONLINE_PORTAL, OTHER)
+    fun label(language: V13Language): String = localized(labelEn, labelEs, language)
 }
 
 /** Format a date as ISO_LOCAL_DATE in UTC. */

@@ -32,14 +32,6 @@ enum class ReminderKind(
   OTHER("Other", "Otro");
 
   fun label(language: V13Language): String = localized(labelEn, labelEs, language)
-
-  abstract val labelEn: String
-  abstract val labelEs: String
-}
-
-/** Companion for ReminderKind with an entries property. */
-object ReminderKind {
-    val entries = listOf(APPEAL_DEADLINE, DOCUMENT_DUE, PAYMENT_DUE, APPOINTMENT, OTHER)
 }
 
 /** Format an epoch day as ISO_LOCAL_DATE in UTC. */
