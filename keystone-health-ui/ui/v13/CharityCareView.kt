@@ -8,15 +8,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.Badge
 import androidx.compose.material3.Button
-import androidx.compose.material3.Chip
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
@@ -93,18 +89,6 @@ fun CharityCareView(language: V13Language = V13Language.EN, modifier: Modifier =
             )
         }
 
-        Slider(
-            value = { fplPercent(inputState.annualIncomeCents, inputState.householdSize).toFloat() },
-            onValueChange = { /* FPL shown read-only; income drives it */ },
-            modifier = Modifier.fillMaxWidth().padding(8.dp)
-        )
-
-        Text(
-            text = localized("FPL %: ${fplPercent(inputState.annualIncomeCents, inputState.householdSize).toPlainString()}%", "FPL %: ${fplPercent(inputState.annualIncomeCents, inputState.householdSize).toPlainString()}%", language),
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(8.dp)
-        )
-
         CharityEligibilityResult(
             result = assessCharityCare(inputState),
             onRequestLetter = { showLetter = true },
@@ -119,11 +103,7 @@ fun CharityCareView(language: V13Language = V13Language.EN, modifier: Modifier =
 
 @Composable
 fun CharityCareFilterChip(selected: Boolean, onSelected: () -> Unit, label: Text) {
-    Chip(
-        selected = selected,
-        onClick = onSelected,
-        label = label
-    )
+    Chip(selected = selected, onClick = onSelected, label = label)
 }
 
 @Composable
@@ -145,7 +125,7 @@ fun CharityEligibilityResult(result: CharityScreenerResult, onRequestLetter: () 
             )
             if (result.ecaRisk) {
                 Text(
-                    text = localized("⚠ ECA risk: collection action may be pending", "⚠ Riesgo ECA: se puede iniciar una acción de cobro extraordinaria", language),
+                    text = localized("ECA risk pending", "Riesgo ECA pendiente", language),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
                 )
@@ -161,10 +141,7 @@ fun CharityEligibilityResult(result: CharityScreenerResult, onRequestLetter: () 
 fun CharityCareFapLetter(input: CharityScreenerInput, language: V13Language, onClose: () -> Unit) {
     ElevatedCard(modifier = Modifier.fillMaxWidth().padding(8.dp)) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(
-                text = fapRequestLetter(input, language),
-                style = MaterialTheme.typography.bodyMedium
-            )
+            Text(text = fapRequestLetter(input, language), style = MaterialTheme.typography.bodyMedium)
             Button(onClick = onClose) {
                 Text(text = localized("Close", "Cerrar", language))
             }
