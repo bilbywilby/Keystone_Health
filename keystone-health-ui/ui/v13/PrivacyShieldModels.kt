@@ -1,6 +1,6 @@
 package com.keystone.health.ui.v13
 
-// Add-on #8 privacy shield models: local-only protection state for shared
+// Add-on #13 privacy shield models: local-only protection state for shared
 // phones (screenshot/Recents blocking, clipboard auto-clear, masked HMAC salt).
 // Pure Kotlin/JDK: the Android helpers live in PrivacyShieldView.kt.
 

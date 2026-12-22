@@ -1,6 +1,6 @@
 package com.keystone.health.ui.v13
 
-// Add-on #4 UI: "Explain this bill" glossary mode. Every term is an
+// Add-on #11 UI: "Explain this bill" glossary mode. Every term is an
 // AssistChip with a persistent RichTooltip (speak / close actions) and each
 // line has a large, TalkBack-labelled speaker button backed by the
 // lifecycle-scoped BillTtsController.

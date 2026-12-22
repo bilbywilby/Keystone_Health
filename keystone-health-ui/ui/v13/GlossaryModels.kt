@@ -1,6 +1,6 @@
 package com.keystone.health.ui.v13
 
-// Add-on #4 "Explain this bill" glossary models: bilingual plain-language
+// Add-on #11 "Explain this bill" glossary models: bilingual plain-language
 // term explanations, bill lines and the text read aloud. Pure Kotlin/JDK -
 // the TextToSpeech wrapper lives in BillTtsController.kt.
 

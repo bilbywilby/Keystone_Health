@@ -1,6 +1,6 @@
 package com.keystone.health.ui.v13
 
-// Add-on #8 UI: Privacy Shield. Switch rows for FLAG_SECURE and Recents
+// Add-on #13 UI: Privacy Shield. Switch rows for FLAG_SECURE and Recents
 // masking, a 60-second clipboard guard for copied PHI, and a masked local
 // HMAC salt field. Local-only: no telemetry leaves the device.
 
