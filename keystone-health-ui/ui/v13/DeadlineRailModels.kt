@@ -10,11 +10,22 @@ import java.time.temporal.ChronoUnit
 const val ACT85_EFFECTIVE_ISO: String = "2026-12-21"
 const val RAIL_WINDOW_DAYS: Long = 90
 
-enum class StatuteEffectiveStatus(val labelEn: String, val labelEs: String) {
-    PENDING("Pending", "Pendiente"),
-    EFFECTIVE("Effective", "Vigente");
+/** Deadline kinds that appear in the rail UI, each with bilingual triggers and filing steps. */
+enum class DeadlineKind(val entries: List<DeadlineKind>) {
+    APPEAL_WINDOW("Appeal window", "Ventana de apelación"),
+    STATUTE_OF_LIMITATIONS("Statute of limitations", "Prescripción de cuatro años"),
+    DOCUMENT_REQUEST("Document request", "Solicitud de documentos"),
+    PAYER_RESPONSE("Payer response", "Respuesta del pagador");
+
+    /** Returns all enum entries in declaration order. */
+    companion object {
+        val entries = listOf(APPEAL_WINDOW, STATUTE_OF_LIMITATIONS, DOCUMENT_REQUEST, PAYER_RESPONSE)
+    }
 
     fun label(language: V13Language): String = localized(labelEn, labelEs, language)
+
+    abstract val labelEn: String
+    abstract val labelEs: String
 }
 
 /** Act 85 of 2026 (HB 2464) takes effect on 2026-12-21, inclusive. */
