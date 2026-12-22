@@ -18,6 +18,8 @@ Options:
   --sha256 VALUE  Expected SHA-256 hex, or a path to a .sha256 file.
   --name NAME     Optional filename to save as (default: derived from URL/file).
   --force         Allow unpacking into a non-empty output directory.
+  --dry-run       Inspect archive and verify checks/safety; do not extract.
+  --list          List archive members (implies --dry-run).
   -h, --help      Show this help.
 
 Examples:
@@ -43,6 +45,8 @@ OUT=""
 SHA256_ARG=""
 NAME=""
 FORCE="0"
+DRY_RUN="0"
+LIST_ONLY="0"
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -52,14 +56,22 @@ while [ $# -gt 0 ]; do
     --sha256) SHA256_ARG="${2:-}"; shift 2 ;;
     --name) NAME="${2:-}"; shift 2 ;;
     --force) FORCE="1"; shift ;;
+    --dry-run) DRY_RUN="1"; shift ;;
+    --list) LIST_ONLY="1"; DRY_RUN="1"; shift ;;
     -h|--help) usage; exit 0 ;;
     *) die "Unknown argument: $1 (use --help)" ;;
   esac
 done
 
-[ -n "$OUT" ] || { usage >&2; die "--out is required"; }
 if [ -n "$URL" ] && [ -n "$FILE" ]; then die "Use either --url or --file, not both"; fi
 if [ -z "$URL" ] && [ -z "$FILE" ]; then die "Provide --url or --file (use --help)"; fi
+if [ -z "$OUT" ]; then
+  if [ "$DRY_RUN" = "1" ]; then
+    OUT="$WORK_DIR/dryrun-out"
+  else
+    usage >&2; die "--out is required (or use --dry-run/--list)"
+  fi
+fi
 
 command -v python3 >/dev/null 2>&1 || die "python3 is required"
 
@@ -83,9 +95,9 @@ if [ -n "$URL" ]; then
   ARCHIVE="$WORK_DIR/$NAME"
   info "Downloading: $URL"
   if command -v curl >/dev/null 2>&1; then
-    curl -fL --retry 3 --retry-delay 1 -o "$ARCHIVE.part" "$URL"
+    curl -fL --retry 3 --retry-delay 1 --continue-at - -o "$ARCHIVE.part" "$URL"
   elif command -v wget >/dev/null 2>&1; then
-    wget -O "$ARCHIVE.part" "$URL"
+    wget -c -O "$ARCHIVE.part" "$URL"
   else
     die "Need curl or wget to download"
   fi
@@ -134,16 +146,20 @@ fi
 mkdir -p "$OUT"
 OUT_ABS="$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$OUT")"
 
-# Refuse to mix into a non-empty directory unless --force is given.
-if [ "$FORCE" != "1" ] && [ -n "$(ls -A "$OUT_ABS" 2>/dev/null)" ]; then
+# Refuse to mix into a non-empty directory unless --force is given (not needed for dry-run).
+if [ "$DRY_RUN" != "1" ] && [ "$FORCE" != "1" ] && [ -n "$(ls -A "$OUT_ABS" 2>/dev/null)" ]; then
   die "Output directory is not empty: $OUT_ABS (use --force to unpack anyway)"
 fi
 
-info "Unpacking safely to: $OUT_ABS"
-python3 - "$ARCHIVE" "$OUT_ABS" <<'PY'
+if [ "$DRY_RUN" = "1" ]; then
+  info "Dry-run: inspecting archive (no files will be written)"
+else
+  info "Unpacking safely to: $OUT_ABS"
+fi
+python3 - "$ARCHIVE" "$OUT_ABS" "$DRY_RUN" "$LIST_ONLY" <<'PY'
 import os, re, stat, sys, tarfile, zipfile
 
-archive, out = sys.argv[1], sys.argv[2]
+archive, out, dry_run, list_only = sys.argv[1], sys.argv[2], sys.argv[3] == '1', sys.argv[4] == '1'
 out_real = os.path.realpath(out)
 
 def safe_target(name: str) -> str:
@@ -170,11 +186,14 @@ def extract_zip() -> int:
         extracted = 0
         for info in infos:
             name = info.filename
+            if list_only:
+                print(name)
             if name.endswith('/'):
                 dir_target = os.path.realpath(os.path.join(out_real, os.path.normpath(name)))
                 if not (dir_target == out_real or dir_target.startswith(out_real + os.sep)):
                     raise SystemExit(f'ERROR: unsafe directory path in archive: {name!r}')
-                os.makedirs(dir_target, mode=0o700, exist_ok=True)
+                if not dry_run:
+                    os.makedirs(dir_target, mode=0o700, exist_ok=True)
                 continue
             target = safe_target(name)
             if not target:
@@ -182,11 +201,12 @@ def extract_zip() -> int:
             mode = (info.external_attr >> 16) & 0o170000
             if mode == stat.S_IFLNK:
                 raise SystemExit(f'ERROR: symlink entry refused: {name!r}')
-            os.makedirs(os.path.dirname(target), mode=0o700, exist_ok=True)
-            with z.open(info, 'r') as src, open(target, 'wb') as dst:
-                for chunk in iter(lambda: src.read(65536), b''):
-                    dst.write(chunk)
-            apply_mode(target, (info.external_attr >> 16) & 0o777)
+            if not dry_run:
+                os.makedirs(os.path.dirname(target), mode=0o700, exist_ok=True)
+                with z.open(info, 'r') as src, open(target, 'wb') as dst:
+                    for chunk in iter(lambda: src.read(65536), b''):
+                        dst.write(chunk)
+                apply_mode(target, (info.external_attr >> 16) & 0o777)
             extracted += 1
         return extracted
 
@@ -199,11 +219,14 @@ def extract_tar() -> int:
         extracted = 0
         for m in members:
             name = m.name
+            if list_only:
+                print(name)
             if m.isdir():
                 dir_target = os.path.realpath(os.path.join(out_real, os.path.normpath(name)))
                 if not (dir_target == out_real or dir_target.startswith(out_real + os.sep)):
                     raise SystemExit(f'ERROR: unsafe directory path in archive: {name!r}')
-                os.makedirs(dir_target, mode=0o700, exist_ok=True)
+                if not dry_run:
+                    os.makedirs(dir_target, mode=0o700, exist_ok=True)
                 continue
             if m.issym() or m.islnk():
                 raise SystemExit(f'ERROR: link entry refused: {name!r}')
@@ -213,14 +236,15 @@ def extract_tar() -> int:
             target = safe_target(name)
             if not target:
                 continue
-            os.makedirs(os.path.dirname(target), mode=0o700, exist_ok=True)
-            src = tf.extractfile(m)
-            if src is None:
-                raise SystemExit(f'ERROR: unable to read archive entry: {name!r}')
-            with src, open(target, 'wb') as dst:
-                for chunk in iter(lambda: src.read(65536), b''):
-                    dst.write(chunk)
-            apply_mode(target, m.mode & 0o777)
+            if not dry_run:
+                os.makedirs(os.path.dirname(target), mode=0o700, exist_ok=True)
+                src = tf.extractfile(m)
+                if src is None:
+                    raise SystemExit(f'ERROR: unable to read archive entry: {name!r}')
+                with src, open(target, 'wb') as dst:
+                    for chunk in iter(lambda: src.read(65536), b''):
+                        dst.write(chunk)
+                apply_mode(target, m.mode & 0o777)
             extracted += 1
         return extracted
 
@@ -235,8 +259,15 @@ else:
         count = extract_zip()
     except zipfile.BadZipFile:
         count = extract_tar()
-print(f'OK: extracted {count} file(s)')
+if dry_run:
+    print(f'OK: dry-run passed ({count} file(s) inspected, no files written)')
+else:
+    print(f'OK: extracted {count} file(s)')
 PY
 
 info "Done."
-info "Unpacked files are in: $OUT_ABS"
+if [ "$DRY_RUN" = "1" ]; then
+  info "Dry-run complete (no files written). Archive: $ARCHIVE"
+else
+  info "Unpacked files are in: $OUT_ABS"
+fi

@@ -23,6 +23,12 @@ Already have the file?
 scripts/download_and_unpack.sh --file ./<asset>.zip --sha256 <sha256-or-file> --out ./keystone-release
 ```
 
+Inspect before unpacking (no writes):
+
+```sh
+scripts/download_and_unpack.sh --file ./<asset>.zip --sha256 <sha256-or-file> --list
+```
+
 ### Option B — clone the repo (developers)
 
 ```sh
