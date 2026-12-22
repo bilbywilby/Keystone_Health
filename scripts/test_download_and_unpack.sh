@@ -6,8 +6,9 @@ export LC_ALL=C
 
 ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
 SCRIPT="$ROOT/scripts/download_and_unpack.sh"
-TMP="${TMPDIR:-/data/user/0/ai.antigem/files/usr/tmp}/kh-dltest.$$"
-mkdir -p "$TMP"
+TMPBASE="${TMPDIR:-/tmp}"
+mkdir -p "$TMPBASE"
+TMP="$(mktemp -d "$TMPBASE/kh-dltest.XXXXXX")"
 cleanup() { rm -rf "$TMP"; }
 trap cleanup EXIT HUP INT TERM
 

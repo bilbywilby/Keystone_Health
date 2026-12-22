@@ -10,7 +10,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "scripts" / "download_and_unpack.sh"
-TMP_BASE = Path(os.environ.get("TMPDIR", "/data/user/0/ai.antigem/files/usr/tmp"))
+_tmp_env = os.environ.get("TMPDIR")
+TMP_BASE = Path(_tmp_env) if _tmp_env and Path(_tmp_env).is_dir() else Path(tempfile.gettempdir())
 
 
 def _sha256(path: Path) -> str:
