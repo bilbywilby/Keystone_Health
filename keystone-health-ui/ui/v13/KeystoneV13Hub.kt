@@ -24,6 +24,7 @@ import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.FactCheck
 import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Policy
 import androidx.compose.material.icons.outlined.Shield
@@ -74,7 +75,8 @@ enum class V13Destination(
     SIMULATOR("Cost & Pennie Simulator", "Simulator", Icons.Outlined.Calculate),
     WIZARD("What Happened to My Bill?", "Wizard", Icons.Outlined.Info),
     COMPOSER("Dispute Letter Composer", "Letter", Icons.Outlined.Edit),
-    GLOSSARY("Bill Glossary & Read-Aloud", "Glossary", Icons.Outlined.MenuBook)
+    GLOSSARY("Bill Glossary & Read-Aloud", "Glossary", Icons.Outlined.MenuBook),
+    PRIVACY("Privacy Shield", "Privacy", Icons.Outlined.Lock)
 }
 
 /**
@@ -140,6 +142,8 @@ fun KeystoneV13Hub(
     var reconcileCpt by rememberSaveable { mutableStateOf("") }
     // Seed and autosaved draft for the #6 composer.
     var calendarSeed by remember { mutableStateOf<AppealDeadline?>(null) }
+    var privacyState by remember { mutableStateOf(PrivacyShieldUiState()) }
+    var hmacSalt by remember { mutableStateOf<String?>(null) }
     var composerSeed by remember { mutableStateOf(DisputeLetterSeed()) }
     var composerDraft by rememberSaveable { mutableStateOf("") }
 
@@ -309,6 +313,16 @@ fun KeystoneV13Hub(
                     composerDraft = ""
                     destination = V13Destination.COMPOSER
                 },
+                modifier = Modifier.weight(1f)
+            )
+
+            V13Destination.PRIVACY -> PrivacyShieldView(
+                state = privacyState.copy(
+                    hmacSaltPreview = hmacSalt?.let { maskSalt(it) }
+                ),
+                language = language,
+                onStateChange = { privacyState = it },
+                onSaveHmacSalt = { hmacSalt = it },
                 modifier = Modifier.weight(1f)
             )
 
