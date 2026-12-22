@@ -106,8 +106,14 @@ fun DisputeLetterComposerView(
         }
     }
 
-    // Debounced autosave tied to the TextFieldState.
-    LaunchedEffect(selectedTemplate) {
+    // Debounced autosave tied to the TextFieldState. Keying on the seed
+    // identity as well as the template cancels an outgoing debounce on any
+    // handoff (a #7 wizard target or a #2 pair), so a prior draft can never be
+    // written under the new letter. Switching hub tabs also leaves this
+    // composition entirely, which cancels the job as well; the single draft
+    // slot in the hub is a deliberate discard policy for edits younger than
+    // the 500 ms debounce.
+    LaunchedEffect(selectedTemplate, seed.claimId, seed.cptOrHcpcs) {
         snapshotFlow { letterState.text.toString() }
             .distinctUntilChanged()
             .debounce(500L)
