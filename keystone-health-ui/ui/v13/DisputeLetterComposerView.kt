@@ -74,30 +74,34 @@ fun DisputeLetterComposerView(
     var showPreviewSheet by rememberSaveable { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    // Captured together when the preview opens, so the exported file is exactly
-    // the bytes whose fingerprint the user saw.
-    var pendingExportBytes by remember { mutableStateOf(ByteArray(0)) }
-    var pendingSha256 by remember { mutableStateOf("") }
+    // The controller freezes name + bytes + digest together, so the file SAF
+    // writes is exactly what the sheet displayed.
+    val exportController = remember { DisputeLetterExportController() }
+    var exportState by remember { mutableStateOf(exportController.state) }
+    var waitingForSaf by remember { mutableStateOf(false) }
     var exportMessage by remember { mutableStateOf<String?>(null) }
 
     val safLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("text/plain")
     ) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
+        waitingForSaf = false
         scope.launch {
-            val outcome = runCatching {
-                withContext(Dispatchers.IO) {
-                    context.contentResolver.openOutputStream(uri)?.use { out ->
-                        out.write(pendingExportBytes)
-                        out.flush()
-                    } ?: error("Unable to open SAF output stream")
-                }
+            val result = withContext(Dispatchers.IO) {
+                exportController.onSafResult(
+                    targetUriPresent = uri != null,
+                    sink = uri?.let { target ->
+                        ByteSink { context.contentResolver.openOutputStream(target, "wt") }
+                    }
+                )
             }
-            outcome.onSuccess {
-                exportMessage = localized("Saved.", "Guardado.", language)
-                showPreviewSheet = false
-            }.onFailure { error ->
-                exportMessage = error.message ?: "Export failed"
+            exportState = exportController.state
+            when (result) {
+                is ExportResult.Success -> {
+                    exportMessage = localized("Saved.", "Guardado.", language)
+                    showPreviewSheet = false
+                }
+                is ExportResult.Failure -> exportMessage = result.message
+                ExportResult.Cancelled -> Unit
             }
         }
     }
@@ -133,6 +137,8 @@ fun DisputeLetterComposerView(
                             letterState.setTextAndPlaceCursorAtEnd(
                                 DisputeLetterTemplates.buildBody(seed.copy(template = template))
                             )
+                            exportController.dismissPreview()
+                            exportState = exportController.state
                         }
                     },
                     shape = SegmentedButtonDefaults.itemShape(
@@ -179,9 +185,14 @@ fun DisputeLetterComposerView(
 
             Button(
                 onClick = {
-                    val bytes = letterState.text.toString().toByteArray(Charsets.UTF_8)
-                    pendingExportBytes = bytes
-                    pendingSha256 = sha256Hex(bytes)
+                    exportController.openPreview(
+                        DisputeLetterTemplates.suggestedFileName(
+                            selectedTemplate,
+                            seed.claimId
+                        ),
+                        letterState.text.toString()
+                    )
+                    exportState = exportController.state
                     exportMessage = null
                     showPreviewSheet = true
                 },
@@ -204,7 +215,8 @@ fun DisputeLetterComposerView(
         V13Disclaimer(language)
     }
 
-    if (showPreviewSheet) {
+    val pendingSnapshot = exportState.pendingSnapshot
+    if (showPreviewSheet && pendingSnapshot != null) {
         ModalBottomSheet(
             onDismissRequest = { showPreviewSheet = false },
             sheetState = sheetState
@@ -241,7 +253,7 @@ fun DisputeLetterComposerView(
                             color = MaterialTheme.colorScheme.onSecondaryContainer
                         )
                         Text(
-                            text = pendingSha256,
+                            text = pendingSnapshot.sha256Hex,
                             style = MaterialTheme.typography.bodySmall,
                             fontFamily = FontFamily.Monospace,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -256,28 +268,39 @@ fun DisputeLetterComposerView(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(
-                        text = String(pendingExportBytes, Charsets.UTF_8),
+                        text = String(pendingSnapshot.bytes, Charsets.UTF_8),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(14.dp)
                     )
                 }
 
+                exportState.lastError?.let { error ->
+                    Text(
+                        text = error,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+
                 Button(
                     onClick = {
-                        safLauncher.launch(
-                            DisputeLetterTemplates.suggestedFileName(
-                                selectedTemplate,
-                                seed.claimId
-                            )
-                        )
+                        if (!waitingForSaf) {
+                            waitingForSaf = true
+                            safLauncher.launch(pendingSnapshot.suggestedFileName)
+                        }
                     },
+                    enabled = !waitingForSaf,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(localized("Save via SAF (.txt)", "Guardar con SAF (.txt)", language))
                 }
 
                 OutlinedButton(
-                    onClick = { showPreviewSheet = false },
+                    onClick = {
+                        showPreviewSheet = false
+                        exportController.dismissPreview()
+                        exportState = exportController.state
+                    },
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text(localized("Close", "Cerrar", language))

@@ -1,5 +1,7 @@
 package com.keystone.health.ui.v13
 
+import com.keystone.health.ui.audit.MetalTier
+
 // Synthetic sample data for previews and demo runs. No real member data: names
 // are generic, identifiers are demo tokens, and amounts are invented.
 
@@ -311,5 +313,12 @@ object KeystoneV13Samples {
         AppealDeadlineCalculator.buildFromTrigger(
             "dl-cal-4", AppealDeadlineKind.DEBT_VALIDATION, "CLM-DEMO-0003", inDays(5)
         )
+    )
+
+    // Plan comparison placeholders: three synthetic PA plans.
+    val healthPlans: List<HealthPlanOption> = listOf(
+        HealthPlanOption("PLAN-A", "Highmark Blue Cross Blue Shield", "Community Blue Silver", MetalTier.SILVER, 48500, 250000, 910000, 3500, 4200),
+        HealthPlanOption("PLAN-B", "Independence Blue Cross", "Keystone Silver HMO", MetalTier.SILVER, 43200, 400000, 815000, 2500, 3100),
+        HealthPlanOption("PLAN-C", "UPMC Health Plan", "UPMC Advantage Gold", MetalTier.GOLD, 61000, 150000, 650000, 2000, 5600)
     )
 }
