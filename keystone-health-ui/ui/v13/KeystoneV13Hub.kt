@@ -34,6 +34,7 @@ import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Policy
 import androidx.compose.material.icons.outlined.Savings
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.UploadFile
@@ -98,7 +99,8 @@ enum class V13Destination(
     PRIVACY("Privacy Shield", "Privacy", Icons.Outlined.Lock, V13DestinationGroup.TRUST),
     COMFORT("Comfort & Accessibility", "Comfort", Icons.Outlined.Settings, V13DestinationGroup.TRUST),
     PLANS("Plan Comparison Board", "Plans", Icons.Outlined.Savings, V13DestinationGroup.REVIEW),
-    RATING_AREAS("Rating Area Sheet (RA1-RA9)", "RA Sheet", Icons.Outlined.Place, V13DestinationGroup.UNDERSTAND)
+    RATING_AREAS("Rating Area Sheet (RA1-RA9)", "RA Sheet", Icons.Outlined.Place, V13DestinationGroup.UNDERSTAND),
+    RULE_TRACE("Rule Trace Inspector", "Trace", Icons.Outlined.Search, V13DestinationGroup.UNDERSTAND)
 }
 
 /**
@@ -370,6 +372,11 @@ fun KeystoneV13Hub(
                     composerDraft = ""
                     destination = V13Destination.COMPOSER
                 },
+                modifier = Modifier.weight(1f)
+            )
+
+            V13Destination.RULE_TRACE -> RuleTraceInspectorView(
+                language = language,
                 modifier = Modifier.weight(1f)
             )
 
