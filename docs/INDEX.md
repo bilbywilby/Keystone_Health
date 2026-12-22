@@ -5,6 +5,7 @@ Welcome to Keystone Health. Start here.
 ## For everyone
 
 - [Getting started](GETTING_STARTED.md) — download, verify, run
+- [Download & verify](DOWNLOAD.md) — safe download/unpack helper
 - [Public testing / APK](PUBLIC_TESTING.md) — test the Android build
 - [Support](../SUPPORT.md) — how to get help
 - [Security policy](../SECURITY.md) — report vulnerabilities privately

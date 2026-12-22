@@ -31,7 +31,7 @@ Or unpack a file you already downloaded:
 scripts/download_and_unpack.sh --file ./<asset>.zip --sha256 <sha256-or-file> --out ./keystone-release
 ```
 
-See [`docs/GETTING_STARTED.md`](docs/GETTING_STARTED.md) for step-by-step setup and [`docs/PUBLIC_TESTING.md`](docs/PUBLIC_TESTING.md) for the test APK.
+See [`docs/GETTING_STARTED.md`](docs/GETTING_STARTED.md) for step-by-step setup, [`docs/DOWNLOAD.md`](docs/DOWNLOAD.md) for safe download/verify, and [`docs/PUBLIC_TESTING.md`](docs/PUBLIC_TESTING.md) for the test APK.
 
 ### Run the Python audit engine (developers)
 
