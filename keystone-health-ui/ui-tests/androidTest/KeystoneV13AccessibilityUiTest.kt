@@ -386,6 +386,27 @@ class KeystoneV13AccessibilityUiTest {
             .assertExists()
     }
 
+    @Test
+    fun textScaleToggleCyclesAndKeepsContentVisible() {
+        composeTestRule.setContent {
+            MaterialTheme { KeystoneV13Hub(todayIso = today) }
+        }
+
+        composeTestRule
+            .onNodeWithContentDescription("Text size: Normal")
+            .assertHasClickAction()
+            .performClick()
+        composeTestRule
+            .onNodeWithContentDescription("Text size: Large")
+            .assertExists()
+        composeTestRule.onNodeWithTag("v13-triage-list").assertExists()
+
+        composeTestRule.onNodeWithContentDescription("Text size: Large").performClick()
+        composeTestRule
+            .onNodeWithContentDescription("Text size: Extra large")
+            .assertExists()
+    }
+
     /** TalkBack touch-target check: Material minimum is 48dp. */
     private fun assertMinTouchHeight(node: SemanticsNodeInteraction, minimum: Dp) {
         val bounds = node.fetchSemanticsNode().boundsInRoot

@@ -32,7 +32,9 @@ import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -40,8 +42,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 
@@ -117,29 +122,54 @@ fun KeystoneV13Hub(
 ) {
     var destination by rememberSaveable { mutableStateOf(V13Destination.TRIAGE) }
     var language by rememberSaveable { mutableStateOf(V13Language.EN) }
+    var textScale by rememberSaveable { mutableStateOf(ComfortTextScale.NORMAL) }
 
-    Column(modifier.fillMaxSize()) {
-        PrimaryScrollableTabRow(
-            selectedTabIndex = destination.ordinal,
-            edgePadding = 16.dp,
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
-        ) {
-            V13Destination.entries.forEach { entry ->
-                Tab(
-                    selected = destination == entry,
-                    onClick = { destination = entry },
-                    icon = { Icon(entry.icon, contentDescription = null) },
-                    text = { Text(entry.shortLabel) }
-                )
+    val density = LocalDensity.current
+
+    // The in-app text-size control re-scales typography without touching the
+    // system setting: elderly users often cannot find or change that.
+    CompositionLocalProvider(
+        LocalDensity provides Density(density = density.density, fontScale = textScale.fontScale)
+    ) {
+        Column(modifier.fillMaxSize()) {
+            PrimaryScrollableTabRow(
+                selectedTabIndex = destination.ordinal,
+                edgePadding = 16.dp,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+            ) {
+                V13Destination.entries.forEach { entry ->
+                    Tab(
+                        selected = destination == entry,
+                        onClick = { destination = entry },
+                        icon = { Icon(entry.icon, contentDescription = null) },
+                        text = { Text(entry.shortLabel) }
+                    )
+                }
             }
-        }
 
-        V13LanguageToggleBar(
-            language = language,
-            onLanguageChange = { language = it }
-        )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                V13LanguageToggleBar(
+                    language = language,
+                    onLanguageChange = { language = it },
+                    modifier = Modifier.weight(1f)
+                )
+                TextButton(
+                    onClick = { textScale = textScale.next() },
+                    modifier = Modifier
+                        .padding(end = 8.dp)
+                        .testTag("v13-text-scale")
+                        .semantics {
+                            contentDescription = "Text size: ${textScale.label(language)}"
+                        }
+                ) {
+                    Text("Aa", style = MaterialTheme.typography.titleMedium)
+                }
+            }
 
-        when (destination) {
+            when (destination) {
             V13Destination.TRIAGE -> CaseOverturnTriageHub(
                 entries = triageEntries,
                 todayIso = todayIso,
@@ -193,6 +223,7 @@ fun KeystoneV13Hub(
                 language = language,
                 modifier = Modifier.weight(1f)
             )
+            }
         }
     }
 }

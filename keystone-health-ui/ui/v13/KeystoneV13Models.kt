@@ -34,6 +34,24 @@ fun localized(english: String, spanish: String, language: V13Language): String =
         V13Language.ES -> spanish.ifBlank { english }
     }
 
+/**
+ * In-app text-size control for people who cannot comfortably change the system
+ * font setting. Applied through LocalDensity's fontScale.
+ */
+enum class ComfortTextScale(
+    val labelEn: String,
+    val labelEs: String,
+    val fontScale: Float
+) {
+    NORMAL("Normal", "Normal", 1.0f),
+    LARGE("Large", "Grande", 1.35f),
+    EXTRA_LARGE("Extra large", "Muy grande", 1.7f);
+
+    fun label(language: V13Language): String = localized(labelEn, labelEs, language)
+
+    fun next(): ComfortTextScale = entries[(ordinal + 1) % entries.size]
+}
+
 // --------------------------------------------------------------------------
 // Shared formatting helpers
 // --------------------------------------------------------------------------
@@ -72,6 +90,35 @@ enum class OverturnStatus(val labelEn: String, val labelEs: String) {
     UPHELD("Decision upheld", "Decisión mantenida");
 
     fun label(language: V13Language): String = localized(labelEn, labelEs, language)
+
+    /** One plain-language sentence explaining what the status means. */
+    fun plainMeaning(language: V13Language): String = when (this) {
+        OVERTURN_ELIGIBLE -> localized(
+            "You may be able to get this charge reversed. Open the case to see the deadline.",
+            "Es posible que puedas revertir este cobro. Abre el caso para ver la fecha límite.",
+            language
+        )
+        DEADLINE_SOON -> localized(
+            "The deadline is close. Gather your documents now.",
+            "La fecha límite está cerca. Reúne tus documentos ahora.",
+            language
+        )
+        PENDING_DOCS -> localized(
+            "The reviewer is waiting for documents from you.",
+            "El revisor está esperando documentos tuyos.",
+            language
+        )
+        UNDER_REVIEW -> localized(
+            "Someone is reviewing this case. Nothing is needed from you right now.",
+            "Alguien está revisando este caso. No se necesita nada de ti ahora.",
+            language
+        )
+        UPHELD -> localized(
+            "The decision was kept. You can still ask for a review if the date has not passed.",
+            "La decisión se mantuvo. Aún puedes pedir una revisión si la fecha no pasó.",
+            language
+        )
+    }
 }
 
 enum class TriageFilter(val labelEn: String, val labelEs: String) {

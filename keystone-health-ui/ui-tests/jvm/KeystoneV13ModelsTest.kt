@@ -276,4 +276,30 @@ class KeystoneV13ModelsTest {
             assertTrue(rule.whatHappenedText(V13Language.ES) != rule.whatHappened)
         }
     }
+
+    @Test
+    fun comfortTextScaleCyclesAndIsBilingual() {
+        assertEquals(ComfortTextScale.LARGE, ComfortTextScale.NORMAL.next())
+        assertEquals(ComfortTextScale.EXTRA_LARGE, ComfortTextScale.LARGE.next())
+        assertEquals(ComfortTextScale.NORMAL, ComfortTextScale.EXTRA_LARGE.next())
+
+        assertEquals(1.0f, ComfortTextScale.NORMAL.fontScale, 0.0f)
+        assertTrue(ComfortTextScale.LARGE.fontScale > ComfortTextScale.NORMAL.fontScale)
+        assertTrue(ComfortTextScale.EXTRA_LARGE.fontScale > ComfortTextScale.LARGE.fontScale)
+
+        ComfortTextScale.entries.forEach { scale ->
+            assertTrue(scale.label(V13Language.EN).isNotBlank())
+            assertTrue(scale.label(V13Language.ES).isNotBlank())
+        }
+    }
+
+    @Test
+    fun everyStatusHasAPlainMeaningInBothLanguages() {
+        OverturnStatus.entries.forEach { status ->
+            val english = status.plainMeaning(V13Language.EN)
+            val spanish = status.plainMeaning(V13Language.ES)
+            assertTrue("${status}: empty English meaning", english.isNotBlank())
+            assertTrue("${status}: missing Spanish meaning", spanish != english)
+        }
+    }
 }

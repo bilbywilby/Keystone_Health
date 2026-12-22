@@ -278,6 +278,12 @@ private fun TriageRow(
                 V13StatusBadge(entry.status, language)
                 V13UrgencyBadge(urgencyFor(entry.appealDeadlineIso, todayIso), language)
             }
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = entry.status.plainMeaning(language),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
             Spacer(Modifier.height(6.dp))
             Text(
                 text = localized("Deadline", "Fecha límite", language) + " ${entry.appealDeadlineIso}" +
@@ -332,6 +338,11 @@ private fun TriageDetail(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         V13StatusBadge(entry.status, language)
+        Text(
+            text = entry.status.plainMeaning(language),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
 
         ElevatedCard {
             Column(
