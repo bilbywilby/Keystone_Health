@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Balance
 import androidx.compose.material.icons.outlined.Calculate
+import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.FactCheck
 import androidx.compose.material.icons.outlined.Gavel
@@ -59,6 +60,7 @@ enum class V13Destination(
     INTAKE("Guided Bill & EOB Intake", "Intake", Icons.Outlined.UploadFile),
     RULES("Statutory Rule & Dispute Breakdown", "Rules", Icons.Outlined.Policy),
     VARIANCE("Variance Waterfall (PA claims)", "Variance", Icons.Outlined.Balance),
+    RECONCILE("Bill ↔ EOB Reconciliation", "Reconcile", Icons.Outlined.CheckCircle),
     ESTIMATOR("Precision Cost & Variance Estimator", "Estimate", Icons.Outlined.Balance),
     DEADLINES("Deadline & Appeal Timeline", "Deadlines", Icons.Outlined.Event),
     RELEASE("Release & Data-Pack Integrity", "Release", Icons.Outlined.Shield),
@@ -194,6 +196,11 @@ fun KeystoneV13Hub(
 
             V13Destination.VARIANCE -> VarianceWaterfallView(
                 lines = paClaimLines,
+                language = language,
+                modifier = Modifier.weight(1f)
+            )
+
+            V13Destination.RECONCILE -> BillEobReconciliationView(
                 language = language,
                 modifier = Modifier.weight(1f)
             )

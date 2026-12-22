@@ -278,4 +278,22 @@ object KeystoneV13Samples {
             repositoryUrl = "https://github.com/bilbywilby/Keystone_Health"
         )
     )
+
+    // Synthetic bill and EOB lines for the reconciliation viewer: four exact
+    // matches (one with a share mismatch), one unmatched bill, one unmatched EOB.
+    val billLines: List<BillLine> = listOf(
+        BillLine("B-1", "2026-11-04", "99214", "Office visit, established patient", 24500, "Penn Medicine"),
+        BillLine("B-2", "2026-11-04", "93000", "Electrocardiogram with interpretation", 8000, "Penn Medicine"),
+        BillLine("B-3", "2026-10-21", "27447", "Total knee arthroplasty", 840000, "UPMC Presbyterian"),
+        BillLine("B-4", "2026-12-01", "74177", "CT abdomen and pelvis with contrast", 120000, "Geisinger Medical Center"),
+        BillLine("B-5", "2026-12-02", "99213", "Office visit, established patient", 15000, "Children's Hospital of Philadelphia")
+    )
+
+    val eobLines: List<EobLine> = listOf(
+        EobLine("E-1", "2026-11-04", "99214", 24500, 13200, 10000, 3200),
+        EobLine("E-2", "2026-11-04", "93000", 8000, 4200, 3000, 1400),
+        EobLine("E-3", "2026-10-21", "27447", 840000, 520000, 420000, 100000),
+        EobLine("E-4", "2026-12-01", "74177", 120000, 68000, 50000, 18000),
+        EobLine("E-5", "2026-09-15", "99213", 15000, 9000, 7000, 2000)
+    )
 }
