@@ -55,13 +55,15 @@ fun BillEobReconciliationView(
     billLines: List<BillLine> = KeystoneV13Samples.billLines,
     eobLines: List<EobLine> = KeystoneV13Samples.eobLines,
     language: V13Language = V13Language.EN,
+    initialIssuesOnly: Boolean = false,
+    cptFilter: String = "",
     modifier: Modifier = Modifier
 ) {
     val result = remember(billLines, eobLines) { reconcileBillAndEob(billLines, eobLines) }
     val navigator = rememberListDetailPaneScaffoldNavigator<String>()
     val scope = rememberCoroutineScope()
     var supporting by remember { mutableStateOf(SupportingPaneState<String>()) }
-    var issuesOnly by rememberSaveable { mutableStateOf(false) }
+    var issuesOnly by rememberSaveable { mutableStateOf(initialIssuesOnly) }
 
     val selectedIndex = navigator.currentDestination?.contentKey?.toIntOrNull()
     val selectedPair = selectedIndex?.let { result.pairs.getOrNull(it) }
@@ -97,23 +99,40 @@ fun BillEobReconciliationView(
                     ReconciliationSummaryCard(result, language)
                 }
                 item(key = "issues-filter") {
-                    FilterChip(
-                        selected = issuesOnly,
-                        onClick = { issuesOnly = !issuesOnly },
-                        label = {
-                            Text(
-                                localized(
-                                    "Issues only (${result.discrepancyCount})",
-                                    "Solo problemas (${result.discrepancyCount})",
-                                    language
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        FilterChip(
+                            selected = issuesOnly,
+                            onClick = { issuesOnly = !issuesOnly },
+                            label = {
+                                Text(
+                                    localized(
+                                        "Issues only (${result.discrepancyCount})",
+                                        "Solo problemas (${result.discrepancyCount})",
+                                        language
+                                    )
                                 )
+                            },
+                            modifier = Modifier.testTag("v13-reconcile-issues")
+                        )
+                        if (cptFilter.isNotBlank()) {
+                            Text(
+                                text = "CPT $cptFilter",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                        },
-                        modifier = Modifier.testTag("v13-reconcile-issues")
-                    )
+                        }
+                    }
+                }
+                val matchesCpt = { pair: ReconciledPair ->
+                    cptFilter.isBlank() ||
+                        pair.bill.cptCode.contains(cptFilter, ignoreCase = true) ||
+                        pair.eob.cptCode.contains(cptFilter, ignoreCase = true)
                 }
                 val visiblePairs = result.pairs.withIndex().filter { (_, pair) ->
-                    !issuesOnly || pair.hasDiscrepancy
+                    matchesCpt(pair) && (!issuesOnly || pair.hasDiscrepancy)
                 }
                 itemsIndexed(visiblePairs, key = { _, indexed -> "pair-${indexed.index}" }) { _, indexed ->
                     ReconciliationPairRow(

@@ -21,6 +21,7 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.FactCheck
 import androidx.compose.material.icons.outlined.Gavel
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Policy
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.UploadFile
@@ -65,7 +66,8 @@ enum class V13Destination(
     DEADLINES("Deadline & Appeal Timeline", "Deadlines", Icons.Outlined.Event),
     RELEASE("Release & Data-Pack Integrity", "Release", Icons.Outlined.Shield),
     QUEUE("Audit Queue & Actions", "Queue", Icons.Outlined.FactCheck),
-    SIMULATOR("Cost & Pennie Simulator", "Simulator", Icons.Outlined.Calculate)
+    SIMULATOR("Cost & Pennie Simulator", "Simulator", Icons.Outlined.Calculate),
+    WIZARD("What Happened to My Bill?", "Wizard", Icons.Outlined.Info)
 }
 
 /**
@@ -126,6 +128,9 @@ fun KeystoneV13Hub(
     var language by rememberSaveable { mutableStateOf(V13Language.EN) }
     // rememberSaveable: survives configuration changes and process death.
     var textScale by rememberSaveable { mutableStateOf(ComfortTextScale.NORMAL) }
+    // Pre-fill handed from the #7 wizard to the reconciliation viewer.
+    var reconcileIssuesOnly by rememberSaveable { mutableStateOf(false) }
+    var reconcileCpt by rememberSaveable { mutableStateOf("") }
 
     val density = LocalDensity.current
 
@@ -202,6 +207,26 @@ fun KeystoneV13Hub(
 
             V13Destination.RECONCILE -> BillEobReconciliationView(
                 language = language,
+                initialIssuesOnly = reconcileIssuesOnly,
+                cptFilter = reconcileCpt,
+                modifier = Modifier.weight(1f)
+            )
+
+            V13Destination.WIZARD -> BillWizardView(
+                language = language,
+                onOpenTarget = { target ->
+                    when (target) {
+                        is WizardRouteTarget.ToReconciliationViewer -> {
+                            reconcileIssuesOnly = target.startWithIssuesFilterOn
+                            reconcileCpt = target.highlightCptHint ?: ""
+                            destination = V13Destination.RECONCILE
+                        }
+                        is WizardRouteTarget.ToAppealCalendar ->
+                            destination = V13Destination.DEADLINES
+                        is WizardRouteTarget.ToDisputeComposer ->
+                            destination = V13Destination.RULES
+                    }
+                },
                 modifier = Modifier.weight(1f)
             )
 
