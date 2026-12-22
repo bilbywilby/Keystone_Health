@@ -125,8 +125,7 @@ class BillWizardModelsTest {
     }
 
     @Test
-    fun everyRationaleIsBilingual() {
-        val targets = listOf(
+    fun everyRationaleIsBilingual() {        val targets = listOf(
             route(WizardAnswers(collectionNotice = CollectionNoticeStatus.FIRST_NOTICE_UNDER_30_DAYS)).primaryTarget,
             route(WizardAnswers(emergency = EmergencyStatus.YES_EMERGENCY)).primaryTarget,
             route(WizardAnswers(planPayment = PlanPaymentStatus.BILLED_ABOVE_EOB)).primaryTarget
@@ -136,5 +135,19 @@ class BillWizardModelsTest {
             assertTrue(target.rationale(V13Language.ES).isNotBlank())
             assertTrue(target.rationale(V13Language.EN) != target.rationale(V13Language.ES))
         }
+    }
+
+    @Test
+    fun composerTargetCarriesTheClaimAndCptHints() {
+        val state = route(
+            WizardAnswers(
+                emergency = EmergencyStatus.YES_EMERGENCY,
+                claimIdHint = "CLM-9",
+                cptHint = "99285"
+            )
+        )
+        val primary = state.primaryTarget as WizardRouteTarget.ToDisputeComposer
+        assertEquals("CLM-9", primary.claimIdHint)
+        assertEquals("99285", primary.cptHint)
     }
 }

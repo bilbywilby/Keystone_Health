@@ -116,7 +116,9 @@ sealed interface WizardRouteTarget {
         override val rationaleEs: String,
         val template: DisputeTemplate,
         val statutoryHint: String,
-        val prefillNote: String
+        val prefillNote: String,
+        val claimIdHint: String = "",
+        val cptHint: String = ""
     ) : WizardRouteTarget
 }
 
@@ -229,10 +231,20 @@ object BillWizardRouter {
             )
         }
 
+        val routed = candidates.map { target ->
+            if (target is WizardRouteTarget.ToDisputeComposer) {
+                target.copy(
+                    claimIdHint = answers.claimIdHint,
+                    cptHint = answers.cptHint
+                )
+            } else {
+                target
+            }
+        }
         return WizardUiState.ReadyToRoute(
             answers = answers,
-            primaryTarget = candidates.first(),
-            secondaryTargets = candidates.drop(1).distinct()
+            primaryTarget = routed.first(),
+            secondaryTargets = routed.drop(1).distinct()
         )
     }
 

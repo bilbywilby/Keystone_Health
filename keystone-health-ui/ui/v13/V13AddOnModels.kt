@@ -147,8 +147,11 @@ fun parseDollarTextToCents(raw: String): Long? {
     }
 }
 
-/** Lowercase SHA-256 hex of the UTF-8 text (fingerprints exported packets). */
-fun sha256Hex(text: String): String =
+/** Lowercase SHA-256 hex of the raw bytes. */
+fun sha256Hex(bytes: ByteArray): String =
     java.security.MessageDigest.getInstance("SHA-256")
-        .digest(text.toByteArray(Charsets.UTF_8))
+        .digest(bytes)
         .joinToString("") { "%02x".format(it) }
+
+/** Lowercase SHA-256 hex of the UTF-8 text (fingerprints exported packets). */
+fun sha256Hex(text: String): String = sha256Hex(text.toByteArray(Charsets.UTF_8))

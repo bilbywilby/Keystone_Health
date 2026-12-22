@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Warning
+import androidx.compose.material3.Button
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
@@ -57,6 +58,7 @@ fun BillEobReconciliationView(
     language: V13Language = V13Language.EN,
     initialIssuesOnly: Boolean = false,
     cptFilter: String = "",
+    onComposeDispute: ((ReconciledPair) -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val result = remember(billLines, eobLines) { reconcileBillAndEob(billLines, eobLines) }
@@ -197,6 +199,7 @@ fun BillEobReconciliationView(
                 ReconciliationPairDetail(
                     pair = pair,
                     language = language,
+                    onComposeDispute = onComposeDispute,
                     onOpenSupporting = {
                         supporting = supporting.openContext("unmatched")
                         onOpenSupporting()
@@ -305,6 +308,7 @@ private fun ReconciliationPairRow(
 private fun ReconciliationPairDetail(
     pair: ReconciledPair,
     language: V13Language,
+    onComposeDispute: ((ReconciledPair) -> Unit)?,
     onOpenSupporting: () -> Unit,
     onBack: (() -> Unit)?
 ) {
@@ -385,6 +389,17 @@ private fun ReconciliationPairDetail(
                         modifier = Modifier.padding(start = 6.dp)
                     )
                 }
+            }
+        }
+
+        if (pair.hasDiscrepancy && onComposeDispute != null) {
+            Button(
+                onClick = { onComposeDispute.invoke(pair) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("v13-reconcile-compose")
+            ) {
+                Text(localized("Use in dispute letter", "Usar en la carta de disputa", language))
             }
         }
 

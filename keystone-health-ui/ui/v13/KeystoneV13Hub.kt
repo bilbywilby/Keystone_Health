@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Balance
 import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.FactCheck
 import androidx.compose.material.icons.outlined.Gavel
@@ -67,7 +68,8 @@ enum class V13Destination(
     RELEASE("Release & Data-Pack Integrity", "Release", Icons.Outlined.Shield),
     QUEUE("Audit Queue & Actions", "Queue", Icons.Outlined.FactCheck),
     SIMULATOR("Cost & Pennie Simulator", "Simulator", Icons.Outlined.Calculate),
-    WIZARD("What Happened to My Bill?", "Wizard", Icons.Outlined.Info)
+    WIZARD("What Happened to My Bill?", "Wizard", Icons.Outlined.Info),
+    COMPOSER("Dispute Letter Composer", "Letter", Icons.Outlined.Edit)
 }
 
 /**
@@ -131,6 +133,9 @@ fun KeystoneV13Hub(
     // Pre-fill handed from the #7 wizard to the reconciliation viewer.
     var reconcileIssuesOnly by rememberSaveable { mutableStateOf(false) }
     var reconcileCpt by rememberSaveable { mutableStateOf("") }
+    // Seed and autosaved draft for the #6 composer.
+    var composerSeed by remember { mutableStateOf(DisputeLetterSeed()) }
+    var composerDraft by rememberSaveable { mutableStateOf("") }
 
     val density = LocalDensity.current
 
@@ -209,6 +214,17 @@ fun KeystoneV13Hub(
                 language = language,
                 initialIssuesOnly = reconcileIssuesOnly,
                 cptFilter = reconcileCpt,
+                onComposeDispute = { pair ->
+                    composerSeed = DisputeLetterSeed(
+                        template = LetterTemplate.COST_SHARE_OR_CODING,
+                        claimId = pair.bill.lineId,
+                        cptOrHcpcs = pair.bill.cptCode,
+                        deltaFormatted = formatVarianceCents(pair.shareVarianceCents),
+                        prefillNote = "Bill line ${pair.bill.lineId} (${pair.bill.serviceDateIso}) vs EOB ${pair.eob.lineId}."
+                    )
+                    composerDraft = ""
+                    destination = V13Destination.COMPOSER
+                },
                 modifier = Modifier.weight(1f)
             )
 
@@ -223,8 +239,16 @@ fun KeystoneV13Hub(
                         }
                         is WizardRouteTarget.ToAppealCalendar ->
                             destination = V13Destination.DEADLINES
-                        is WizardRouteTarget.ToDisputeComposer ->
-                            destination = V13Destination.RULES
+                        is WizardRouteTarget.ToDisputeComposer -> {
+                            composerSeed = DisputeLetterSeed(
+                                template = target.template.toLetterTemplate(),
+                                claimId = target.claimIdHint,
+                                cptOrHcpcs = target.cptHint,
+                                prefillNote = target.prefillNote
+                            )
+                            composerDraft = ""
+                            destination = V13Destination.COMPOSER
+                        }
                     }
                 },
                 modifier = Modifier.weight(1f)
@@ -255,6 +279,14 @@ fun KeystoneV13Hub(
                 items = deadlines,
                 todayIso = todayIso,
                 language = language,
+                modifier = Modifier.weight(1f)
+            )
+
+            V13Destination.COMPOSER -> DisputeLetterComposerView(
+                seed = composerSeed,
+                initialBody = composerDraft,
+                language = language,
+                onAutosaveDraft = { composerDraft = it },
                 modifier = Modifier.weight(1f)
             )
             }
