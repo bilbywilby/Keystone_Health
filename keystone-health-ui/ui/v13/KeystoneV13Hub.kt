@@ -27,6 +27,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Policy
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.UploadFile
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -76,7 +77,8 @@ enum class V13Destination(
     WIZARD("What Happened to My Bill?", "Wizard", Icons.Outlined.Info),
     COMPOSER("Dispute Letter Composer", "Letter", Icons.Outlined.Edit),
     GLOSSARY("Bill Glossary & Read-Aloud", "Glossary", Icons.Outlined.MenuBook),
-    PRIVACY("Privacy Shield", "Privacy", Icons.Outlined.Lock)
+    PRIVACY("Privacy Shield", "Privacy", Icons.Outlined.Lock),
+    COMFORT("Comfort & Accessibility", "Comfort", Icons.Outlined.Settings)
 }
 
 /**
@@ -143,6 +145,7 @@ fun KeystoneV13Hub(
     // Seed and autosaved draft for the #6 composer.
     var calendarSeed by remember { mutableStateOf<AppealDeadline?>(null) }
     var privacyState by remember { mutableStateOf(PrivacyShieldUiState()) }
+    var comfortState by remember { mutableStateOf(ComfortPreferencesState()) }
     var hmacSalt by remember { mutableStateOf<String?>(null) }
     var composerSeed by remember { mutableStateOf(DisputeLetterSeed()) }
     var composerDraft by rememberSaveable { mutableStateOf("") }
@@ -313,6 +316,16 @@ fun KeystoneV13Hub(
                     composerDraft = ""
                     destination = V13Destination.COMPOSER
                 },
+                modifier = Modifier.weight(1f)
+            )
+
+            V13Destination.COMFORT -> ComfortDashboardView(
+                state = comfortState,
+                language = language,
+                textScale = textScale,
+                onTextScaleChange = { textScale = it },
+                onLanguageChange = { language = it },
+                onStateChange = { comfortState = it },
                 modifier = Modifier.weight(1f)
             )
 
