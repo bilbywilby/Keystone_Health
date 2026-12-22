@@ -80,20 +80,34 @@ enum class V13Destination(
     val shortLabel: String,
     val icon: ImageVector,
     val group: V13DestinationGroup,
-    val isPrimary: Boolean = false
-) {
-    TRIAGE("Case & Overturn Triage", "Triage", Icons.Outlined.Gavel, V13DestinationGroup.REVIEW, isPrimary = true),
-    INTAKE("Guided Bill & EOB Intake", "Intake", Icons.Outlined.UploadFile, V13DestinationGroup.REVIEW, isPrimary = true),
-    RULES("Statutory Rule & Dispute Breakdown", "Rules", Icons.Outlined.Policy, V13DestinationGroup.UNDERSTAND, isPrimary = true),
-    VARIANCE("Variance Waterfall (PA claims)", "Variance", Icons.Outlined.Balance, V13DestinationGroup.REVIEW),
+    val isPrimary: Boolean = false,
+    val usageHint: String,
+    val accessibilityLabel: String
+) { {
+    TRIAGE("Case & Overturn Triage", "Triage", Icons.Outlined.Gavel, V13DestinationGroup.REVIEW, isPrimary = true,
+        usageHint = "Review overturned cases and file appeals within statutory deadlines",
+        accessibilityLabel = "Case & Overturn Triage"),
+    INTAKE("Guided Bill & EOB Intake", "Intake", Icons.Outlined.UploadFile, V13DestinationGroup.REVIEW, isPrimary = true,
+        usageHint = "Upload and reconcile EOBs and bills to identify coverage gaps",
+        accessibilityLabel = "Guided Bill & EOB Intake"),
+    RULES("Statutory Rule & Dispute Breakdown", "Rules", Icons.Outlined.Policy, V13DestinationGroup.UNDERSTAND, isPrimary = true,
+        usageHint = "Understand Pennsylvania statutes and dispute resolution procedures",
+        accessibilityLabel = "Statutory Rule & Dispute Breakdown"),
+    VARIANCE("Variance Waterfall (PA claims)", "Variance", Icons.Outlined.Balance, V13DestinationGroup.REVIEW,
+        usageHint = "Analyze claim cost variances and forecast financial impact",
+        accessibilityLabel = "Variance Waterfall (PA claims)"),
     RECONCILE("Bill ↔ EOB Reconciliation", "Reconcile", Icons.Outlined.CheckCircle, V13DestinationGroup.REVIEW),
     ESTIMATOR("Precision Cost & Variance Estimator", "Estimate", Icons.Outlined.Balance, V13DestinationGroup.REVIEW),
-    DEADLINES("Deadline & Appeal Timeline", "Deadlines", Icons.Outlined.Event, V13DestinationGroup.ACT, isPrimary = true),
+    DEADLINES("Deadline & Appeal Timeline", "Deadlines", Icons.Outlined.Event, V13DestinationGroup.ACT, isPrimary = true,
+        usageHint = "Track appeal deadlines and statutory filing windows",
+        accessibilityLabel = "Deadline & Appeal Timeline"),
     CALENDAR("Appeal Deadline Calendar", "Calendar", Icons.Outlined.DateRange, V13DestinationGroup.ACT),
     RELEASE("Release & Data-Pack Integrity", "Release", Icons.Outlined.Shield, V13DestinationGroup.TRUST),
     QUEUE("Audit Queue & Actions", "Queue", Icons.Outlined.FactCheck, V13DestinationGroup.ACT, isPrimary = true),
     SIMULATOR("Cost & Pennie Simulator", "Simulator", Icons.Outlined.Calculate, V13DestinationGroup.ACT),
-    WIZARD("What Happened to My Bill?", "Wizard", Icons.Outlined.Info, V13DestinationGroup.ACT),
+    WIZARD("What Happened to My Bill?", "Wizard", Icons.Outlined.Info, V13DestinationGroup.ACT,
+        usageHint = "Step-by-step wizard to capture bill information and pre-fill forms",
+        accessibilityLabel = "What Happened to My Bill?"),
     COMPOSER("Dispute Letter Composer", "Letter", Icons.Outlined.Edit, V13DestinationGroup.ACT),
     GLOSSARY("Bill Glossary & Read-Aloud", "Glossary", Icons.Outlined.MenuBook, V13DestinationGroup.UNDERSTAND),
     PRIVACY("Privacy Shield", "Privacy", Icons.Outlined.Lock, V13DestinationGroup.TRUST),
@@ -162,6 +176,7 @@ fun KeystoneV13Hub(
 ) {
     var destination by rememberSaveable { mutableStateOf(V13Destination.TRIAGE) }
     var showMore by rememberSaveable { mutableStateOf(false) }
+    var showOnboarding by rememberSaveable { mutableStateOf(true) }
     var language by rememberSaveable { mutableStateOf(V13Language.EN) }
     // rememberSaveable: survives configuration changes and process death.
     var textScale by rememberSaveable { mutableStateOf(ComfortTextScale.NORMAL) }
@@ -221,6 +236,16 @@ fun KeystoneV13Hub(
                     text = { Text(localized("More", "Más", language)) }
                 )
             }
+
+
+    // Onboarding overlay for first-time users
+    if (showOnboarding) {
+        V13OnboardingScreen(
+            language = language,
+            onClose = { showOnboarding = false },
+            modifier = Modifier.fillMaxSize()
+        )
+    }
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -474,15 +499,18 @@ private fun MoreDestinationsScreen(
             ) { entry ->
                 ElevatedCard(
                     onClick = { onSelect(entry) },
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier.fillMaxWidth(),
+                    elevation = 1.dp,
+                    shadowColor = MaterialTheme.colorScheme.shadow
                 ) {
                     ListItem(
-                        leadingContent = { Icon(entry.icon, contentDescription = null) },
+                        leadingContent = { Icon(entry.icon, contentDescription = entry.accessibilityLabel) },
                         headlineContent = { Text(entry.title) },
                         supportingContent = {
                             Text(
-                                text = entry.shortLabel,
-                                style = MaterialTheme.typography.bodySmall
+                                text = entry.usageHint,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                     )
@@ -490,5 +518,28 @@ private fun MoreDestinationsScreen(
             }
         }
         item(key = "more-disclaimer") { V13Disclaimer(language) }
+        Spacer(modifier = Modifier.height(8.dp))
+        ElevatedCard(
+            onClick = {},
+            modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface),
+            elevation = 0.dp,
+            shadowColor = Color.Transparent
+        ) {
+            ListItem(
+                leadingContent = { Icon(Icons.Outlined.Help, contentDescription = null) },
+                headlineContent = { Text(localized("Get Started", "Comenzar", language)) },
+                supportingContent = {
+                    Text(
+                        text = localized(
+                            "Tap any destination to explore tools for understanding your bills, appealing denials, and protecting your rights.",
+                            "Accede a herramientas para entender tus facturas, impugnar denegaciones y proteger tus derechos.",
+                            language
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            )
+        }
     }
 }
