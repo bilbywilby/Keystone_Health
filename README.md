@@ -36,8 +36,9 @@ See [`docs/GETTING_STARTED.md`](docs/GETTING_STARTED.md) for step-by-step setup 
 ### Run the Python audit engine (developers)
 
 ```sh
-python3 -m pip install -r requirements-ci.txt   # if present; engine uses stdlib
-PYTHONPATH=. python3 -m pytest -q tests
+python3 -m pip install -r requirements-ci.txt
+make check   # manifest verify + Python tests + script self-tests
+# or: PYTHONPATH=. python3 -m pytest -q tests
 ```
 
 ### Build / verify the Kotlin contract

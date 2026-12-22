@@ -13,10 +13,11 @@ Usage:
 
 Options:
   --url URL       Download archive from URL (https://...).
-  --file PATH     Use an existing local archive (.zip).
+  --file PATH     Use an existing local archive (.zip / .tar.gz / .tgz / .tar).
   --out DIR       Directory to unpack into (created if missing).
   --sha256 VALUE  Expected SHA-256 hex, or a path to a .sha256 file.
   --name NAME     Optional filename to save as (default: derived from URL/file).
+  --force         Allow unpacking into a non-empty output directory.
   -h, --help      Show this help.
 
 Examples:
@@ -27,8 +28,9 @@ Examples:
 
 Notes:
   - Requires: python3. For downloads: curl or wget.
-  - Unpacking is zip-slip safe (rejects absolute/parent-traversal paths and symlinks).
+  - Safe unpack: rejects absolute/parent-traversal paths, symlinks, and link entries.
   - Verifies checksum before unpacking when --sha256 is provided.
+  - Supports zip and tar archives (tar.gz/tgz/tar.bz2/tar.xz/tar).
 USAGE
 }
 
@@ -40,6 +42,7 @@ FILE=""
 OUT=""
 SHA256_ARG=""
 NAME=""
+FORCE="0"
 
 while [ $# -gt 0 ]; do
   case "$1" in
@@ -48,6 +51,7 @@ while [ $# -gt 0 ]; do
     --out) OUT="${2:-}"; shift 2 ;;
     --sha256) SHA256_ARG="${2:-}"; shift 2 ;;
     --name) NAME="${2:-}"; shift 2 ;;
+    --force) FORCE="1"; shift ;;
     -h|--help) usage; exit 0 ;;
     *) die "Unknown argument: $1 (use --help)" ;;
   esac
@@ -93,6 +97,12 @@ else
   info "Using local archive: $ARCHIVE"
 fi
 
+# Auto-detect local sidecar checksum file when --sha256 not provided.
+if [ -z "$SHA256_ARG" ] && [ -n "$FILE" ] && [ -f "${FILE}.sha256" ]; then
+  SHA256_ARG="${FILE}.sha256"
+  info "Found checksum sidecar: ${FILE}.sha256"
+fi
+
 if [ -n "$SHA256_ARG" ]; then
   info "Verifying SHA-256 checksum"
   python3 - "$ARCHIVE" "$SHA256_ARG" <<'PY'
@@ -124,18 +134,21 @@ fi
 mkdir -p "$OUT"
 OUT_ABS="$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$OUT")"
 
+# Refuse to mix into a non-empty directory unless --force is given.
+if [ "$FORCE" != "1" ] && [ -n "$(ls -A "$OUT_ABS" 2>/dev/null)" ]; then
+  die "Output directory is not empty: $OUT_ABS (use --force to unpack anyway)"
+fi
+
 info "Unpacking safely to: $OUT_ABS"
 python3 - "$ARCHIVE" "$OUT_ABS" <<'PY'
-import os, re, stat, sys, zipfile
+import os, re, stat, sys, tarfile, zipfile
 
 archive, out = sys.argv[1], sys.argv[2]
 out_real = os.path.realpath(out)
 
 def safe_target(name: str) -> str:
-    # normalize zip path (zip uses /)
     if not name or name.endswith('/'):
         return ''
-    # reject absolute paths and drive letters
     if name.startswith('/') or name.startswith('\\') or re.match(r'^[A-Za-z]:', name):
         raise SystemExit(f'ERROR: unsafe absolute path in archive: {name!r}')
     norm = os.path.normpath(name)
@@ -146,42 +159,83 @@ def safe_target(name: str) -> str:
         raise SystemExit(f'ERROR: archive entry escapes output dir: {name!r}')
     return target
 
-with zipfile.ZipFile(archive) as z:
-    infos = z.infolist()
-    if not infos:
-        raise SystemExit('ERROR: archive is empty')
-    extracted = 0
-    for info in infos:
-        name = info.filename
-        # skip directory entries
-        if name.endswith('/'):
-            dir_target = os.path.realpath(os.path.join(out_real, os.path.normpath(name)))
-            if not (dir_target == out_real or dir_target.startswith(out_real + os.sep)):
-                raise SystemExit(f'ERROR: unsafe directory path in archive: {name!r}')
-            os.makedirs(dir_target, mode=0o700, exist_ok=True)
-            continue
-        target = safe_target(name)
-        if not target:
-            continue
-        # reject symlinks (unix external_attr high bits)
-        mode = (info.external_attr >> 16) & 0o170000
-        if mode == stat.S_IFLNK:
-            raise SystemExit(f'ERROR: symlink entry refused: {name!r}')
-        os.makedirs(os.path.dirname(target), mode=0o700, exist_ok=True)
-        with z.open(info, 'r') as src, open(target, 'wb') as dst:
-            while True:
-                chunk = src.read(65536)
-                if not chunk:
-                    break
-                dst.write(chunk)
-        # apply safe permissions (no exec by default; preserve exec bit if present)
-        src_mode = (info.external_attr >> 16) & 0o777
-        if src_mode & 0o100:
-            os.chmod(target, 0o700)
-        else:
-            os.chmod(target, 0o600)
-        extracted += 1
-    print(f'OK: extracted {extracted} file(s)')
+def apply_mode(target: str, src_mode: int) -> None:
+    os.chmod(target, 0o700 if (src_mode & 0o100) else 0o600)
+
+def extract_zip() -> int:
+    with zipfile.ZipFile(archive) as z:
+        infos = z.infolist()
+        if not infos:
+            raise SystemExit('ERROR: archive is empty')
+        extracted = 0
+        for info in infos:
+            name = info.filename
+            if name.endswith('/'):
+                dir_target = os.path.realpath(os.path.join(out_real, os.path.normpath(name)))
+                if not (dir_target == out_real or dir_target.startswith(out_real + os.sep)):
+                    raise SystemExit(f'ERROR: unsafe directory path in archive: {name!r}')
+                os.makedirs(dir_target, mode=0o700, exist_ok=True)
+                continue
+            target = safe_target(name)
+            if not target:
+                continue
+            mode = (info.external_attr >> 16) & 0o170000
+            if mode == stat.S_IFLNK:
+                raise SystemExit(f'ERROR: symlink entry refused: {name!r}')
+            os.makedirs(os.path.dirname(target), mode=0o700, exist_ok=True)
+            with z.open(info, 'r') as src, open(target, 'wb') as dst:
+                for chunk in iter(lambda: src.read(65536), b''):
+                    dst.write(chunk)
+            apply_mode(target, (info.external_attr >> 16) & 0o777)
+            extracted += 1
+        return extracted
+
+def extract_tar() -> int:
+    # Support .tar, .tar.gz, .tgz, .tar.bz2, .tar.xz
+    with tarfile.open(archive, mode='r:*') as tf:
+        members = tf.getmembers()
+        if not members:
+            raise SystemExit('ERROR: archive is empty')
+        extracted = 0
+        for m in members:
+            name = m.name
+            if m.isdir():
+                dir_target = os.path.realpath(os.path.join(out_real, os.path.normpath(name)))
+                if not (dir_target == out_real or dir_target.startswith(out_real + os.sep)):
+                    raise SystemExit(f'ERROR: unsafe directory path in archive: {name!r}')
+                os.makedirs(dir_target, mode=0o700, exist_ok=True)
+                continue
+            if m.issym() or m.islnk():
+                raise SystemExit(f'ERROR: link entry refused: {name!r}')
+            if not m.isreg():
+                # skip devices/fifos/etc.
+                continue
+            target = safe_target(name)
+            if not target:
+                continue
+            os.makedirs(os.path.dirname(target), mode=0o700, exist_ok=True)
+            src = tf.extractfile(m)
+            if src is None:
+                raise SystemExit(f'ERROR: unable to read archive entry: {name!r}')
+            with src, open(target, 'wb') as dst:
+                for chunk in iter(lambda: src.read(65536), b''):
+                    dst.write(chunk)
+            apply_mode(target, m.mode & 0o777)
+            extracted += 1
+        return extracted
+
+lower = archive.lower()
+if lower.endswith('.zip'):
+    count = extract_zip()
+elif lower.endswith(('.tar.gz', '.tgz', '.tar.bz2', '.tbz2', '.tar.xz', '.txz', '.tar')):
+    count = extract_tar()
+else:
+    # Try zip first, then tar (real-world files sometimes misnamed)
+    try:
+        count = extract_zip()
+    except zipfile.BadZipFile:
+        count = extract_tar()
+print(f'OK: extracted {count} file(s)')
 PY
 
 info "Done."

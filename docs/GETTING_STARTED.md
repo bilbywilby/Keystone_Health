@@ -8,7 +8,7 @@ Keystone Health helps Pennsylvania patients and advocates understand medical bil
 
 ### Option A — download a release (easiest)
 
-Use the safe helper (verifies SHA-256 and blocks zip-slip):
+Use the safe helper (verifies SHA-256 and blocks zip-slip/path traversal/symlinks). Supports `.zip` and `.tar.gz`/`.tgz`/`.tar`:
 
 ```sh
 scripts/download_and_unpack.sh \
@@ -42,7 +42,9 @@ python3 scripts/verify_manifest.py .
 The engine is pure Python (stdlib) and works with synthetic fixtures:
 
 ```sh
-PYTHONPATH=. python3 -m pytest -q tests
+python3 -m pip install -r requirements-ci.txt
+make check
+# or: PYTHONPATH=. python3 -m pytest -q tests
 ```
 
 To audit a claim fixture (example):
