@@ -14,7 +14,7 @@ object KeystonePlaceholderData {
 
     const val IS_PLACEHOLDER: Boolean = true
     const val SOURCE_LABEL: String = "Synthetic placeholder dataset - no real member data"
-    const val GENERATED_AT_ISO: String = "2026-12-21"
+    const val GENERATED_AT_ISO: String = "2026-12-22"
     const val RULESET_VERSION: String = "PA-PY2027-v2.1"
 
     private fun line(
