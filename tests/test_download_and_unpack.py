@@ -109,6 +109,20 @@ class DownloadAndUnpackTests(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0)
         self.assertIn("link", (r.stdout + r.stderr).lower())
 
+    def test_rejects_zip_symlink_entry(self) -> None:
+        zpath = self.tmp / "symlink.zip"
+        with zipfile.ZipFile(zpath, "w") as z:
+            info = zipfile.ZipInfo("link.txt")
+            info.create_system = 3  # Unix
+            info.external_attr = (0o120777 & 0xFFFF) << 16
+            z.writestr(info, "ignored")
+        out = self.tmp / "out"
+        r = _run("--file", str(zpath), "--out", str(out))
+        self.assertNotEqual(r.returncode, 0)
+        msg = (r.stdout + r.stderr).lower()
+        self.assertIn("symlink", msg)
+        self.assertFalse((out / "link.txt").exists())
+
     def test_dry_run_lists_without_writing(self) -> None:
         zpath = self._make_zip("ok.zip", {"a.txt": b"hello\n", "sub/b.txt": b"world\n"})
         out = self.tmp / "out-dry"
