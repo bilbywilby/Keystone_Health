@@ -302,4 +302,24 @@ class KeystoneV13ModelsTest {
             assertTrue("${status}: missing Spanish meaning", spanish != english)
         }
     }
+
+    @Test
+    fun spanishPlainMeaningKeepsTheActionFraming() {
+        // Parity anchors: each Spanish sentence keeps the EN action/deadline cue.
+        assertTrue(
+            OverturnStatus.OVERTURN_ELIGIBLE.plainMeaning(V13Language.ES).contains("fecha límite")
+        )
+        assertTrue(
+            OverturnStatus.DEADLINE_SOON.plainMeaning(V13Language.ES).contains("fecha límite")
+        )
+        assertTrue(
+            OverturnStatus.PENDING_DOCS.plainMeaning(V13Language.ES).contains("documentos")
+        )
+        assertTrue(
+            OverturnStatus.UNDER_REVIEW.plainMeaning(V13Language.ES).contains("revisando")
+        )
+        assertTrue(
+            OverturnStatus.UPHELD.plainMeaning(V13Language.ES).contains("revisión")
+        )
+    }
 }

@@ -405,6 +405,15 @@ class KeystoneV13AccessibilityUiTest {
         composeTestRule
             .onNodeWithContentDescription("Text size: Extra large")
             .assertExists()
+
+        // At 1.7x the triage content must still be composed and reachable.
+        composeTestRule.onNodeWithTag("v13-triage-row-CLM-DEMO-0001").assertExists()
+        composeTestRule
+            .onNodeWithContentDescription("Filter: All")
+            .assertExists()
+
+        composeTestRule.onNodeWithContentDescription("Text size: Extra large").performClick()
+        composeTestRule.onNodeWithContentDescription("Text size: Normal").assertExists()
     }
 
     /** TalkBack touch-target check: Material minimum is 48dp. */

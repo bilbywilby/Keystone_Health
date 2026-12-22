@@ -122,6 +122,7 @@ fun KeystoneV13Hub(
 ) {
     var destination by rememberSaveable { mutableStateOf(V13Destination.TRIAGE) }
     var language by rememberSaveable { mutableStateOf(V13Language.EN) }
+    // rememberSaveable: survives configuration changes and process death.
     var textScale by rememberSaveable { mutableStateOf(ComfortTextScale.NORMAL) }
 
     val density = LocalDensity.current
