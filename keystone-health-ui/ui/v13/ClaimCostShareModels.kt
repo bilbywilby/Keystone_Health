@@ -167,8 +167,8 @@ object CostShareComparator {
 
     /** Generate a key for matching lines across scenarios. */
     private fun lineKey(line: CostShareLine): String {
-        val code = line.cptOrHcpcs.trim().upperCase(Locale.ROOT)
-        val mod = line.modifier.trim().upperCase(Locale.ROOT)
+        val code = line.cptOrHcpcs.trim().uppercase(java.util.Locale.ROOT)
+        val mod = line.modifier.trim().uppercase(java.util.Locale.ROOT)
         val datePart = line.serviceDateEpochDay?.toString() ?: "NA"
         val idPart = line.lineId.trim()
         return if (idPart.isNotEmpty()) "$idPart|$code|$mod|$datePart" else "$code|$mod|$datePart"
@@ -176,7 +176,7 @@ object CostShareComparator {
 
     /** Determine if a comparison is significant (has any non-zero deltas). */
     fun isSignificant(comparison: CostShareComparison): Boolean {
-        comparison.totalBilledDeltaCents != 0L ||
+        return comparison.totalBilledDeltaCents != 0L ||
             comparison.totalAllowedDeltaCents != 0L ||
             comparison.totalPatientShareDeltaCents != 0L ||
             comparison.deadlineDeltaDays != null

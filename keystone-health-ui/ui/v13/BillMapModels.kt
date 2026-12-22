@@ -24,11 +24,8 @@ data class BillMapEntry(
         require(serviceDescriptionEn.isNotBlank()) { "serviceDescriptionEn must not be blank" }
     }
 
-    /** Returns the amount formatted in the selected language. */
-    fun amountFormatted(): String {
-        val formatter = NumberFormatterHALF_UP()
-        return formatter.format(amountCents) + "¢"
-    }
+    /** Returns the amount formatted. */
+    fun amountFormatted(): String = NumberFormatterHALF_UP.formatCents(amountCents, language)
 
     /** Returns the localized service description. */
     fun serviceDescription(language: V13Language): String =
