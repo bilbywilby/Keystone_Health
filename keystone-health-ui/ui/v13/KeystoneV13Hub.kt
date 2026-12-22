@@ -159,7 +159,9 @@ fun KeystoneV13Hub(
     // The in-app text-size control re-scales typography without touching the
     // system setting: elderly users often cannot find or change that.
     CompositionLocalProvider(
-        LocalDensity provides Density(density = density.density, fontScale = textScale.fontScale)
+        LocalDensity provides Density(density = density.density, fontScale = textScale.fontScale),
+        LocalV13HighContrast provides (comfortState.contrastMode == ContrastMode.HIGH),
+        LocalV13ReducedMotion provides comfortState.reducedMotion
     ) {
         Column(modifier.fillMaxSize()) {
             PrimaryScrollableTabRow(

@@ -7,6 +7,11 @@ package com.keystone.health.ui.v13
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -360,7 +365,13 @@ private fun RuleCard(
                 }
             }
 
-            if (expanded) {
+            AnimatedVisibility(
+                visible = expanded,
+                enter = if (LocalV13ReducedMotion.current) EnterTransition.None else expandVertically(),
+                exit = if (LocalV13ReducedMotion.current) ExitTransition.None else shrinkVertically()
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+
                 RuleSection(
                     title = localized("What happened", "Qué sucedió", language),
                     body = rule.whatHappenedText(language),
@@ -406,6 +417,8 @@ private fun RuleCard(
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.weight(1f)
                     )
+                }
+            
                 }
             }
         }

@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -29,39 +30,47 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 
+val LocalV13HighContrast = compositionLocalOf { false }
+val LocalV13ReducedMotion = compositionLocalOf { false }
+
+/** Resolves a semantic role to the active Material 3 color scheme. */
+@Composable
+fun V13ContainerRole.resolveColor(): Color = when (this) {
+    V13ContainerRole.PRIMARY -> MaterialTheme.colorScheme.primary
+    V13ContainerRole.ON_PRIMARY -> MaterialTheme.colorScheme.onPrimary
+    V13ContainerRole.PRIMARY_CONTAINER -> MaterialTheme.colorScheme.primaryContainer
+    V13ContainerRole.ON_PRIMARY_CONTAINER -> MaterialTheme.colorScheme.onPrimaryContainer
+    V13ContainerRole.SECONDARY -> MaterialTheme.colorScheme.secondary
+    V13ContainerRole.ON_SECONDARY -> MaterialTheme.colorScheme.onSecondary
+    V13ContainerRole.SECONDARY_CONTAINER -> MaterialTheme.colorScheme.secondaryContainer
+    V13ContainerRole.ON_SECONDARY_CONTAINER -> MaterialTheme.colorScheme.onSecondaryContainer
+    V13ContainerRole.TERTIARY -> MaterialTheme.colorScheme.tertiary
+    V13ContainerRole.ON_TERTIARY -> MaterialTheme.colorScheme.onTertiary
+    V13ContainerRole.TERTIARY_CONTAINER -> MaterialTheme.colorScheme.tertiaryContainer
+    V13ContainerRole.ON_TERTIARY_CONTAINER -> MaterialTheme.colorScheme.onTertiaryContainer
+    V13ContainerRole.ERROR -> MaterialTheme.colorScheme.error
+    V13ContainerRole.ON_ERROR -> MaterialTheme.colorScheme.onError
+    V13ContainerRole.ERROR_CONTAINER -> MaterialTheme.colorScheme.errorContainer
+    V13ContainerRole.ON_ERROR_CONTAINER -> MaterialTheme.colorScheme.onErrorContainer
+    V13ContainerRole.SURFACE_HIGHEST -> MaterialTheme.colorScheme.surfaceContainerHighest
+    V13ContainerRole.ON_SURFACE -> MaterialTheme.colorScheme.onSurface
+    V13ContainerRole.ON_SURFACE_VARIANT -> MaterialTheme.colorScheme.onSurfaceVariant
+}
+
 @Composable
 fun V13StatusBadge(
     status: OverturnStatus,
     language: V13Language = V13Language.EN,
     modifier: Modifier = Modifier
 ) {
-    val scheme = MaterialTheme.colorScheme
-    val container: Color
-    val content: Color
-    when (status) {
-        OverturnStatus.OVERTURN_ELIGIBLE -> {
-            container = scheme.secondaryContainer; content = scheme.onSecondaryContainer
-        }
-        OverturnStatus.DEADLINE_SOON -> {
-            container = scheme.errorContainer; content = scheme.onErrorContainer
-        }
-        OverturnStatus.PENDING_DOCS -> {
-            container = scheme.tertiaryContainer; content = scheme.onTertiaryContainer
-        }
-        OverturnStatus.UNDER_REVIEW -> {
-            container = scheme.surfaceContainerHighest; content = scheme.onSurface
-        }
-        OverturnStatus.UPHELD -> {
-            container = scheme.surfaceContainerHighest; content = scheme.onSurfaceVariant
-        }
-    }
+    val plan = v13ContainerPlan(statusContainer(status), LocalV13HighContrast.current)
     Surface(
         modifier = modifier.semantics {
             contentDescription = "Status: ${status.label(language)}"
         },
         shape = MaterialTheme.shapes.small,
-        color = container,
-        contentColor = content
+        color = plan.container.resolveColor(),
+        contentColor = plan.content.resolveColor()
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
@@ -93,30 +102,14 @@ fun V13UrgencyBadge(
     language: V13Language = V13Language.EN,
     modifier: Modifier = Modifier
 ) {
-    val scheme = MaterialTheme.colorScheme
-    val container: Color
-    val content: Color
-    when (urgency) {
-        Urgency.OVERDUE -> {
-            container = scheme.errorContainer; content = scheme.onErrorContainer
-        }
-        Urgency.DUE_SOON -> {
-            container = scheme.tertiaryContainer; content = scheme.onTertiaryContainer
-        }
-        Urgency.UPCOMING -> {
-            container = scheme.secondaryContainer; content = scheme.onSecondaryContainer
-        }
-        Urgency.LATER -> {
-            container = scheme.surfaceContainerHighest; content = scheme.onSurface
-        }
-    }
+    val plan = v13ContainerPlan(urgencyContainer(urgency), LocalV13HighContrast.current)
     Surface(
         modifier = modifier.semantics {
             contentDescription = "Urgency: ${urgency.label(language)}"
         },
         shape = MaterialTheme.shapes.small,
-        color = container,
-        contentColor = content
+        color = plan.container.resolveColor(),
+        contentColor = plan.content.resolveColor()
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
@@ -143,15 +136,14 @@ fun V13UrgencyBadge(
 
 @Composable
 fun V13VarianceChip(cents: Long, modifier: Modifier = Modifier) {
-    val scheme = MaterialTheme.colorScheme
-    val over = cents > 0
+    val plan = v13ContainerPlan(varianceContainer(cents), LocalV13HighContrast.current)
     Surface(
         modifier = modifier.semantics {
             contentDescription = "Difference from benchmark: ${formatVarianceCents(cents)}"
         },
         shape = MaterialTheme.shapes.small,
-        color = if (over) scheme.errorContainer else scheme.secondaryContainer,
-        contentColor = if (over) scheme.onErrorContainer else scheme.onSecondaryContainer
+        color = plan.container.resolveColor(),
+        contentColor = plan.content.resolveColor()
     ) {
         Text(
             text = formatVarianceCents(cents),
