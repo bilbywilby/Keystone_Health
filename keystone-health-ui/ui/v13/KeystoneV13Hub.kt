@@ -117,7 +117,8 @@ enum class V13Destination(
     RULE_TRACE("Rule Trace Inspector", "Trace", Icons.Outlined.Search, V13DestinationGroup.UNDERSTAND),
     STATUTE_RADAR("Statute Radar", "Laws", Icons.Outlined.MenuBook, V13DestinationGroup.UNDERSTAND),
     CHARITY_CARE("Charity Care", "Dollar", Icons.Outlined.Favorite, V13DestinationGroup.UNDERSTAND),
-    APPEAL_READINESS("Appeal Readiness", "Appeal", Icons.Outlined.CheckCircle, V13DestinationGroup.ACT)
+    APPEAL_READINESS("Appeal Readiness", "Appeal", Icons.Outlined.CheckCircle, V13DestinationGroup.ACT,
+    BILL_MAP("Pennsylvania Bill Map", "Bill Map", Icons.Outlined.LocationPin, V13DestinationGroup.ACT)
 }
 
 /**
@@ -414,6 +415,10 @@ fun KeystoneV13Hub(
             )
 
             V13Destination.APPEAL_READINESS -> AppealReadinessView(
+                language = language,
+                modifier = Modifier.weight(1f)
+            ),
+            V13Destination.BILL_MAP -> BillMapView(
                 language = language,
                 modifier = Modifier.weight(1f)
             )
