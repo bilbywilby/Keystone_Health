@@ -416,6 +416,22 @@ class KeystoneV13AccessibilityUiTest {
         composeTestRule.onNodeWithContentDescription("Text size: Normal").assertExists()
     }
 
+    @Test
+    fun moreScreenGroupsAndOpensSecondaryDestinations() {
+        composeTestRule.setContent {
+            MaterialTheme { KeystoneV13Hub(todayIso = today) }
+        }
+
+        composeTestRule.onNodeWithText("More").performClick()
+        composeTestRule.onNodeWithTag("v13-more-list").assertExists()
+        composeTestRule.onNodeWithText("Device & trust").assertExists()
+
+        composeTestRule.onNodeWithText("Comfort & Accessibility").performClick()
+        composeTestRule.onNodeWithTag("v13-comfort").assertExists()
+        // The EN/ES and Aa controls stay reachable on secondary destinations.
+        composeTestRule.onNodeWithTag("v13-text-scale").assertExists()
+    }
+
     /** TalkBack touch-target check: Material minimum is 48dp. */
     private fun assertMinTouchHeight(node: SemanticsNodeInteraction, minimum: Dp) {
         val bounds = node.fetchSemanticsNode().boundsInRoot

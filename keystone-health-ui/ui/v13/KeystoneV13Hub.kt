@@ -6,13 +6,17 @@ package com.keystone.health.ui.v13
 // survive configuration changes, and each screen keeps its own filter, search
 // and scroll state while the language toggles.
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Balance
@@ -25,6 +29,7 @@ import androidx.compose.material.icons.outlined.FactCheck
 import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Menu
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Policy
@@ -32,7 +37,9 @@ import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.UploadFile
+import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PrimaryScrollableTabRow
@@ -60,29 +67,38 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import java.time.LocalDate
 
+enum class V13DestinationGroup(val labelEn: String, val labelEs: String) {
+    REVIEW("Review your bills", "Revisa tus facturas"),
+    UNDERSTAND("Understand the rules", "Entiende las reglas"),
+    ACT("Take action", "Toma acción"),
+    TRUST("Device & trust", "Dispositivo y confianza")
+}
+
 enum class V13Destination(
     val title: String,
     val shortLabel: String,
-    val icon: ImageVector
+    val icon: ImageVector,
+    val group: V13DestinationGroup,
+    val isPrimary: Boolean = false
 ) {
-    TRIAGE("Case & Overturn Triage", "Triage", Icons.Outlined.Gavel),
-    INTAKE("Guided Bill & EOB Intake", "Intake", Icons.Outlined.UploadFile),
-    RULES("Statutory Rule & Dispute Breakdown", "Rules", Icons.Outlined.Policy),
-    VARIANCE("Variance Waterfall (PA claims)", "Variance", Icons.Outlined.Balance),
-    RECONCILE("Bill ↔ EOB Reconciliation", "Reconcile", Icons.Outlined.CheckCircle),
-    ESTIMATOR("Precision Cost & Variance Estimator", "Estimate", Icons.Outlined.Balance),
-    DEADLINES("Deadline & Appeal Timeline", "Deadlines", Icons.Outlined.Event),
-    CALENDAR("Appeal Deadline Calendar", "Calendar", Icons.Outlined.DateRange),
-    RELEASE("Release & Data-Pack Integrity", "Release", Icons.Outlined.Shield),
-    QUEUE("Audit Queue & Actions", "Queue", Icons.Outlined.FactCheck),
-    SIMULATOR("Cost & Pennie Simulator", "Simulator", Icons.Outlined.Calculate),
-    WIZARD("What Happened to My Bill?", "Wizard", Icons.Outlined.Info),
-    COMPOSER("Dispute Letter Composer", "Letter", Icons.Outlined.Edit),
-    GLOSSARY("Bill Glossary & Read-Aloud", "Glossary", Icons.Outlined.MenuBook),
-    PRIVACY("Privacy Shield", "Privacy", Icons.Outlined.Lock),
-    COMFORT("Comfort & Accessibility", "Comfort", Icons.Outlined.Settings),
-    PLANS("Plan Comparison Board", "Plans", Icons.Outlined.Savings),
-    RATING_AREAS("Rating Area Sheet (RA1-RA9)", "RA Sheet", Icons.Outlined.Place)
+    TRIAGE("Case & Overturn Triage", "Triage", Icons.Outlined.Gavel, V13DestinationGroup.REVIEW, isPrimary = true),
+    INTAKE("Guided Bill & EOB Intake", "Intake", Icons.Outlined.UploadFile, V13DestinationGroup.REVIEW, isPrimary = true),
+    RULES("Statutory Rule & Dispute Breakdown", "Rules", Icons.Outlined.Policy, V13DestinationGroup.UNDERSTAND, isPrimary = true),
+    VARIANCE("Variance Waterfall (PA claims)", "Variance", Icons.Outlined.Balance, V13DestinationGroup.REVIEW),
+    RECONCILE("Bill ↔ EOB Reconciliation", "Reconcile", Icons.Outlined.CheckCircle, V13DestinationGroup.REVIEW),
+    ESTIMATOR("Precision Cost & Variance Estimator", "Estimate", Icons.Outlined.Balance, V13DestinationGroup.REVIEW),
+    DEADLINES("Deadline & Appeal Timeline", "Deadlines", Icons.Outlined.Event, V13DestinationGroup.ACT, isPrimary = true),
+    CALENDAR("Appeal Deadline Calendar", "Calendar", Icons.Outlined.DateRange, V13DestinationGroup.ACT),
+    RELEASE("Release & Data-Pack Integrity", "Release", Icons.Outlined.Shield, V13DestinationGroup.TRUST),
+    QUEUE("Audit Queue & Actions", "Queue", Icons.Outlined.FactCheck, V13DestinationGroup.ACT, isPrimary = true),
+    SIMULATOR("Cost & Pennie Simulator", "Simulator", Icons.Outlined.Calculate, V13DestinationGroup.ACT),
+    WIZARD("What Happened to My Bill?", "Wizard", Icons.Outlined.Info, V13DestinationGroup.ACT),
+    COMPOSER("Dispute Letter Composer", "Letter", Icons.Outlined.Edit, V13DestinationGroup.ACT),
+    GLOSSARY("Bill Glossary & Read-Aloud", "Glossary", Icons.Outlined.MenuBook, V13DestinationGroup.UNDERSTAND),
+    PRIVACY("Privacy Shield", "Privacy", Icons.Outlined.Lock, V13DestinationGroup.TRUST),
+    COMFORT("Comfort & Accessibility", "Comfort", Icons.Outlined.Settings, V13DestinationGroup.TRUST),
+    PLANS("Plan Comparison Board", "Plans", Icons.Outlined.Savings, V13DestinationGroup.REVIEW),
+    RATING_AREAS("Rating Area Sheet (RA1-RA9)", "RA Sheet", Icons.Outlined.Place, V13DestinationGroup.UNDERSTAND)
 }
 
 /**
@@ -140,6 +156,7 @@ fun KeystoneV13Hub(
     modifier: Modifier = Modifier
 ) {
     var destination by rememberSaveable { mutableStateOf(V13Destination.TRIAGE) }
+    var showMore by rememberSaveable { mutableStateOf(false) }
     var language by rememberSaveable { mutableStateOf(V13Language.EN) }
     // rememberSaveable: survives configuration changes and process death.
     var textScale by rememberSaveable { mutableStateOf(ComfortTextScale.NORMAL) }
@@ -154,6 +171,18 @@ fun KeystoneV13Hub(
     var composerSeed by remember { mutableStateOf(DisputeLetterSeed()) }
     var composerDraft by rememberSaveable { mutableStateOf("") }
 
+    val primaryDestinations = remember { V13Destination.entries.filter { it.isPrimary } }
+    val selectedTabIndex = if (showMore || destination !in primaryDestinations) {
+        primaryDestinations.size
+    } else {
+        primaryDestinations.indexOf(destination)
+    }
+
+    // Back from a secondary destination returns to the More list first.
+    BackHandler(enabled = !showMore && destination !in primaryDestinations) {
+        showMore = true
+    }
+
     val density = LocalDensity.current
 
     // The in-app text-size control re-scales typography without touching the
@@ -165,18 +194,27 @@ fun KeystoneV13Hub(
     ) {
         Column(modifier.fillMaxSize()) {
             PrimaryScrollableTabRow(
-                selectedTabIndex = destination.ordinal,
+                selectedTabIndex = selectedTabIndex,
                 edgePadding = 16.dp,
                 containerColor = MaterialTheme.colorScheme.surfaceContainerLow
             ) {
-                V13Destination.entries.forEach { entry ->
+                primaryDestinations.forEachIndexed { index, entry ->
                     Tab(
-                        selected = destination == entry,
-                        onClick = { destination = entry },
+                        selected = selectedTabIndex == index,
+                        onClick = {
+                            showMore = false
+                            destination = entry
+                        },
                         icon = { Icon(entry.icon, contentDescription = null) },
                         text = { Text(entry.shortLabel) }
                     )
                 }
+                Tab(
+                    selected = selectedTabIndex == primaryDestinations.size,
+                    onClick = { showMore = true },
+                    icon = { Icon(Icons.Outlined.Menu, contentDescription = null) },
+                    text = { Text(localized("More", "Más", language)) }
+                )
             }
 
             Row(
@@ -201,7 +239,17 @@ fun KeystoneV13Hub(
                 }
             }
 
-            when (destination) {
+            if (showMore) {
+                MoreDestinationsScreen(
+                    language = language,
+                    onSelect = { selected ->
+                        showMore = false
+                        destination = selected
+                    },
+                    modifier = Modifier.weight(1f)
+                )
+            } else {
+                when (destination) {
             V13Destination.TRIAGE -> CaseOverturnTriageHub(
                 entries = triageEntries,
                 todayIso = todayIso,
@@ -367,7 +415,55 @@ fun KeystoneV13Hub(
                 onAutosaveDraft = { composerDraft = it },
                 modifier = Modifier.weight(1f)
             )
+                            }
             }
         }
+    }
+}
+
+@Composable
+private fun MoreDestinationsScreen(
+    language: V13Language,
+    onSelect: (V13Destination) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    LazyColumn(
+        modifier = modifier
+            .fillMaxSize()
+            .testTag("v13-more-list"),
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        V13DestinationGroup.entries.forEach { group ->
+            item(key = "group-${group.name}") {
+                Text(
+                    text = localized(group.labelEn, group.labelEs, language),
+                    style = MaterialTheme.typography.titleSmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(top = 8.dp, bottom = 4.dp)
+                )
+            }
+            items(
+                V13Destination.entries.filter { it.group == group },
+                key = { it.name }
+            ) { entry ->
+                ElevatedCard(
+                    onClick = { onSelect(entry) },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    ListItem(
+                        leadingContent = { Icon(entry.icon, contentDescription = null) },
+                        headlineContent = { Text(entry.title) },
+                        supportingContent = {
+                            Text(
+                                text = entry.shortLabel,
+                                style = MaterialTheme.typography.bodySmall
+                            )
+                        }
+                    )
+                }
+            }
+        }
+        item(key = "more-disclaimer") { V13Disclaimer(language) }
     }
 }
