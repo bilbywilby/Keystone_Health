@@ -18,6 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Balance
 import androidx.compose.material.icons.outlined.Calculate
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.DateRange
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.FactCheck
@@ -66,6 +67,7 @@ enum class V13Destination(
     RECONCILE("Bill ↔ EOB Reconciliation", "Reconcile", Icons.Outlined.CheckCircle),
     ESTIMATOR("Precision Cost & Variance Estimator", "Estimate", Icons.Outlined.Balance),
     DEADLINES("Deadline & Appeal Timeline", "Deadlines", Icons.Outlined.Event),
+    CALENDAR("Appeal Deadline Calendar", "Calendar", Icons.Outlined.DateRange),
     RELEASE("Release & Data-Pack Integrity", "Release", Icons.Outlined.Shield),
     QUEUE("Audit Queue & Actions", "Queue", Icons.Outlined.FactCheck),
     SIMULATOR("Cost & Pennie Simulator", "Simulator", Icons.Outlined.Calculate),
@@ -135,6 +137,7 @@ fun KeystoneV13Hub(
     var reconcileIssuesOnly by rememberSaveable { mutableStateOf(false) }
     var reconcileCpt by rememberSaveable { mutableStateOf("") }
     // Seed and autosaved draft for the #6 composer.
+    var calendarSeed by remember { mutableStateOf<AppealDeadline?>(null) }
     var composerSeed by remember { mutableStateOf(DisputeLetterSeed()) }
     var composerDraft by rememberSaveable { mutableStateOf("") }
 
@@ -238,8 +241,16 @@ fun KeystoneV13Hub(
                             reconcileCpt = target.highlightCptHint ?: ""
                             destination = V13Destination.RECONCILE
                         }
-                        is WizardRouteTarget.ToAppealCalendar ->
-                            destination = V13Destination.DEADLINES
+                        is WizardRouteTarget.ToAppealCalendar -> {
+                            calendarSeed = AppealDeadlineCalculator.buildFromTrigger(
+                                id = "wizard-${target.triggerType.name}",
+                                kind = deadlineKindFor(target.triggerType),
+                                claimId = target.claimIdHint.ifBlank { "NEW-CLAIM" },
+                                triggerDateIso = todayIso,
+                                windowDays = target.windowDays
+                            )
+                            destination = V13Destination.CALENDAR
+                        }
                         is WizardRouteTarget.ToDisputeComposer -> {
                             composerSeed = DisputeLetterSeed(
                                 template = target.template.toLetterTemplate(),
@@ -280,6 +291,22 @@ fun KeystoneV13Hub(
                 items = deadlines,
                 todayIso = todayIso,
                 language = language,
+                modifier = Modifier.weight(1f)
+            )
+
+            V13Destination.CALENDAR -> AppealDeadlineCalendarView(
+                todayIso = todayIso,
+                language = language,
+                initialDeadline = calendarSeed,
+                onDraftLetter = { deadline ->
+                    composerSeed = DisputeLetterSeed(
+                        template = LetterTemplate.COST_SHARE_OR_CODING,
+                        claimId = deadline.claimId,
+                        prefillNote = "Deadline ${deadline.dueDateIso} (${deadline.kind.statutoryCitation})."
+                    )
+                    composerDraft = ""
+                    destination = V13Destination.COMPOSER
+                },
                 modifier = Modifier.weight(1f)
             )
 

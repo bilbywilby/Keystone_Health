@@ -108,7 +108,8 @@ sealed interface WizardRouteTarget {
         override val rationaleEs: String,
         val triggerType: DeadlineTriggerType,
         val windowDays: Int,
-        val statutoryHint: String
+        val statutoryHint: String,
+        val claimIdHint: String = ""
     ) : WizardRouteTarget
 
     data class ToDisputeComposer(
@@ -232,13 +233,15 @@ object BillWizardRouter {
         }
 
         val routed = candidates.map { target ->
-            if (target is WizardRouteTarget.ToDisputeComposer) {
-                target.copy(
+            when (target) {
+                is WizardRouteTarget.ToDisputeComposer -> target.copy(
                     claimIdHint = answers.claimIdHint,
                     cptHint = answers.cptHint
                 )
-            } else {
-                target
+                is WizardRouteTarget.ToAppealCalendar -> target.copy(
+                    claimIdHint = answers.claimIdHint
+                )
+                is WizardRouteTarget.ToReconciliationViewer -> target
             }
         }
         return WizardUiState.ReadyToRoute(

@@ -296,4 +296,20 @@ object KeystoneV13Samples {
         EobLine("E-4", "2026-12-01", "74177", 120000, 68000, 50000, 18000),
         EobLine("E-5", "2026-09-15", "99213", 15000, 9000, 7000, 2000)
     )
+
+    // Calendar placeholders: statutory deadlines computed from trigger dates.
+    val appealDeadlines: List<AppealDeadline> = listOf(
+        AppealDeadlineCalculator.buildFromTrigger(
+            "dl-cal-1", AppealDeadlineKind.INTERNAL_APPEAL, "CLM-DEMO-0002", inDays(-20)
+        ),
+        AppealDeadlineCalculator.buildFromTrigger(
+            "dl-cal-2", AppealDeadlineKind.EXTERNAL_REVIEW, "CLM-DEMO-0005", inDays(-10)
+        ),
+        AppealDeadlineCalculator.buildFromTrigger(
+            "dl-cal-3", AppealDeadlineKind.NSA_IDR, "CLM-DEMO-0001", inDays(0)
+        ),
+        AppealDeadlineCalculator.buildFromTrigger(
+            "dl-cal-4", AppealDeadlineKind.DEBT_VALIDATION, "CLM-DEMO-0003", inDays(5)
+        )
+    )
 }
