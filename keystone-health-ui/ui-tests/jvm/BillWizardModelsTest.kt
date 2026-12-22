@@ -288,9 +288,15 @@ class BillWizardModelsTest {
     @Test
     fun sanitizersNormalizeClaimAndCptHints() {
         assertEquals("NEW-CLAIM", sanitizeClaimId("   "))
-        assertEquals("CLM 123", sanitizeClaimId("CLM 123\u0000"))
+        assertEquals("CLM-123", sanitizeClaimId("CLM 123\u0000"))
         assertEquals("NEW-CLAIM", sanitizeClaimId("\t\n"))
         assertEquals(40, sanitizeClaimId("C".repeat(80)).length)
+        // Path separators and traversal can never survive as a path segment.
+        assertEquals("CLM-..-..-etc", sanitizeClaimId("CLM/../../etc"))
+        assertEquals("etc-passwd", sanitizeClaimId("../../etc/passwd"))
+        assertEquals("NEW-CLAIM", sanitizeClaimId(".."))
+        assertEquals("NEW-CLAIM", sanitizeClaimId("."))
+        assertEquals("a-b", sanitizeClaimId("a\\b"))
 
         assertEquals("AB12C", normalizeCptHint(" ab12c "))
         assertNull(normalizeCptHint("2744"))
@@ -307,7 +313,11 @@ class BillWizardModelsTest {
                 "bad id '$badId' -> '${primary.prefillClaimId}'",
                 primary.prefillClaimId == "NEW-CLAIM" ||
                     (primary.prefillClaimId.isNotBlank() &&
-                        primary.prefillClaimId.none { it.isISOControl() })
+                        primary.prefillClaimId.none { it.isISOControl() } &&
+                        !primary.prefillClaimId.contains('/') &&
+                        !primary.prefillClaimId.contains('\\') &&
+                        primary.prefillClaimId != "." &&
+                        primary.prefillClaimId != "..")
             )
         }
     }

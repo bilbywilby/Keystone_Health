@@ -139,10 +139,21 @@ sealed interface WizardUiState {
 }
 
 private val CPT_HINT_RE = Regex("^[A-Z0-9]{5}$")
+private val CLAIM_ID_DISALLOWED_RE = Regex("[^A-Za-z0-9._-]")
 
-/** Claim ids are hints: drop control characters, trim, cap length, fall back. */
+/**
+ * Claim ids are hints that may later become file-name or deep-link segments:
+ * drop control characters, map every other disallowed character (including
+ * path separators) to "-", trim leading/trailing dots and dashes so a ".." or
+ * "." can never survive as a path segment, cap at 40 and fall back.
+ */
 fun sanitizeClaimId(raw: String): String {
-    val cleaned = raw.filterNot { it.isISOControl() }.trim().take(40)
+    val cleaned = raw
+        .filterNot { it.isISOControl() }
+        .trim()
+        .replace(CLAIM_ID_DISALLOWED_RE, "-")
+        .trim('-', '.')
+        .take(40)
     return cleaned.ifBlank { "NEW-CLAIM" }
 }
 
