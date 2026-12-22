@@ -138,6 +138,20 @@ sealed interface WizardUiState {
     ) : WizardUiState
 }
 
+private val CPT_HINT_RE = Regex("^[A-Z0-9]{5}$")
+
+/** Claim ids are hints: drop control characters, trim, cap length, fall back. */
+fun sanitizeClaimId(raw: String): String {
+    val cleaned = raw.filterNot { it.isISOControl() }.trim().take(40)
+    return cleaned.ifBlank { "NEW-CLAIM" }
+}
+
+/** CPT/HCPCS hints are kept only when they look like a 5-character code. */
+fun normalizeCptHint(raw: String): String? {
+    val cleaned = raw.filterNot { it.isISOControl() }.trim().uppercase().replace(" ", "")
+    return cleaned.takeIf { CPT_HINT_RE.matches(it) }
+}
+
 fun isStepAnswered(step: WizardStep, answers: WizardAnswers): Boolean = when (step) {
     WizardStep.BILLER -> answers.biller != null
     WizardStep.CODE -> answers.codeContext != null
@@ -204,9 +218,9 @@ object BillWizardRouter {
             candidates += WizardRouteTarget.ToReconciliationViewer(
                 rationaleEn = "Comparing provider bill lines against EOB patient responsibility isolates exact-cent deltas and duplicate CPT codes.",
                 rationaleEs = "Comparar las líneas de la factura con la responsabilidad del paciente del EOB aísla diferencias exactas en centavos y códigos CPT duplicados.",
-                prefillClaimId = answers.claimIdHint.ifBlank { "NEW-CLAIM" },
+                prefillClaimId = sanitizeClaimId(answers.claimIdHint),
                 startWithIssuesFilterOn = true,
-                highlightCptHint = answers.cptHint.ifBlank { null }
+                highlightCptHint = normalizeCptHint(answers.cptHint)
             )
         }
 
@@ -226,17 +240,17 @@ object BillWizardRouter {
             candidates += WizardRouteTarget.ToReconciliationViewer(
                 rationaleEn = "Start by lining up your bill against your EOB to confirm exact-cent patient responsibility.",
                 rationaleEs = "Empieza comparando tu factura con tu EOB para confirmar la responsabilidad exacta del paciente.",
-                prefillClaimId = answers.claimIdHint.ifBlank { "NEW-CLAIM" },
+                prefillClaimId = sanitizeClaimId(answers.claimIdHint),
                 startWithIssuesFilterOn = false,
-                highlightCptHint = answers.cptHint.ifBlank { null }
+                highlightCptHint = normalizeCptHint(answers.cptHint)
             )
         }
 
         val routed = candidates.map { target ->
             when (target) {
                 is WizardRouteTarget.ToDisputeComposer -> target.copy(
-                    claimIdHint = answers.claimIdHint,
-                    cptHint = answers.cptHint
+                    claimIdHint = sanitizeClaimId(answers.claimIdHint),
+                    cptHint = normalizeCptHint(answers.cptHint) ?: ""
                 )
                 is WizardRouteTarget.ToAppealCalendar -> target.copy(
                     claimIdHint = answers.claimIdHint

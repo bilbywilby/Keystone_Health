@@ -284,4 +284,99 @@ class BillWizardModelsTest {
         }
         assertNull(BillWizardRouter.previousStep(WizardStep.BILLER))
     }
+
+    @Test
+    fun sanitizersNormalizeClaimAndCptHints() {
+        assertEquals("NEW-CLAIM", sanitizeClaimId("   "))
+        assertEquals("CLM 123", sanitizeClaimId("CLM 123\u0000"))
+        assertEquals("NEW-CLAIM", sanitizeClaimId("\t\n"))
+        assertEquals(40, sanitizeClaimId("C".repeat(80)).length)
+
+        assertEquals("AB12C", normalizeCptHint(" ab12c "))
+        assertNull(normalizeCptHint("2744"))
+        assertNull(normalizeCptHint("ABCDE-extra"))
+        assertNull(normalizeCptHint(""))
+    }
+
+    @Test
+    fun malformedClaimIdsAreSanitizedOrFallBack() {
+        listOf("", "   ", "\t\n", "CLM/../../etc", "CLM 123\u0000").forEach { badId ->
+            val state = route(WizardAnswers(claimIdHint = badId))
+            val primary = state.primaryTarget as WizardRouteTarget.ToReconciliationViewer
+            assertTrue(
+                "bad id '$badId' -> '${primary.prefillClaimId}'",
+                primary.prefillClaimId == "NEW-CLAIM" ||
+                    (primary.prefillClaimId.isNotBlank() &&
+                        primary.prefillClaimId.none { it.isISOControl() })
+            )
+        }
+    }
+
+    @Test
+    fun malformedCptHintsNeverLeakButNsaRoutingStillWins() {
+        listOf("", "   ", "2744", "ABCDE", "27447-extra").forEach { badCpt ->
+            val state = route(
+                WizardAnswers(
+                    emergency = EmergencyStatus.YES_EMERGENCY,
+                    planPayment = PlanPaymentStatus.BILLED_ABOVE_EOB,
+                    cptHint = badCpt
+                )
+            )
+            assertEquals(
+                DisputeTemplate.BALANCE_BILLING_NSA,
+                (state.primaryTarget as WizardRouteTarget.ToDisputeComposer).template
+            )
+            val reconcile = state.secondaryTargets
+                .filterIsInstance<WizardRouteTarget.ToReconciliationViewer>()
+                .single()
+            assertEquals("NEW-CLAIM", reconcile.prefillClaimId)
+            assertTrue(reconcile.startWithIssuesFilterOn)
+            assertTrue(
+                "bad cpt '$badCpt' -> '${reconcile.highlightCptHint}'",
+                reconcile.highlightCptHint == null ||
+                    reconcile.highlightCptHint.matches(Regex("^[0-9A-Z]{5}$"))
+            )
+        }
+    }
+
+    @Test
+    fun fullCollisionSecondaryOrderIsStableAndDeduplicated() {
+        val state = route(
+            WizardAnswers(
+                biller = BillerType.ER_OR_AMBULANCE,
+                codeContext = CodeContext.DUPLICATE_OR_WRONG_CODE,
+                planPayment = PlanPaymentStatus.BILLED_ABOVE_EOB,
+                emergency = EmergencyStatus.YES_EMERGENCY,
+                collectionNotice = CollectionNoticeStatus.FIRST_NOTICE_UNDER_30_DAYS,
+                claimIdHint = "CLM-ORDER-1",
+                cptHint = "27447"
+            )
+        )
+
+        assertTrue(state.primaryTarget is WizardRouteTarget.ToAppealCalendar)
+        val secondaries = state.secondaryTargets
+        assertEquals(3, secondaries.size)
+        assertEquals(secondaries.size, secondaries.distinct().size)
+        assertFalse(secondaries.contains(state.primaryTarget))
+
+        val composers = secondaries.filterIsInstance<WizardRouteTarget.ToDisputeComposer>()
+        assertEquals(
+            listOf(DisputeTemplate.ECA_MORATORIUM_501R, DisputeTemplate.BALANCE_BILLING_NSA),
+            composers.map { it.template }
+        )
+        val reconcile = secondaries
+            .filterIsInstance<WizardRouteTarget.ToReconciliationViewer>()
+            .single()
+        assertEquals("CLM-ORDER-1", reconcile.prefillClaimId)
+        assertEquals("27447", reconcile.highlightCptHint)
+    }
+
+    @Test
+    fun evaluationIsIdempotent() {
+        val answers = WizardAnswers(
+            collectionNotice = CollectionNoticeStatus.FIRST_NOTICE_UNDER_30_DAYS,
+            emergency = EmergencyStatus.YES_EMERGENCY
+        )
+        assertEquals(route(answers), route(answers))
+    }
 }
