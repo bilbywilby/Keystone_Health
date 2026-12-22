@@ -24,6 +24,7 @@ import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.FactCheck
 import androidx.compose.material.icons.outlined.Gavel
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Policy
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.UploadFile
@@ -72,7 +73,8 @@ enum class V13Destination(
     QUEUE("Audit Queue & Actions", "Queue", Icons.Outlined.FactCheck),
     SIMULATOR("Cost & Pennie Simulator", "Simulator", Icons.Outlined.Calculate),
     WIZARD("What Happened to My Bill?", "Wizard", Icons.Outlined.Info),
-    COMPOSER("Dispute Letter Composer", "Letter", Icons.Outlined.Edit)
+    COMPOSER("Dispute Letter Composer", "Letter", Icons.Outlined.Edit),
+    GLOSSARY("Bill Glossary & Read-Aloud", "Glossary", Icons.Outlined.MenuBook)
 }
 
 /**
@@ -307,6 +309,11 @@ fun KeystoneV13Hub(
                     composerDraft = ""
                     destination = V13Destination.COMPOSER
                 },
+                modifier = Modifier.weight(1f)
+            )
+
+            V13Destination.GLOSSARY -> GlossaryView(
+                language = language,
                 modifier = Modifier.weight(1f)
             )
 
