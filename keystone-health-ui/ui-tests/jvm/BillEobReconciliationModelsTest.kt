@@ -106,4 +106,65 @@ class BillEobReconciliationModelsTest {
         assertEquals(1, result.unmatchedBill.size)
         assertEquals(1, result.unmatchedEob.size)
     }
+
+    @Test
+    fun duplicateCodeAndDatePairByExactBilledAmountRegardlessOfInputOrder() {
+        val bills = listOf(
+            BillLine("b1", "2026-11-10", "99285", "primary", 125000),
+            BillLine("b2", "2026-11-10", "99285", "secondary", 40000)
+        )
+        val eobs = listOf(
+            EobLine("e1", "2026-11-10", "99285", 40000, 40000, 30000, 10000),
+            EobLine("e2", "2026-11-10", "99285", 125000, 125000, 90000, 35000)
+        )
+
+        val forward = reconcileBillAndEob(bills, eobs)
+        val reversed = reconcileBillAndEob(bills.reversed(), eobs.reversed())
+
+        assertEquals(2, forward.pairs.size)
+        assertEquals("e2", forward.pairs.first { it.bill.lineId == "b1" }.eob.lineId)
+        assertEquals("e1", forward.pairs.first { it.bill.lineId == "b2" }.eob.lineId)
+        assertEquals(
+            forward.pairs.associate { it.bill.lineId to it.eob.lineId },
+            reversed.pairs.associate { it.bill.lineId to it.eob.lineId }
+        )
+    }
+
+    @Test
+    fun negativeVariancesArePreservedNotAbsolute() {
+        val result = reconcileBillAndEob(
+            listOf(BillLine("b", "2026-11-12", "71046", "Chest X-ray", 15000)),
+            listOf(EobLine("e", "2026-11-12", "71046", 15000, 2500, 2500, 22500))
+        )
+        val pair = result.pairs.single()
+
+        // The EOB patient responsibility exceeds the provider's billed amount.
+        assertEquals(-7500L, result.netPatientDeltaCents)
+        assertEquals(22500L, pair.shareVarianceCents)
+
+        // A negative billed-vs-allowed delta keeps its sign too.
+        val overAllowed = reconcileBillAndEob(
+            listOf(BillLine("b", "2026-01-01", "X", "x", 1000)),
+            listOf(EobLine("e", "2026-01-01", "X", 1000, 1200, 1000, 200))
+        )
+        assertEquals(-200L, overAllowed.pairs.single().billedVsAllowedCents)
+    }
+
+    @Test
+    fun issuePairsExcludesCleanMatches() {
+        val result = reconcileBillAndEob(
+            listOf(
+                BillLine("b1", "2026-01-01", "A", "clean", 1000),
+                BillLine("b2", "2026-01-02", "B", "flagged", 2000)
+            ),
+            listOf(
+                EobLine("e1", "2026-01-01", "A", 1000, 800, 700, 100),
+                EobLine("e2", "2026-01-02", "B", 2000, 1500, 1000, 700)
+            )
+        )
+
+        assertEquals(2, result.pairs.size)
+        assertEquals(listOf("e2"), result.issuePairs().map { it.eob.lineId })
+        assertEquals(1, result.discrepancyCount)
+    }
 }

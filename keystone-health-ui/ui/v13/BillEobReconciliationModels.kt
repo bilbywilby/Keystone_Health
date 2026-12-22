@@ -70,6 +70,9 @@ data class ReconciliationResult(
     val discrepancyCount: Int
 )
 
+/** Pairs carrying at least one flag; backs the "issues only" filter. */
+fun ReconciliationResult.issuePairs(): List<ReconciledPair> = pairs.filter { it.hasDiscrepancy }
+
 /**
  * Pairs bill and EOB lines by (service date, CPT, billed cents). Each EOB line
  * is consumed at most once; leftover lines on either side stay unmatched.
