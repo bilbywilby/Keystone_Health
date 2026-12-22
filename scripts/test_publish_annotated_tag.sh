@@ -1,4 +1,6 @@
-#!/usr/bin/env bash
+#!/bin/sh
+# Re-exec under bash: /usr/bin/env may be absent (Termux, minimal chroot).
+if [ -z "${BASH_VERSION:-}" ]; then exec bash "$0" "$@"; fi
 # Scratch-remote harness for publish_annotated_tag.sh.
 set -euo pipefail
 umask 077
