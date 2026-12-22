@@ -259,3 +259,158 @@ fun RatingAreaSheetView(
         }
     }
 }
+
+/**
+ * County Cost Comparator UI section.
+ * Allows users to compare estimated premiums between two Pennsylvania counties
+ * for a specific rating area and metal tier.
+ */
+@Composable
+fun CountyCostComparatorSection(
+    language: V13Language = V13Language.EN,
+    modifier: Modifier = Modifier
+) {
+    // Sample selection - in production, this would be user-selectable
+    val (county1, county2) = when (language) {
+        V13Language.EN -> ("Allegheny", "Lehigh")
+        V13Language.ES -> ("Allegheny", "Lehigh")
+        else -> ("Allegheny", "Lehigh")
+    }
+
+    val ratingArea by remember { mutableStateOf(4) }
+    val metalTier by remember { mutableStateOf(MetalTier.SILVER) }
+
+    // Get the comparison data
+    val comparison = CountyCostComparator.getComparison(
+        county1 = county1,
+        county2 = county2,
+        ratingArea = ratingArea,
+        metalTier = metalTier
+    )
+
+    Column(
+        modifier = modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalAlignment = Alignment.CenterStart
+    ) {
+        Text(
+            text = localized(
+                "County Cost Comparison: ${county1} vs ${county2}",
+                "Comparacin de costos entre ${county1} y ${county2}",
+                language
+            ).replace("${county1}", county1).replace("${county2}", county2),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            alignment = Alignment.Center
+        )
+
+        if (comparison != null) {
+            // Premium cards side by side
+            Row(
+                modifier = Modifier.fillMaxWidth().arrangement(Arrangement.SpaceEvenly),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                CountyPremiumCard(
+                    countyName = county1,
+                    premium = comparison.estimatedMonthlyPremium1,
+                    language = language
+                )
+
+                CountyPremiumCard(
+                    countyName = county2,
+                    premium = comparison.estimatedMonthlyPremium2,
+                    language = language
+                )
+            }
+
+            // Difference info
+            Box(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
+                Text(
+                    text = localized(
+                        "Difference: ${diff}% ${significant ? "significant" : "not significant"}",
+                        "Diferencia: ${diff}% ${significant ? "significativa" : "no significativa"}",
+                        language
+                    ).replace("${diff}", comparison.differencePct.toString()),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = when {
+                        comparison.hasSignificantDifference() -> MaterialTheme.colorScheme.danger
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                )
+
+                if (comparison.notes != null) {
+                    Text(
+                        text = comparison.notes,
+                        style = MaterialTheme.typography.caption,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        } else {
+            Text(
+                text = localized("No comparison data available for the selected criteria.", "No hay datos de comparacin disponibles para los criterios seleccionados.", language),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        // Controls
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalAlignment = Alignment.Center
+        ) {
+            OutlinedButton(
+                onClick = { ratingArea = if (ratingArea >= 9) 1 else ratingArea + 1 },
+                modifier = Modifier.width(120.dp)
+            ) {
+                Text(text = localized("RA ${ratingArea + 1}", "RA ${ratingArea + 1}", language))
+            }
+
+            OutlinedButton(
+                onClick = { metalTier = when (metalTier) {
+                    MetalTier.BRONZE -> MetalTier.SILVER
+                    MetalTier.SILVER -> MetalTier.GOLD
+                    MetalTier.GOLD -> MetalTier.PLATINUM
+                    MetalTier.PLATINUM -> MetalTier.BRONZE
+                }
+                }
+                , modifier = Modifier.width(120.dp)
+            ) {
+                Text(text = localized(metalTier.name, metalTier.name, language))
+            }
+        }
+    }
+}
+
+/** Card displaying a county's premium estimate. */
+@Composable
+fun CountyPremiumCard(
+    countyName: String,
+    premium: BigDecimal,
+    language: V13Language = V13Language.EN
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth().padding(4.dp),
+        verticalArrangement = Arrangement.Center,
+        horizontalAlignment = Alignment.Center
+    ) {
+        Text(
+            text = countyName,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Text(
+            text = premium.toString(),
+            style = MaterialTheme.typography.displayLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.primary
+        )
+        Text(
+            text = localized("¢/¢", "ct/ct", language),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}

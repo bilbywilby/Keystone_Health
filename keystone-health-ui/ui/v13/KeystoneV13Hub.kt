@@ -113,7 +113,7 @@ enum class V13Destination(
     PRIVACY("Privacy Shield", "Privacy", Icons.Outlined.Lock, V13DestinationGroup.TRUST),
     COMFORT("Comfort & Accessibility", "Comfort", Icons.Outlined.Settings, V13DestinationGroup.TRUST),
     PLANS("Plan Comparison Board", "Plans", Icons.Outlined.Savings, V13DestinationGroup.REVIEW),
-    RATING_AREAS("Rating Area Sheet (RA1-RA9)", "RA Sheet", Icons.Outlined.Place, V13DestinationGroup.UNDERSTAND),
+    RATING_AREAS("Rating Area Sheet (RA1-RA9)", "RA Sheet", Icons.Outlined.Place, V13DestinationGroup.UNDERSTAND, isPrimary = true),
     RULE_TRACE("Rule Trace Inspector", "Trace", Icons.Outlined.Search, V13DestinationGroup.UNDERSTAND),
     STATUTE_RADAR("Statute Radar", "Laws", Icons.Outlined.MenuBook, V13DestinationGroup.UNDERSTAND),
     CHARITY_CARE("Charity Care", "Dollar", Icons.Outlined.Favorite, V13DestinationGroup.UNDERSTAND),
@@ -428,6 +428,7 @@ fun KeystoneV13Hub(
                 modifier = Modifier.weight(1f)
             )
 
+            // Primary destination: Rating Areas
             V13Destination.RATING_AREAS -> RatingAreaSheetView(
                 language = language,
                 modifier = Modifier.weight(1f)

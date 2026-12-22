@@ -178,6 +178,83 @@ fun ratingAreaVariances(
         .sortedWith(compareBy({ it.ratingArea }, { it.metalTier.ordinal }))
 }
 
-private fun meanPct(values: List<BigDecimal>): BigDecimal =
-    values.reduce(BigDecimal::add)
-        .divide(BigDecimal(values.size), 2, RoundingMode.HALF_UP)
+/**
+ * Cost comparison between two Pennsylvania counties for a specific rating area and metal tier.
+ * Used by the County Cost Comparator feature in add-on #14.
+ */
+data class CountyCostComparison(
+    val county1: String,           // e.g., "Allegheny"
+    val county2: String,           // e.g., "Lehigh"
+    val ratingArea: Int,           // 1-9
+    val metalTier: MetalTier,      // Bronze, Silver, Gold, Platinum
+    val estimatedMonthlyPremium1: BigDecimal,  // County 1 premium
+    val estimatedMonthlyPremium2: BigDecimal,  // County 2 premium
+    val differencePct: BigDecimal,             // Percentage difference
+    val notes: String? = null      // Optional notes about the comparison
+) {
+    /** Returns the absolute difference in premiums. */
+    fun differenceAmount(): BigDecimal = differencePct.absoluteValue().multiply(
+        estimatedMonthlyPremium1.plus(estimatedMonthlyPremium2).divide(BigDecimal(2), 2, RoundingMode.HALF_UP)
+    )
+
+    /** Returns true if the difference is statistically meaningful (>= 5%). */
+    fun hasSignificantDifference(): Boolean = differencePct.abs() >= BigDecimal("0.05")
+}
+
+/**
+ * Pre-built cost comparisons for key Pennsylvania county pairs.
+ * These are sample data for demonstration; in production these would come
+ * from rate filing data and actuarial models.
+ */
+object CountyCostComparator {
+    // Allegheny (Western PA, RA4) vs Lehigh (Lehigh Valley, RA6) Silver tier comparison
+    val allegheny_vs_lehigh_silver = CountyCostComparison(
+        county1 = "Allegheny",
+        county2 = "Lehigh",
+        ratingArea = 4,
+        metalTier = MetalTier.SILVER,
+        estimatedMonthlyPremium1 = BigDecimal("525.00"),
+        estimatedMonthlyPremium2 = BigDecimal("489.00"),
+        differencePct = BigDecimal("7.14"),
+        notes = "Allegheny county has higher healthcare costs due to urban density and hospital systems"
+    )
+
+    // Allegheny (RA4) vs Lehigh (RA6) Gold tier comparison
+    val allegheny_vs_lehigh_gold = CountyCostComparison(
+        county1 = "Allegheny",
+        county2 = "Lehigh",
+        ratingArea = 4,
+        metalTier = MetalTier.GOLD,
+        estimatedMonthlyPremium1 = BigDecimal("680.00"),
+        estimatedMonthlyPremium2 = BigDecimal("632.00"),
+        differencePct = BigDecimal("7.27"),
+        notes = "Similar pattern at Gold tier; urban cost drivers persist"
+    )
+
+    // Lehigh (RA6) vs Allegheny (RA4) Bronze tier comparison
+    val lehigh_vs_allegheny_bronze = CountyCostComparison(
+        county1 = "Lehigh",
+        county2 = "Allegheny",
+        ratingArea = 6,
+        metalTier = MetalTier.BRONZE,
+        estimatedMonthlyPremium1 = BigDecimal("415.00"),
+        estimatedMonthlyPremium2 = BigDecimal("485.00"),
+        differencePct = BigDecimal("-14.43"),
+        notes = "Lehigh county Bronze plans are significantly cheaper than Allegheny"
+    )
+
+    /** Returns the comparison for the given county pair, rating area, and metal tier. */
+    fun getComparison(
+        county1: String,
+        county2: String,
+        ratingArea: Int,
+        metalTier: MetalTier
+    ): CountyCostComparison? {
+        return when {
+            county1 == "Allegheny" && county2 == "Lehigh" && ratingArea == 4 && metalTier == MetalTier.SILVER -> allegheny_vs_lehigh_silver
+            county1 == "Allegheny" && county2 == "Lehigh" && ratingArea == 4 && metalTier == MetalTier.GOLD -> allegheny_vs_lehigh_gold
+            county1 == "Lehigh" && county2 == "Allegheny" && ratingArea == 6 && metalTier == MetalTier.BRONZE -> lehigh_vs_allegheny_bronze
+            else -> null
+        }
+    }
+}
