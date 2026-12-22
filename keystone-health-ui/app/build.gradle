@@ -74,6 +74,11 @@ android {
                 signingConfig signingConfigs.release
             }
         }
+        debug {
+            // Debug APKs from CI use a throwaway debug key, so they must not
+            // collide with an installed release build of the same package.
+            applicationIdSuffix ".debug"
+        }
     }
 
     compileOptions {
