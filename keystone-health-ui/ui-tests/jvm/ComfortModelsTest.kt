@@ -42,6 +42,24 @@ class ComfortModelsTest {
     }
 
     @Test
+    fun snappingBoundariesAreExactAndStable() {
+        assertEquals(0.85f, snapTextScale(0.85f), 0.0001f)
+        assertEquals(1.6f, snapTextScale(1.6f), 0.0001f)
+        // 0.05-step rounding edges.
+        assertEquals(1.10f, snapTextScale(1.124f), 0.0001f)
+        assertEquals(1.15f, snapTextScale(1.126f), 0.0001f)
+        // Already-snapped values never drift when re-snapped.
+        listOf(0.85f, 0.90f, 1.15f, 1.60f).forEach { value ->
+            assertEquals(value, snapTextScale(snapTextScale(value)), 0.0001f)
+        }
+        // Scale-band boundaries are inclusive at the lower edge.
+        assertEquals(ComfortTextScale.NORMAL, comfortScaleFor(1.149f))
+        assertEquals(ComfortTextScale.LARGE, comfortScaleFor(1.15f))
+        assertEquals(ComfortTextScale.LARGE, comfortScaleFor(1.499f))
+        assertEquals(ComfortTextScale.EXTRA_LARGE, comfortScaleFor(1.5f))
+    }
+
+    @Test
     fun previewCopyIsBilingual() {
         V13Language.entries.toList().let { languages ->
             val en = languages[0]
