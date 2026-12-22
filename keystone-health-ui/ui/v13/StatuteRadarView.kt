@@ -50,7 +50,7 @@ fun StatuteRadarView(
     val query = queryState.text.toString()
     val results = remember(query) { StatuteCatalog.search(query) }
     val topics = remember(query) { StatuteCatalog.suggestTopics(query).take(8) }
-    var selectedTopic by rememberSaveable { mutableStateOf<String?>(null) }
+    var selectedTopic by remember { mutableStateOf<String?>(null) }
 
     val filtered = if (selectedTopic == null) {
         results

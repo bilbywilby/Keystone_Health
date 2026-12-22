@@ -89,8 +89,8 @@ fun AuditQueueView(
         )
     }
     var fabExpanded by remember { mutableStateOf(false) }
-    var showAddSheet by rememberSaveable { mutableStateOf(false) }
-    var showResources by rememberSaveable { mutableStateOf(false) }
+    var showAddSheet by remember { mutableStateOf(false) }
+    var showResources by remember { mutableStateOf(false) }
 
     val navigator = rememberListDetailPaneScaffoldNavigator<String>()
     var supporting by remember { mutableStateOf(SupportingPaneState<String>()) }

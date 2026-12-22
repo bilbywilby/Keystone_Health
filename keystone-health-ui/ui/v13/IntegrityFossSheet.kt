@@ -53,8 +53,8 @@ fun IntegrityFossSheet(
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    var asOfIso by rememberSaveable { mutableStateOf(LocalDate.now().toString()) }
-    var showDatePicker by rememberSaveable { mutableStateOf(false) }
+    var asOfIso by remember { mutableStateOf(LocalDate.now().toString()) }
+    var showDatePicker by remember { mutableStateOf(false) }
     val freshness = remember(state.bundle.datasetDateIso, asOfIso) {
         freshnessStatus(asOfIso, state.bundle.datasetDateIso)
     }

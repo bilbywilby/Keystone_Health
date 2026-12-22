@@ -65,7 +65,7 @@ fun BillEobReconciliationView(
     val navigator = rememberListDetailPaneScaffoldNavigator<String>()
     val scope = rememberCoroutineScope()
     var supporting by remember { mutableStateOf(SupportingPaneState<String>()) }
-    var issuesOnly by rememberSaveable { mutableStateOf(initialIssuesOnly) }
+    var issuesOnly by remember { mutableStateOf(initialIssuesOnly) }
 
     val selectedIndex = navigator.currentDestination?.contentKey?.toIntOrNull()
     val selectedPair = selectedIndex?.let { result.pairs.getOrNull(it) }

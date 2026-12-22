@@ -46,7 +46,7 @@ fun BillWizardView(
     onOpenTarget: (WizardRouteTarget) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    var step by rememberSaveable { mutableStateOf(WizardStep.BILLER) }
+    var step by remember { mutableStateOf(WizardStep.BILLER) }
     var answers by remember { mutableStateOf(WizardAnswers()) }
     var routed by remember { mutableStateOf<WizardUiState.ReadyToRoute?>(null) }
 

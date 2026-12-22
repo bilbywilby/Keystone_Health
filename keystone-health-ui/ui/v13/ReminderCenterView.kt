@@ -7,10 +7,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.row
 import androidx.compose.foundation.layout.verticalArrangement
-import androidx.compose.material3.Chip
-import androidx.compose.material3.ChipGroup
 import androidx.compose.material3.Card
-import androidx.compose.material3.ChipsFilter
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text

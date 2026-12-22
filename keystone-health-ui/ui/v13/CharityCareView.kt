@@ -31,11 +31,10 @@ import com.keystone.health.ui.v13.V13Language.EN
 
 @Composable
 fun CharityCareView(language: V13Language = V13Language.EN, modifier: Modifier = Modifier) {
-    val inputState = rememberSaveable {
-        mutableStateOf(CharityScreenerInput(householdSize = 1, annualIncomeCents = 0L))
+    val inputState = remember { mutableStateOf(CharityScreenerInput(householdSize = 1, annualIncomeCents = 0L))
     }
 
-    var showLetter by rememberSaveable { mutableStateOf(false) }
+    var showLetter by remember { mutableStateOf(false) }
 
     Column(
         modifier = modifier.fillMaxSize().padding(16.dp)

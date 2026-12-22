@@ -87,8 +87,8 @@ fun RuleTraceInspectorView(
             }
         )
     }
-    var selectedChargeId by rememberSaveable { mutableStateOf<String?>(null) }
-    var flaggedOnly by rememberSaveable { mutableStateOf(false) }
+    var selectedChargeId by remember { mutableStateOf<String?>(null) }
+    var flaggedOnly by remember { mutableStateOf(false) }
     val reducedMotion = LocalV13ReducedMotion.current
 
     val selected = traces.firstOrNull { it.chargeId == selectedChargeId }

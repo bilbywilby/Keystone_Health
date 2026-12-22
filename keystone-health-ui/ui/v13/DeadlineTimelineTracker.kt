@@ -75,7 +75,7 @@ fun DeadlineTimelineTracker(
 ) {
     val context = LocalContext.current
     var localItems by remember { mutableStateOf(emptyList<DeadlineItem>()) }
-    var showDatePicker by rememberSaveable { mutableStateOf(false) }
+    var showDatePicker by remember { mutableStateOf(false) }
 
     val rows = remember(items, localItems, todayIso) {
         timelineFor(items + localItems, todayIso)

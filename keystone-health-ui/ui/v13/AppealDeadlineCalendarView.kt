@@ -78,8 +78,8 @@ fun AppealDeadlineCalendarView(
             }
         )
     }
-    var selectedDateIso by rememberSaveable { mutableStateOf(todayIso) }
-    var activeFilter by rememberSaveable { mutableStateOf<AppealDeadlineKind?>(null) }
+    var selectedDateIso by remember { mutableStateOf(todayIso) }
+    var activeFilter by remember { mutableStateOf<AppealDeadlineKind?>(null) }
     var sheetDateIso by remember { mutableStateOf<String?>(null) }
 
     val state = remember(deadlines, selectedDateIso, activeFilter) {
