@@ -260,4 +260,28 @@ class BillWizardModelsTest {
         assertNull(BillWizardRouter.previousStep(WizardStep.BILLER))
         assertNull(BillWizardRouter.nextStep(WizardStep.COLLECTION))
     }
+
+    @Test
+    fun stepChainWalksForwardAndBackwardAndLocksTheOrder() {
+        val expectedOrder = listOf(
+            WizardStep.BILLER,
+            WizardStep.CODE,
+            WizardStep.PLAN_PAYMENT,
+            WizardStep.EMERGENCY,
+            WizardStep.COLLECTION
+        )
+        assertEquals(expectedOrder, WizardStep.entries)
+
+        // Forward: every step advances to the next, the last returns null.
+        expectedOrder.zipWithNext().forEach { (current, next) ->
+            assertEquals(next, BillWizardRouter.nextStep(current))
+        }
+        assertNull(BillWizardRouter.nextStep(WizardStep.COLLECTION))
+
+        // Backward: symmetric, the first returns null.
+        expectedOrder.reversed().zipWithNext().forEach { (current, previous) ->
+            assertEquals(previous, BillWizardRouter.previousStep(current))
+        }
+        assertNull(BillWizardRouter.previousStep(WizardStep.BILLER))
+    }
 }
