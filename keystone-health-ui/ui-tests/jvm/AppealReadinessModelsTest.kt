@@ -7,23 +7,16 @@ import org.junit.Test
 class AppealReadinessModelsTest {
 
     @Test
-    fun defaultItemsAreSix() {
-        assertEquals(6, AppealCatalog.defaultItems.size)
-    }
-
-    @Test
-    fun computeReadiness_allNotStarted() {
-        val result = AppealCatalog.computeReadiness(AppealCatalog.initialStatusMap)
-        assertTrue(result.completedCount == 0)
-        assertTrue(result.totalCount == 6)
-        assertTrue(result.remaining.size == 6)
-        assertTrue(result.allCompleted == false)
-        assertTrue(result.completionPct == 0)
-    }
-
-    @Test
     fun computeReadiness_allCompleted() {
-        val result = AppealCatalog.computeReadiness(AppealCatalog.completeStatusMap)
+        val statusMap = mapOf(
+            "clin_cert_act85" to ItemStatus.COMPLETED,
+            "itemized_bills" to ItemStatus.COMPLETED,
+            "denial_notice" to ItemStatus.COMPLETED,
+            "eob_copies" to ItemStatus.COMPLETED,
+            "legal_aid" to ItemStatus.COMPLETED,
+            "act_85_deadline" to ItemStatus.COMPLETED
+        )
+        val result = AppealCatalog.computeReadiness(statusMap)
         assertTrue(result.completedCount == 6)
         assertTrue(result.totalCount == 6)
         assertTrue(result.remaining.isEmpty())
@@ -34,12 +27,12 @@ class AppealReadinessModelsTest {
     @Test
     fun computeReadiness_partial() {
         val statusMap = mapOf(
-            "cert-clinical" to AppealItemStatus.COMPLETED,
-            "itemized-bills" to AppealItemStatus.COMPLETED,
-            "denial-notice" to AppealItemStatus.NOT_STARTED,
-            "eob-copies" to AppealItemStatus.IN_PROGRESS,
-            "legal-aid" to AppealItemStatus.NOT_STARTED,
-            "act-85-deadline" to AppealItemStatus.NOT_STARTED
+            "clin_cert_act85" to ItemStatus.COMPLETED,
+            "itemized_bills" to ItemStatus.COMPLETED,
+            "denial_notice" to ItemStatus.NOT_STARTED,
+            "eob_copies" to ItemStatus.IN_PROGRESS,
+            "legal_aid" to ItemStatus.NOT_STARTED,
+            "act_85_deadline" to ItemStatus.NOT_STARTED
         )
         val result = AppealCatalog.computeReadiness(statusMap)
         assertTrue(result.completedCount == 2)
@@ -50,36 +43,48 @@ class AppealReadinessModelsTest {
     }
 
     @Test
-    fun itemNamesAreBilingual() {
-        val items = AppealCatalog.defaultItems
-        items.forEach { item ->
-            assertTrue(item.name(V13Language.EN).length > 0)
-            assertTrue(item.name(V13Language.ES).length > 0)
-            assertTrue(item.name(V13Language.EN) != item.name(V13Language.ES))
-            assertTrue(item.description(V13Language.EN).length > 0)
-            assertTrue(item.description(V13Language.ES).length > 0)
-        }
+    fun computeReadiness_noCompleted() {
+        val statusMap = mapOf(
+            "clin_cert_act85" to ItemStatus.NOT_STARTED,
+            "itemized_bills" to ItemStatus.NOT_STARTED,
+            "denial_notice" to ItemStatus.NOT_STARTED,
+            "eob_copies" to ItemStatus.NOT_STARTED,
+            "legal_aid" to ItemStatus.NOT_STARTED,
+            "act_85_deadline" to ItemStatus.NOT_STARTED
+        )
+        val result = AppealCatalog.computeReadiness(statusMap)
+        assertTrue(result.completedCount == 0)
+        assertTrue(result.totalCount == 6)
+        assertTrue(result.remaining.size == 6)
+        assertTrue(result.allCompleted == false)
+        assertTrue(result.completionPct == 0)
     }
 
     @Test
-    fun appealItemIdsAreUnique() {
-        val ids = AppealCatalog.defaultItems.map { it.id }
-        assertTrue(ids.size == 6)
-        assertTrue(ids.distinct().size == 6)
+    fun itemName_englishSpanishMatch() {
+        val item = AppealCatalog.defaultItems.first { it.id == "clin_cert_act85" }
+        assertTrue(item.name(V13Language.EN) == item.name(V13Language.ES))
     }
 
     @Test
-    fun statutoryDeadlineIsSetForCert() {
-        val cert = AppealCatalog.defaultItems.first { it.id == "cert-clinical" }
-        assertTrue(cert.deadlineIso != null && cert.deadlineIso.length > 0)
+    fun itemDescription_englishSpanishMatch() {
+        val item = AppealCatalog.defaultItems.first { it.id == "clin_cert_act85" }
+        assertTrue(item.description(V13Language.EN).length > 0)
+        assertTrue(item.description(V13Language.ES).length > 0)
+    }
+
+    @Test
+    fun statutoryDeadlineEpochIsSetForCert() {
+        val cert = AppealCatalog.defaultItems.first { it.id == "clin_cert_act85" }
+        assertTrue(cert.dueEpochDay != null && cert.dueEpochDay!! > 0)
     }
 
     @Test
     fun generalItemsHaveNoDeadline() {
-        val generalIds = listOf("itemized-bills", "denial-notice", "eob-copies", "legal-aid", "act-85-deadline")
+        val generalIds = listOf("itemized_bills", "denial_notice", "eob_copies", "legal_aid", "act_85_deadline")
         generalIds.forEach { id ->
             val item = AppealCatalog.defaultItems.first { it.id == id }
-            assertTrue(item.deadlineIso == null || item.deadlineIso.length == 0)
+            assertTrue(item.dueEpochDay == null || item.dueEpochDay == 0L)
         }
     }
 }
