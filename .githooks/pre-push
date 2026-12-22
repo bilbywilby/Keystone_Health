@@ -22,6 +22,20 @@ for cmd in git python3; do
   fi
 done
 
+# Refuse symlinks before hashing.
+if find . -path './.git' -prune -o -type l -print | grep -q .; then
+  printf 'ERROR: Symlink detected in repository tree.\n' >&2
+  exit 1
+fi
+
+# Enforce strict permissions on manifest and verifier if present.
+if [ -f MANIFEST.sha256 ]; then
+  chmod 0600 MANIFEST.sha256
+fi
+if [ -f scripts/verify_manifest.py ]; then
+  chmod 0700 scripts/verify_manifest.py
+fi
+
 fail=0
 
 while read -r local_ref local_sha remote_ref remote_sha; do
@@ -47,8 +61,10 @@ import hashlib
 import subprocess
 import sys
 
-EXCLUDED_NAMES = {"MANIFEST.sha256", "local.properties", "keystore.properties"}
-EXCLUDED_DIRS = {".git", ".gradle", "build", "__pycache__", ".venv-ci"}
+# Only the root MANIFEST.sha256 is excluded (it must not hash itself).
+# All other tracked files (including nested manifest files) must be present.
+EXCLUDED_ROOT = "MANIFEST.sha256"
+EXCLUDED_DIRS = set()
 
 commit_sha = sys.argv[1]
 out_path = sys.argv[2]
@@ -68,11 +84,9 @@ for raw in ls.stdout.split(b"\0"):
     if obj_type != "blob":
         continue
     path = path_bytes.decode("utf-8", errors="surrogateescape")
-    if path == "MANIFEST.sha256":
+    if path == EXCLUDED_ROOT:
         continue
-    if any(part in EXCLUDED_DIRS for part in path.split("/")):
-        continue
-    if path.rsplit("/", 1)[-1] in EXCLUDED_NAMES:
+    if EXCLUDED_DIRS and any(part in EXCLUDED_DIRS for part in path.split("/")):
         continue
     entries.append((path_bytes, path, obj_sha))
 
