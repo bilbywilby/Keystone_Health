@@ -193,6 +193,7 @@ fun KeystoneV13Hub(
 
             V13Destination.VARIANCE -> VarianceWaterfallView(
                 lines = paClaimLines,
+                language = language,
                 modifier = Modifier.weight(1f)
             )
 

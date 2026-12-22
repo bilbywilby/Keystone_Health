@@ -45,6 +45,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun VarianceWaterfallView(
     lines: List<PaClaimLine>,
+    language: V13Language = V13Language.EN,
     modifier: Modifier = Modifier
 ) {
     val maxCredit = remember(lines) {
@@ -71,17 +72,23 @@ fun VarianceWaterfallView(
                 modifier = Modifier.padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                V13SectionTitle("Variance waterfall")
+                V13SectionTitle(localized("Variance waterfall", "Cascada de variación", language))
                 Text(
-                    text = "Billed ${formatUsdCents(summary.billedCents)} · " +
-                        "Allowed ${formatUsdCents(summary.allowedCents)} · " +
-                        "Plan paid ${formatUsdCents(summary.paidCents)}",
+                    text = localized("Billed", "Facturado", language) +
+                        " ${formatUsdCents(summary.billedCents)} · " +
+                        localized("Allowed", "Permitido", language) +
+                        " ${formatUsdCents(summary.allowedCents)} · " +
+                        localized("Plan paid", "Pagado por el plan", language) +
+                        " ${formatUsdCents(summary.paidCents)}",
                     style = MaterialTheme.typography.bodySmall
                 )
                 Text(
-                    text = "Patient share ${formatUsdCents(summary.rawPatientShareCents)} → " +
-                        "${formatUsdCents(summary.adjustedPatientShareCents)} after " +
-                        "${formatUsdCents(summary.creditCents)} modeled credit",
+                    text = localized("Patient share", "Parte del paciente", language) +
+                        " ${formatUsdCents(summary.rawPatientShareCents)} → " +
+                        "${formatUsdCents(summary.adjustedPatientShareCents)} " +
+                        localized("after", "después de", language) + " " +
+                        "${formatUsdCents(summary.creditCents)} " +
+                        localized("modeled credit", "crédito modelado", language),
                     style = MaterialTheme.typography.bodyMedium,
                     fontFamily = FontFamily.Monospace
                 )
@@ -97,7 +104,7 @@ fun VarianceWaterfallView(
                             tint = MaterialTheme.colorScheme.error
                         )
                         Text(
-                            text = "${summary.flaggedCount} line(s) flagged",
+                            text = localized("${summary.flaggedCount} line(s) flagged", "${summary.flaggedCount} línea(s) marcadas", language),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.error
                         )
@@ -109,20 +116,24 @@ fun VarianceWaterfallView(
                             tint = MaterialTheme.colorScheme.primary
                         )
                         Text(
-                            text = "No variance flags",
+                            text = localized("No variance flags", "Sin marcas de variación", language),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary
                         )
                     }
                     if (summary.sb88Lines > 0) {
                         Text(
-                            text = "· SB 88 lines ${summary.sb88Lines} · $0 violations ${summary.sb88Violations}",
+                            text = localized("· SB 88 lines ${summary.sb88Lines} · $0 violations ${summary.sb88Violations}", "· líneas SB 88 ${summary.sb88Lines} · violaciones de $0 ${summary.sb88Violations}", language),
                             style = MaterialTheme.typography.labelMedium
                         )
                     }
                 }
                 Text(
-                    text = "SB 88 (Act 52 of 2025) removes cost sharing for diagnostic breast imaging on state-regulated plans from $SB88_EFFECTIVE_ISO.",
+                    text = localized(
+                        "SB 88 (Act 52 of 2025) removes cost sharing for diagnostic breast imaging on state-regulated plans from $SB88_EFFECTIVE_ISO.",
+                        "La SB 88 (Ley 52 de 2025) elimina el costo compartido para imágenes mamarias diagnósticas en planes regulados por el estado desde $SB88_EFFECTIVE_ISO.",
+                        language
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -130,7 +141,15 @@ fun VarianceWaterfallView(
         }
 
         Text(
-            text = "Deductible credit band",
+            text = localized(
+                "Rows in green look consistent. Rows in red need a closer look before you trust the amount.",
+                "Las filas en verde se ven consistentes. Las filas en rojo necesitan revisión antes de confiar en el monto.",
+                language
+            ),
+            style = MaterialTheme.typography.bodyMedium
+        )
+        Text(
+            text = localized("Deductible credit band", "Banda de crédito de deducible", language),
             style = MaterialTheme.typography.titleSmall
         )
         RangeSlider(
@@ -145,8 +164,11 @@ fun VarianceWaterfallView(
                 .testTag("v13-waterfall-credit-range")
         )
         Text(
-            text = "Credit lines with a share of at least ${formatUsdCents(creditStart.toLong())} " +
-                "and up to ${formatUsdCents(creditEnd.toLong())} each.",
+            text = localized(
+                "Credit lines with a share of at least ${formatUsdCents(creditStart.toLong())} and up to ${formatUsdCents(creditEnd.toLong())} each.",
+                "Acredita líneas con una parte de al menos ${formatUsdCents(creditStart.toLong())} y hasta ${formatUsdCents(creditEnd.toLong())} cada una.",
+                language
+            ),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -159,7 +181,7 @@ fun VarianceWaterfallView(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             items(summary.rows, key = { it.line.claimId }) { row ->
-                VarianceWaterfallRowCard(row)
+                VarianceWaterfallRowCard(row, language)
             }
             item {
                 V13Disclaimer(modifier = Modifier.padding(top = 4.dp))
@@ -169,7 +191,7 @@ fun VarianceWaterfallView(
 }
 
 @Composable
-private fun VarianceWaterfallRowCard(row: WaterfallRow) {
+private fun VarianceWaterfallRowCard(row: WaterfallRow, language: V13Language) {
     val container = if (row.hasBlockingFlag) {
         MaterialTheme.colorScheme.errorContainer
     } else {
@@ -217,20 +239,20 @@ private fun VarianceWaterfallRowCard(row: WaterfallRow) {
                 )
             }
 
-            WaterfallAmountRow("Billed", row.line.billedCents)
-            WaterfallAmountRow("Allowed", row.line.allowedCents)
-            WaterfallAmountRow("Plan paid", row.line.insurerPaidCents)
-            WaterfallAmountRow("Patient share", row.line.patientShareCents)
+            WaterfallAmountRow(localized("Billed", "Facturado", language), row.line.billedCents)
+            WaterfallAmountRow(localized("Allowed", "Permitido", language), row.line.allowedCents)
+            WaterfallAmountRow(localized("Plan paid", "Pagado por el plan", language), row.line.insurerPaidCents)
+            WaterfallAmountRow(localized("Patient share", "Parte del paciente", language), row.line.patientShareCents)
             if (row.creditCents > 0) {
-                WaterfallAmountRow("Deductible credit", -row.creditCents)
+                WaterfallAmountRow(localized("Deductible credit", "Crédito de deducible", language), -row.creditCents)
             }
-            WaterfallAmountRow("Adjusted share", row.adjustedPatientShareCents, emphasized = true)
+            WaterfallAmountRow(localized("Adjusted share", "Parte ajustada", language), row.adjustedPatientShareCents, emphasized = true)
 
             HorizontalDivider(Modifier.padding(vertical = 2.dp))
 
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "Expected ${formatUsdCents(row.expectedPatientShareCents)}",
+                    text = localized("Expected", "Esperado", language) + " ${formatUsdCents(row.expectedPatientShareCents)}",
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.weight(1f)
                 )
@@ -251,9 +273,9 @@ private fun VarianceWaterfallRowCard(row: WaterfallRow) {
                     Spacer(Modifier.width(6.dp))
                     Text(
                         text = if (row.line.patientShareCents > 0) {
-                            "SB 88: breast imaging must be $0"
+                            localized("SB 88: breast imaging must be $0", "SB 88: las imágenes mamarias deben ser $0", language)
                         } else {
-                            "SB 88: $0 breast imaging verified"
+                            localized("SB 88: $0 breast imaging verified", "SB 88: imágenes mamarias de $0 verificadas", language)
                         },
                         style = MaterialTheme.typography.labelSmall
                     )
