@@ -150,4 +150,114 @@ class BillWizardModelsTest {
         assertEquals("CLM-9", primary.claimIdHint)
         assertEquals("99285", primary.cptHint)
     }
+
+    @Test
+    fun firstCollectionNoticeOverridesNsaAndEobMismatch() {
+        val state = route(
+            WizardAnswers(
+                biller = BillerType.ER_OR_AMBULANCE,
+                codeContext = CodeContext.DUPLICATE_OR_WRONG_CODE,
+                planPayment = PlanPaymentStatus.BILLED_ABOVE_EOB,
+                emergency = EmergencyStatus.YES_EMERGENCY,
+                collectionNotice = CollectionNoticeStatus.FIRST_NOTICE_UNDER_30_DAYS,
+                claimIdHint = "CLM-URGENT-1",
+                cptHint = "99285"
+            )
+        )
+
+        val primary = state.primaryTarget as WizardRouteTarget.ToAppealCalendar
+        assertEquals(DeadlineTriggerType.DEBT_VALIDATION_30_DAY, primary.triggerType)
+        assertEquals(30, primary.windowDays)
+
+        assertTrue(
+            state.secondaryTargets.any {
+                it is WizardRouteTarget.ToDisputeComposer &&
+                    it.template == DisputeTemplate.ECA_MORATORIUM_501R
+            }
+        )
+        assertTrue(
+            state.secondaryTargets.any {
+                it is WizardRouteTarget.ToDisputeComposer &&
+                    it.template == DisputeTemplate.BALANCE_BILLING_NSA
+            }
+        )
+        assertTrue(
+            state.secondaryTargets.any {
+                it is WizardRouteTarget.ToReconciliationViewer &&
+                    it.prefillClaimId == "CLM-URGENT-1" &&
+                    it.startWithIssuesFilterOn
+            }
+        )
+    }
+
+    @Test
+    fun threateningCollectionNoticeOverridesNsaAndEobMismatch() {
+        val state = route(
+            WizardAnswers(
+                biller = BillerType.HOSPITAL_FACILITY,
+                codeContext = CodeContext.DUPLICATE_OR_WRONG_CODE,
+                planPayment = PlanPaymentStatus.BILLED_ABOVE_EOB,
+                emergency = EmergencyStatus.NON_EMERG_AT_IN_NETWORK_FACILITY,
+                collectionNotice = CollectionNoticeStatus.THREATENING_CREDIT_OR_LEGAL,
+                claimIdHint = "CLM-THREAT-2"
+            )
+        )
+
+        val primary = state.primaryTarget as WizardRouteTarget.ToDisputeComposer
+        assertEquals(DisputeTemplate.ECA_MORATORIUM_501R, primary.template)
+        assertTrue(state.secondaryTargets.any { it is WizardRouteTarget.ToReconciliationViewer })
+    }
+
+    @Test
+    fun nsaEmergencyOverridesEobMismatchWhenNoCollectionNotice() {
+        val state = route(
+            WizardAnswers(
+                biller = BillerType.OUT_OF_NETWORK_SPECIALIST,
+                codeContext = CodeContext.DUPLICATE_OR_WRONG_CODE,
+                planPayment = PlanPaymentStatus.BILLED_ABOVE_EOB,
+                emergency = EmergencyStatus.YES_EMERGENCY,
+                collectionNotice = CollectionNoticeStatus.NONE,
+                claimIdHint = "CLM-NSA-3",
+                cptHint = "27447"
+            )
+        )
+
+        val primary = state.primaryTarget as WizardRouteTarget.ToDisputeComposer
+        assertEquals(DisputeTemplate.BALANCE_BILLING_NSA, primary.template)
+
+        val secondaryReconcile = state.secondaryTargets
+            .filterIsInstance<WizardRouteTarget.ToReconciliationViewer>()
+            .single()
+        assertEquals("CLM-NSA-3", secondaryReconcile.prefillClaimId)
+        assertEquals("27447", secondaryReconcile.highlightCptHint)
+        assertTrue(secondaryReconcile.startWithIssuesFilterOn)
+    }
+
+    @Test
+    fun fallbackRoutesToReconciliationWithFilterOffAndDefaultClaimId() {
+        val state = route(
+            WizardAnswers(
+                biller = BillerType.LAB_OR_IMAGING,
+                codeContext = CodeContext.HAVE_CODE_UNSURE,
+                planPayment = PlanPaymentStatus.NO_EOB_YET,
+                emergency = EmergencyStatus.NO_OUT_OF_NETWORK_CHOICE,
+                collectionNotice = CollectionNoticeStatus.NONE,
+                claimIdHint = "   ",
+                cptHint = ""
+            )
+        )
+
+        val primary = state.primaryTarget as WizardRouteTarget.ToReconciliationViewer
+        assertEquals("NEW-CLAIM", primary.prefillClaimId)
+        assertEquals(false, primary.startWithIssuesFilterOn)
+        assertEquals(null, primary.highlightCptHint)
+        assertTrue(state.secondaryTargets.isEmpty())
+    }
+
+    @Test
+    fun stepBoundariesAreExact() {
+        assertEquals(5, WizardStep.entries.size)
+        assertNull(BillWizardRouter.previousStep(WizardStep.BILLER))
+        assertNull(BillWizardRouter.nextStep(WizardStep.COLLECTION))
+    }
 }
