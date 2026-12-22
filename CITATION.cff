@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use Keystone Health, please cite it as below."
+title: "Keystone Health"
+type: software
+authors:
+  - name: "Bilbywilby"
+repository-code: "https://github.com/bilbywilby/Keystone_Health"
+url: "https://github.com/bilbywilby/Keystone_Health"
+license: MIT
+abstract: >-
+  Keystone Health is an open-source, privacy-first toolkit that helps
+  Pennsylvania patients and advocates understand medical bills, insurance
+  denials, and appeal deadlines using public rules and synthetic/test data.
+keywords:
+  - health-insurance
+  - pennsylvania
+  - medical-billing
+  - audit
+  - privacy
+  - open-source

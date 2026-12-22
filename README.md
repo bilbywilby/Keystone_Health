@@ -1,88 +1,90 @@
-# Keystone M3 -- verified domain contract
+# Keystone Health
 
-Pure-JVM foundation for the Keystone Health Material 3 app: domain types and
-the versioned PA Medicaid rules contract, with no Android dependencies.
+**Keystone Health** is an open-source, privacy-first toolkit that helps Pennsylvania patients and advocates understand medical bills, insurance denials, and appeal deadlines. It combines a plain-language guide with audit tools that check claims against public rules (statutes, coverage rules, and pricing references) — with no accounts, no tracking, and no real patient data required.
 
-## Layout
+> **Informational only — not medical or legal advice.** Keystone Health explains options and cites public sources; it does not decide outcomes or replace a qualified professional.
 
+## What you can do
+
+- **Audit a claim** — flag common issues (time-barred debt, balance-billing/No Surprises Act, 501(r) financial-assistance signals, pricing/MPFS checks, CARC/denial patterns).
+- **Track deadlines** — see appeal and grievance windows with clear, sourced timelines.
+- **Generate letters & checklists** — dispute/appeal/financial-assistance templates you can review and send yourself.
+- **Use on-device tools** — Android (Material 3) UI and mini-apps designed to work with synthetic/test data and keep sensitive data local.
+
+## Quick start
+
+### Download a release (recommended for most users)
+
+Use the safe download/unpack helper (verifies checksum, blocks zip-slip):
+
+```sh
+# Download + verify + unpack a release archive
+scripts/download_and_unpack.sh \
+  --url "https://github.com/bilbywilby/Keystone_Health/releases/download/vX.Y.Z/<asset>.zip" \
+  --sha256 <asset>.zip.sha256 \
+  --out ./keystone-release
 ```
-core/domain/               Region, PlanType, Member, grievance/hearing enums, DenialCode
-core/data/pa_medicaid/     provenance, timeline/county/DHS rules, repository, dataset validation
-verify/                    executable assertion harness (no test framework required)
+
+Or unpack a file you already downloaded:
+
+```sh
+scripts/download_and_unpack.sh --file ./<asset>.zip --sha256 <sha256-or-file> --out ./keystone-release
 ```
 
-## Rules encoded
+See [`docs/GETTING_STARTED.md`](docs/GETTING_STARTED.md) for step-by-step setup and [`docs/PUBLIC_TESTING.md`](docs/PUBLIC_TESTING.md) for the test APK.
 
-- `Region` precedence: explicit > county rule > `UNSPECIFIED`.
-- Masked member identifiers only; raw IDs and DOB never live in UI state.
-- `RuleProvenance.verified` defaults to `false` and requires a `sourceUrl`.
-- Statutory windows are nullable (`Int?`): unknown is not zero.
-- County rules require 5-digit PA FIPS (`42xxx`), unique, sorted, all 67.
-- Hearing outcomes are stated from the member's perspective.
+### Run the Python audit engine (developers)
 
-## Verify
+```sh
+python3 -m pip install -r requirements-ci.txt   # if present; engine uses stdlib
+PYTHONPATH=. python3 -m pytest -q tests
+```
+
+### Build / verify the Kotlin contract
 
 ```sh
 kotlinc $(find core verify -name '*.kt') -include-runtime -d verify.jar
 java -jar verify.jar
 ```
 
-Expected: `OK: N checks passed`.
+## Privacy & safety
 
-## Monorepo
+- **Never commit or share real member data.** Use synthetic fixtures only (salts/keys/keystores stay out of git).
+- The audit path is designed to be **network-free**.
+- Outputs are **informational, not legal/medical advice** — verify with the cited source before acting.
 
-This repository folds several Keystone projects. For the full map, invariants
-and CI overview read [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md); for
-contributing see [`CONTRIBUTING.md`](CONTRIBUTING.md).
+## Project layout (monorepo)
 
-## Related repositories
+This repository folds several Keystone projects (each keeps its own history/build):
 
-- [`bilbywilby/keystone-audit`](https://github.com/bilbywilby/keystone-audit) -- the PA medical-debt audit engine (`schema.py`, `audit_engine.py`, `cli.py`) with its 105-test suite.
-- [`bilbywilby/keystone-health-ui`](https://github.com/bilbywilby/keystone-health-ui) -- Android Material 3 audit UI, export viewer, Ed25519 verifier and release tooling.
-- [`bilbywilby/keystone-mini-apps`](https://github.com/bilbywilby/keystone-mini-apps) -- signed AntiGem mini apps for the patient workflow.
+| Area | Path | What it is |
+| --- | --- | --- |
+| Domain contract | `core/domain/`, `core/data/` | Pure-JVM PA Medicaid/region/denial types & rules |
+| Audit engine (Python) | `src/`, `tests/`, `fixtures/` | PII-safe schema, multi-statute audit engine, fixtures |
+| Android app | `keystone-health-ui/` | Material 3 audit UI (Compose) |
+| Mini apps | `keystone-mini-apps/` | Signed AntiGem patient-workflow mini apps |
+| Data / references | `data/`, `Keystone_Health_downloadable_files/` | Reference data and downloadable materials |
+| Folded sources | `keystone_health_beta/`, `Pennsylvania_Health_Insurance_*`, etc. | Folded source repos (see tree) |
+| Scripts | `scripts/` | Verify, download/unpack, release helpers |
 
-## Monorepo layout
+More: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/INDEX.md`](docs/INDEX.md)
 
-This repository folds the Keystone Health projects in as Git subtrees, each keeping its own history:
+## Documentation
 
-- `keystone-health-ui/`
-- `keystone-audit/`
-- `keystone-mini-apps/`
-- `fdroid-golden-repo/`
-- `keystone-health/`
-- `keystone_health_beta/`
-- `keystone_forms_kit/`
-- `keystone-health-tui/`
-- `keystone-citation-auditor/`
-- `Pennsylvania_Health_Insurance_2026/`
-- `Pennsylvania_Health_Insurance_November_2026/`
-- `Pennsylvania_Healthcare_September_2026/`
-- `Keystone_Health_downloadable_files/`
-- `Keystone_Health_November_2026/`
-- `keystone-health-advocate-pa-medical-rights-wiki-forensic-tool/`
-- `pa_health_audits/`
-- `pa_audit/`
+- [Getting started](docs/GETTING_STARTED.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Public testing / APK](docs/PUBLIC_TESTING.md)
+- [Source recovery notes](docs/SOURCE_RECOVERY.md)
+- [Security policy](SECURITY.md)
+- [Contributing](CONTRIBUTING.md)
+- [Support](SUPPORT.md)
+- [Changelog](CHANGELOG.md)
 
-Each subtree keeps its own build files; the root `MANIFEST.sha256` is the single checksum ledger.
+## Contributing & support
 
+- Please read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
+- For help, see [SUPPORT.md](SUPPORT.md). **Security issues:** follow [SECURITY.md](SECURITY.md) (private report — never post real member data).
 
-## Python Backend Engine (SRC-01 through SRC-03)
+## License
 
-The Keystone Health forensic audit engine is now implemented in pure Python 3.12 standard library:
-
-- **`schema.py` (SRC-01)**: HMAC-SHA256 salted pseudonymization of all PII fields (SSN, DOB, MRN, Member ID, full name, street address); `ClaimRecord` immutable datamodel with `from_raw()` factory; `validate_denial_reason()` blacklisting vague tokens; `mask_pii_for_log()` for safe logging; schema version `SRC-01-2026-12-18`.
-
-- **`audit_engine.py` (SRC-02)**: Multi-statute compliance evaluation across five statutory regimes — FDCPA (abusive language, SOL time-barred), NSA (balance-billing violation), 501(r) ECA moratorium heuristic, and MPFS pricing ceiling. `evaluate_claim()` and `batch_evaluate()` return structured `ClaimAudit` with `RuleResult` outputs, `ClaimTag` assignments, and markdown summaries.
-
-- **`test_claim_fixtures.py` (SRC-03)**: Three standardized test cases for ingestion pipeline validation:
-  1. **Expired contract claim** — time-barred under PA 4-year statute of limitations
-  2. **Out-of-network emergency NSA claim** — balance-billing violation flag
-  3. **501(r) non-compliant billing** — ECA moratorium breach flag
-  All fixtures pass audit engine tag validation and export to `fixtures.json` for test suite consumption.
-
-These modules are air-gapped, zero-dependency, and designed for CLI import or integration into the Android app's downstream workflow.
-
-**Related repositories**:
-- [`bilbywilby/keystone-audit`](https://github.com/bilbywilby/keystone-audit) -- the PA medical-debt audit engine with its 105-test suite.
-- [`bilbywilby/keystone-health-ui`](https://github.com/bilbywilby/keystone-health-ui) -- Android Material 3 audit UI, export viewer, Ed25519 verifier and release tooling.
-- [`bilbywilby/keystone-mini-apps`](https://github.com/bilbywilby/keystone-mini-apps) -- signed AntiGem mini apps for the patient workflow.
+[MIT](LICENSE) © 2026 Bilbywilby. Keystone Health is independent, community-maintained, and not affiliated with any insurer, hospital, or government agency.
