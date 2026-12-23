@@ -1,23 +1,33 @@
 package com.keystone.health.ui.v13
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ClaimCompareModelsTest {
 
     // Helper: create a sample line snapshot
-    private fun sampleLine(lineId: String, cpt: String = "99213", modifier: String = "", cents: Long = 100L): ClaimLineSnapshot {
+    private fun sampleLine(
+        lineId: String,
+        cpt: String = "99213",
+        modifier: String = "",
+        cents: Long = 100L,
+        allowedCents: Long? = null,
+        serviceDateEpochDay: Long? = 20_809L,
+    ): ClaimLineSnapshot {
+        val allowed = allowedCents ?: (cents / 2)
         return ClaimLineSnapshot(
             lineId = lineId,
             cptOrHcpcs = cpt,
             modifier = modifier,
-            serviceDateEpochDay = 20_809L,
+            serviceDateEpochDay = serviceDateEpochDay,
             billedCents = cents,
-            allowedCents = cents / 2,
+            allowedCents = allowed,
             planPaidCents = cents / 4,
-            patientShareCents = cents - (cents / 2) - (cents / 4),
+            patientShareCents = cents - allowed - (cents / 4),
             denialCode = null
         )
     }
@@ -88,26 +98,7 @@ class ClaimCompareModelsTest {
 
     @Test
     fun single_cent_shift_in_patient_share_surfaces_flag() {
-        val left = listOf(
-            sampleLine("line-1", cents = 500L), // patientShare = 200 (500 - 250 - 50)
-        )
-        val right = listOf(
-            // patientShare changed by 1 cent
-            // Recompute: 500 - 250 - 1 = 249... let's just set it directly
-            ClaimLineSnapshot(
-                lineId = "line-1",
-                cptOrHcpcs = "99213",
-                modifier = "",
-                serviceDateEpochDay = 20_809L,
-                billedCents = 500L,
-                allowedCents = 250L,
-                planPaidCents = 0L,
-                patientShareCents = 249L, // was 200, now 249 = +49, but we want +1
-                denialCode = null,
-            ),
-        )
-
-        // Actually let me just test with a simpler approach - create snapshots with precise values
+        // Create snapshots with precise values: patient share +1 cent.
         val leftPs = 200L
         val rightPs = 201L // +1 cent
 
@@ -161,7 +152,8 @@ class ClaimCompareModelsTest {
         val summary = ClaimComparisonEvaluator.compareClaims(left, right)
 
         assertFalse("Different claims should NOT be identical", summary.isIdentical)
-        assertEquals("Should have 3 diffs: 2 reordered/common + 1 added", 3, summary.lineDiffs.size)
+        // Lines are matched by lineId: a and c match exactly; b is removed and d is added.
+        assertEquals("Should have 4 diffs: 2 common + 1 removed + 1 added", 4, summary.lineDiffs.size)
 
         // Verify the added line flag
         val addedDiff = summary.lineDiffs.find { it.flags.contains(LineDeltaFlag.ADDED_OR_REMOVED) }

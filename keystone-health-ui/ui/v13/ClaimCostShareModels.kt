@@ -36,8 +36,11 @@ data class CostShareComparison(
     val totalAllowedDeltaCents: Long,
     val totalPatientShareDeltaCents: Long,
     val deadlineDeltaDays: Long?,
-  val lineDiffs: List<CostShareLineDiff>
-)
+    val lineDiffs: List<CostShareLineDiff>
+) {
+    /** True when any billed/allowed/patient-share/deadline delta is non-zero. */
+    fun isSignificant(): Boolean = CostShareComparator.isSignificant(this)
+}
 
 /** Diff between two cost-share lines. */
 data class CostShareLineDiff(

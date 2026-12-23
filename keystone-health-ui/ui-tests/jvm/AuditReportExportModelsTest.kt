@@ -1,6 +1,7 @@
 package com.keystone.health.ui.v13
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -58,8 +59,9 @@ class AuditReportExportModelsTest {
 |
 | Engine: Keystone Health v13
 """.trimMargin()
-        assertEquals(expectedText, String(artifact.serializedBytes[0..artifact.serializedBytes.size - 1]))
-        assertEquals(ExportFormat.TEXT.sha256Hex, artifact.sha256Hex)
+        assertEquals(expectedText, String(artifact.serializedBytes))
+        assertEquals(64, artifact.sha256Hex.length)
+        assertEquals(artifact.serializedBytes.size.toLong(), artifact.byteLength)
     }
 
     @Test

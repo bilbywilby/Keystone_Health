@@ -4,19 +4,23 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.math.BigDecimal
 
 class CharityCareModelsTest {
+
+    private fun incomeAtFplPct(pct: Int, householdSize: Int = 1): Long =
+        fplGuidelineCents(householdSize) * pct / 100
 
     @Test
     fun householdSizeRangeIsValidated() {
         try {
-            CharityCareInput(householdSize = 0, annualIncomeCents = 0L)
+            CharityScreenerInput(householdSize = 0, annualIncomeCents = 0L)
             throw AssertionError("Expected IllegalArgumentException for householdSize=0")
         } catch (iae: IllegalArgumentException) {
             // expected
         }
         try {
-            CharityCareInput(householdSize = 13, annualIncomeCents = 0L)
+            CharityScreenerInput(householdSize = 13, annualIncomeCents = 0L)
             throw AssertionError("Expected IllegalArgumentException for householdSize=13")
         } catch (iae: IllegalArgumentException) {
             // expected
@@ -26,7 +30,7 @@ class CharityCareModelsTest {
     @Test
     fun incomeRangeIsValidated() {
         try {
-            CharityCareInput(householdSize = 1, annualIncomeCents = -1L)
+            CharityScreenerInput(householdSize = 1, annualIncomeCents = -1L)
             throw AssertionError("Expected IllegalArgumentException for negative income")
         } catch (iae: IllegalArgumentException) {
             // expected
@@ -35,58 +39,99 @@ class CharityCareModelsTest {
 
     @Test
     fun nonprofitHospitalZeroIncomeFullyFree() {
-        val input = CharityCareInput(householdSize = 1, annualIncomeCents = 0L, hospitalType = HospitalType.NONPROFIT_501R)
-        val estimate = evaluateCharityCare(input)
-        // 0 income → 0% of FPL
-        assertEquals(0, estimate.percentOfFpl)
-        assertTrue(estimate.tier == AssistanceTier.LIKELY_FULL_FREE)
-        assertTrue(estimate.is501rApplicable)
+        val result = assessCharityCare(
+            CharityScreenerInput(householdSize = 1, annualIncomeCents = 0L, hospitalType = HospitalType.NONPROFIT_501C3)
+        )
+        assertEquals(BigDecimal("0.00"), result.fplPct)
+        assertEquals(CharityEligibility.LIKELY_ELIGIBLE, result.eligibility)
+        assertEquals(100, result.discountBandPct)
     }
 
     @Test
     fun nonprofitHospital250pcFplSlidingScale() {
-        // 3,645 dollars / person → 250% of FPL (sliding scale tier)
-        val input = CharityCareInput(householdSize = 1, annualIncomeCents = 3_645L, hospitalType = HospitalType.NONPROFIT_501R)
-        val estimate = evaluateCharityCare(input)
-        assertTrue(estimate.percentOfFpl >= 200 && estimate.percentOfFpl <= 300)
-        assertTrue(estimate.tier == AssistanceTier.LIKELY_SLIDING_SCALE)
-        assertTrue(estimate.is501rApplicable)
+        val result = assessCharityCare(
+            CharityScreenerInput(
+                householdSize = 1,
+                annualIncomeCents = incomeAtFplPct(250),
+                hospitalType = HospitalType.NONPROFIT_501C3
+            )
+        )
+        assertEquals(BigDecimal("250.00"), result.fplPct)
+        assertEquals(CharityEligibility.POSSIBLE, result.eligibility)
+        assertEquals(75, result.discountBandPct)
     }
 
     @Test
-    fun forProfitHospitalReturnsNotApplicable() {
-        val input = CharityCareInput(householdSize = 1, annualIncomeCents = 0L, hospitalType = HospitalType.FOR_PROFIT)
-        val estimate = evaluateCharityCare(input)
-        assertFalse(estimate.is501rApplicable)
+    fun forProfitHospitalReturnsUnknown() {
+        val result = assessCharityCare(
+            CharityScreenerInput(householdSize = 1, annualIncomeCents = 0L, hospitalType = HospitalType.FOR_PROFIT)
+        )
+        assertEquals(CharityEligibility.UNKNOWN, result.eligibility)
+        assertEquals(0, result.discountBandPct)
+        assertFalse(result.ecaRisk)
     }
 
     @Test
-    fun zeroIncomeLargeHouseholdClamped() {
-        val input = CharityCareInput(householdSize = 8, annualIncomeCents = 0L, hospitalType = HospitalType.NONPROFIT_501R)
-        val estimate = evaluateCharityCare(input)
-        assertTrue(estimate.percentOfFpl == 0)
-        assertTrue(estimate.tier == AssistanceTier.LIKELY_FULL_FREE)
+    fun zeroIncomeLargeHouseholdStaysAtZero() {
+        val result = assessCharityCare(
+            CharityScreenerInput(householdSize = 8, annualIncomeCents = 0L, hospitalType = HospitalType.NONPROFIT_501C3)
+        )
+        assertEquals(BigDecimal("0.00"), result.fplPct)
+        assertEquals(CharityEligibility.LIKELY_ELIGIBLE, result.eligibility)
     }
 
     @Test
     fun deterministicOutputOrdering() {
-        val input = CharityCareInput(householdSize = 3, annualIncomeCents = 1_500L, hospitalType = HospitalType.NONPROFIT_501R)
-        val first = evaluateCharityCare(input)
-        val second = evaluateCharityCare(input)
-        assertEquals(first, second)
+        val input = CharityScreenerInput(householdSize = 3, annualIncomeCents = 1_500L, hospitalType = HospitalType.NONPROFIT_501C3)
+        assertEquals(assessCharityCare(input), assessCharityCare(input))
     }
 
     @Test
-    fun assistanceTierByFPLBoundary() {
-        val under200 = CharityCareInput(householdSize = 1, annualIncomeCents = 2_000L, hospitalType = HospitalType.NONPROFIT_501R)
-        assertTrue(evaluateCharityCare(under200).percentOfFpl < 200)
+    fun eligibilityBoundariesByFpl() {
+        val under200 = assessCharityCare(
+            CharityScreenerInput(1, incomeAtFplPct(199), HospitalType.NONPROFIT_501C3)
+        )
+        assertEquals(CharityEligibility.LIKELY_ELIGIBLE, under200.eligibility)
+        assertEquals(100, under200.discountBandPct)
 
-        val over200under300 = CharityCareInput(householdSize = 1, annualIncomeCents = 3_000L, hospitalType = HospitalType.NONPROFIT_501R)
-        assertTrue(evaluateCharityCare(over200under300).percentOfFpl >= 200 &&
-            evaluateCharityCare(over200under300).percentOfFpl < 300)
+        val between200And300 = assessCharityCare(
+            CharityScreenerInput(1, incomeAtFplPct(250), HospitalType.NONPROFIT_501C3)
+        )
+        assertEquals(CharityEligibility.POSSIBLE, between200And300.eligibility)
+        assertEquals(75, between200And300.discountBandPct)
 
-        val over300under400 = CharityCareInput(householdSize = 1, annualIncomeCents = 5_000L, hospitalType = HospitalType.NONPROFIT_501R)
-        assertTrue(evaluateCharityCare(over300under400).percentOfFpl >= 300 &&
-            evaluateCharityCare(over300under400).percentOfFpl < 400)
+        val between300And400 = assessCharityCare(
+            CharityScreenerInput(1, incomeAtFplPct(350), HospitalType.NONPROFIT_501C3)
+        )
+        assertEquals(CharityEligibility.POSSIBLE, between300And400.eligibility)
+        assertEquals(50, between300And400.discountBandPct)
+
+        val over400 = assessCharityCare(
+            CharityScreenerInput(1, incomeAtFplPct(401), HospitalType.NONPROFIT_501C3)
+        )
+        assertEquals(CharityEligibility.UNLIKELY, over400.eligibility)
+        assertEquals(0, over400.discountBandPct)
+    }
+
+    @Test
+    fun ecaRiskRequiresNonprofitAndPendingCollection() {
+        val risky = assessCharityCare(
+            CharityScreenerInput(1, 0L, HospitalType.NONPROFIT_501C3, hasPendingCollectionAction = true)
+        )
+        assertTrue(risky.ecaRisk)
+        val noCollection = assessCharityCare(
+            CharityScreenerInput(1, 0L, HospitalType.NONPROFIT_501C3, hasPendingCollectionAction = false)
+        )
+        assertFalse(noCollection.ecaRisk)
+    }
+
+    @Test
+    fun fapLetterUsesSyntheticCountsOnly() {
+        val letter = fapRequestLetter(
+            CharityScreenerInput(2, incomeAtFplPct(180, 2), HospitalType.NONPROFIT_501C3),
+            V13Language.EN
+        )
+        assertTrue(letter.contains("501(r)"))
+        assertTrue(letter.contains("2"))
     }
 }

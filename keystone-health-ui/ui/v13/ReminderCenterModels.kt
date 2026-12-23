@@ -16,8 +16,9 @@ data class ReminderItem(
     val dueEpochDay: Long,
     val kind: ReminderKind,
     val createdAtEpochSec: Long = Instant.now().toEpochMilli() / 1000,
+    val updatedAtEpochSec: Long = createdAtEpochSec,
     val isCompleted: Boolean = false,
-  val metadata: String? = null
+    val metadata: String? = null
 )
 
 /** Kinds of reminders. */
@@ -47,9 +48,13 @@ private fun dayToMillis(day: Long): Long {
     return day * 86_400_000L
 }
 
-/** Toggle the completion status of a reminder. */
+/** Toggle the completion status of a reminder (updatedAtEpochSec strictly increases). */
 fun toggleReminderStatus(reminder: ReminderItem): ReminderItem {
-    return reminder.copy(isCompleted = !reminder.isCompleted)
+    val nowSec = Instant.now().toEpochMilli() / 1000
+    return reminder.copy(
+        isCompleted = !reminder.isCompleted,
+        updatedAtEpochSec = maxOf(nowSec, reminder.updatedAtEpochSec + 1)
+    )
 }
 
 /** Generate a unique ID for a new reminder. */

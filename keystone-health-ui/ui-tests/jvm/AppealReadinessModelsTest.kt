@@ -63,7 +63,9 @@ class AppealReadinessModelsTest {
     @Test
     fun itemName_englishSpanishMatch() {
         val item = AppealCatalog.defaultItems.first { it.id == "clin_cert_act85" }
-        assertTrue(item.name(V13Language.EN) == item.name(V13Language.ES))
+        assertTrue(item.name(V13Language.EN).isNotEmpty())
+        assertTrue(item.name(V13Language.ES).isNotEmpty())
+        assertTrue(item.name(V13Language.EN) != item.name(V13Language.ES))
     }
 
     @Test

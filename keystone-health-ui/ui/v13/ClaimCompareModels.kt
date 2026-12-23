@@ -80,3 +80,133 @@ object ClaimComparator {
         return ClaimCompareResult(leftId, rightId, diffs)
     }
 }
+
+/** Summary of a full claim comparison. */
+data class ClaimComparisonSummary(
+    val leftClaimId: String,
+    val rightClaimId: String,
+    val totalBilledDeltaCents: Long,
+    val totalAllowedDeltaCents: Long,
+    val totalPatientShareDeltaCents: Long,
+    val deadlineDeltaDays: Long?,
+    val lineDiffs: List<ClaimLineDiff>
+) {
+    /** True if every matched line is EXACT_MATCH (or there are no lines). */
+    val isIdentical: Boolean
+        get() = lineDiffs.isEmpty() || lineDiffs.all { it.flags.contains(LineDeltaFlag.EXACT_MATCH) }
+
+    /** Total net delta in patient-share cents (signed, may be negative). */
+    val netPatientShareDeltaCents: Long
+        get() = totalPatientShareDeltaCents
+
+    /** Formatted patient-share delta as currency (2 decimal places). */
+    fun formattedPatientShareDelta(language: V13Language): String =
+        ClaimComparisonEvaluator.formatCents(totalPatientShareDeltaCents)
+
+    /** Deadline shift in days, or an em dash if no deadline comparison was possible. */
+    fun deadlineShiftString(language: V13Language): String = when (val d = deadlineDeltaDays) {
+        null -> "\u2014"
+        else -> "$d ${if (d >= 0) "added" else "reduced"} day${if (d == 1L || d == -1L) "" else "s"}"
+    }
+}
+
+/** Deterministic comparator that produces a ClaimComparisonSummary from two claims. */
+object ClaimComparisonEvaluator {
+
+    /** Stable per-line identity: lineId when present, otherwise the display key. */
+    private fun identity(snapshot: ClaimLineSnapshot): String =
+        snapshot.lineId.trim().ifEmpty { lineKey(snapshot) }
+
+    /** Compare two claim line lists, matching lines by stable identity, and produce a summary. */
+    fun compareClaims(
+        leftLines: List<ClaimLineSnapshot>,
+        rightLines: List<ClaimLineSnapshot>,
+        leftClaimId: String = "left",
+        rightClaimId: String = "right"
+    ): ClaimComparisonSummary {
+        val leftMap = linkedMapOf<String, ClaimLineSnapshot>()
+        leftLines.forEach { leftMap[identity(it)] = it }
+        val rightMap = linkedMapOf<String, ClaimLineSnapshot>()
+        rightLines.forEach { rightMap[identity(it)] = it }
+
+        val common = (leftMap.keys intersect rightMap.keys).sorted()
+        val leftOnly = (leftMap.keys - rightMap.keys).sorted()
+        val rightOnly = (rightMap.keys - leftMap.keys).sorted()
+
+        val diffs = mutableListOf<ClaimLineDiff>()
+        for (k in common) {
+            val l = leftMap.getValue(k)
+            val r = rightMap.getValue(k)
+            diffs += ClaimLineDiff(
+                lineKey = lineKey(l),
+                left = l,
+                right = r,
+                billedDeltaCents = r.billedCents - l.billedCents,
+                allowedDeltaCents = r.allowedCents - l.allowedCents,
+                patientShareDeltaCents = r.patientShareCents - l.patientShareCents,
+                flags = deriveFlags(l, r)
+            )
+        }
+        for (k in leftOnly) {
+            val l = leftMap.getValue(k)
+            diffs += ClaimLineDiff(
+                lineKey = lineKey(l), left = l, right = null,
+                billedDeltaCents = -l.billedCents,
+                allowedDeltaCents = -l.allowedCents,
+                patientShareDeltaCents = -l.patientShareCents,
+                flags = setOf(LineDeltaFlag.ADDED_OR_REMOVED)
+            )
+        }
+        for (k in rightOnly) {
+            val r = rightMap.getValue(k)
+            diffs += ClaimLineDiff(
+                lineKey = lineKey(r), left = null, right = r,
+                billedDeltaCents = r.billedCents,
+                allowedDeltaCents = r.allowedCents,
+                patientShareDeltaCents = r.patientShareCents,
+                flags = setOf(LineDeltaFlag.ADDED_OR_REMOVED)
+            )
+        }
+
+        // Deadline delta is only meaningful when a matched line's service date shifted.
+        val deadlineChanged = diffs.any { it.flags.contains(LineDeltaFlag.DEADLINE_CHANGED) }
+        val leftDeadline = leftLines.mapNotNull { it.serviceDateEpochDay }.maxOrNull()
+        val rightDeadline = rightLines.mapNotNull { it.serviceDateEpochDay }.maxOrNull()
+        val deadlineDeltaDays = if (deadlineChanged) {
+            (rightDeadline ?: 0L) - (leftDeadline ?: 0L)
+        } else {
+            null
+        }
+
+        return ClaimComparisonSummary(
+            leftClaimId = leftClaimId,
+            rightClaimId = rightClaimId,
+            totalBilledDeltaCents = diffs.sumOf { it.billedDeltaCents },
+            totalAllowedDeltaCents = diffs.sumOf { it.allowedDeltaCents },
+            totalPatientShareDeltaCents = diffs.sumOf { it.patientShareDeltaCents },
+            deadlineDeltaDays = deadlineDeltaDays,
+            lineDiffs = diffs
+        )
+    }
+
+    /** Derive the LineDeltaFlag set from comparing two snapshots. */
+    private fun deriveFlags(left: ClaimLineSnapshot, right: ClaimLineSnapshot): Set<LineDeltaFlag> {
+        val flags = linkedSetOf<LineDeltaFlag>()
+        if (left.billedCents != right.billedCents) flags += LineDeltaFlag.BILLED_CHANGED
+        if (left.allowedCents != right.allowedCents) flags += LineDeltaFlag.ALLOWED_CHANGED
+        if (left.patientShareCents != right.patientShareCents) flags += LineDeltaFlag.PATIENT_SHARE_CHANGED
+        if (left.serviceDateEpochDay != right.serviceDateEpochDay) flags += LineDeltaFlag.DEADLINE_CHANGED
+        if (left.denialCode != right.denialCode) flags += LineDeltaFlag.ADDED_OR_REMOVED
+        if (flags.isEmpty()) flags += LineDeltaFlag.EXACT_MATCH
+        return flags
+    }
+
+    /** Format a cents amount as currency with 2 decimals using HALF_UP rounding. */
+    fun formatCents(cents: Long): String {
+        val absValue = BigDecimal.valueOf(kotlin.math.abs(cents), 2)
+            .setScale(2, RoundingMode.HALF_UP)
+            .toPlainString()
+        val sign = if (cents < 0L) "-" else ""
+        return "$sign$$absValue"
+    }
+}
