@@ -6,10 +6,10 @@ from __future__ import annotations
 import argparse
 import hashlib
 import hmac
+import importlib.util
 import json
 import os
 import re
-import stat
 import sys
 import tempfile
 import unicodedata
@@ -20,6 +20,7 @@ from typing import Any
 
 ZONES = ("raw", "_quarantine", "curated_ledger", "public_pond", "manifests")
 MANIFEST_REL = Path("manifests/MANIFEST.sha256")
+VALID_DOMAINS = frozenset({"FDCPA", "NSA", "PA_5525A", "FCEUA", "IRC_501R"})
 
 PII_PATTERNS = (
     re.compile(r"\b\d{3}-\d{2}-\d{4}\b"),
@@ -61,6 +62,23 @@ def atomic_write_text(target: Path, text: str, mode: int = 0o600) -> None:
     atomic_write_bytes(target, text.encode("utf-8"), mode=mode)
 
 
+def _load_serializer_module(root: Path) -> Any:
+    candidates = (
+        root / "curated_ledger/serializer.py",
+        Path(__file__).resolve().parents[1] / "src/curated_ledger_serializer.py",
+        Path("/tmp/curated_ledger_serializer.py"),
+    )
+    for candidate in candidates:
+        if candidate.is_file():
+            _reject_symlink(candidate)
+            spec = importlib.util.spec_from_file_location("curated_ledger_serializer", str(candidate))
+            if spec and spec.loader:
+                module = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(module)
+                return module
+    raise RuntimeError("Missing curated_ledger_serializer.py in pond, src/, or /tmp")
+
+
 def hmac_pseudonymize(value: str, salt: bytes) -> str:
     normalized = unicodedata.normalize("NFKC", value).strip().encode("utf-8")
     digest = hmac.new(salt, normalized, hashlib.sha256).hexdigest()
@@ -75,7 +93,7 @@ def scrub_text(text: str) -> str:
 
 
 def parse_decimal(value: Any) -> Decimal | None:
-    if value is None or isinstance(value, bool):
+    if value is None or isinstance(value, (bool, float)):
         return None
     try:
         dec = Decimal(str(value).strip())
@@ -124,6 +142,49 @@ def scaffold_zones(root: Path) -> None:
     )
 
 
+def _build_typed_candidate(obj: dict[str, Any], src_stem: str, line_no: int, salt: bytes) -> dict[str, Any]:
+    billed = parse_decimal(obj.get("billed_amount"))
+    benchmark = parse_decimal(obj.get("benchmark_amount"))
+    if billed is None or benchmark is None:
+        raise ValueError("invalid_decimal")
+
+    tier, pct = variance_tier(billed, benchmark)
+    domain_raw = str(obj.get("statute_domain", "FDCPA")).strip().upper()
+    domain = domain_raw if domain_raw in VALID_DOMAINS else "FDCPA"
+    statute = str(obj.get("statute_ref", "UNSPECIFIED")).strip() or "UNSPECIFIED"
+
+    patient_ref = str(obj.get("patient_id", obj.get("subject_pseudonym", "unknown")))
+    record_id = str(obj.get("claim_id", obj.get("record_hash_id", f"{src_stem}:{line_no}")))
+
+    candidate: dict[str, Any] = {
+        "record_hash_id": record_id if record_id.startswith("hmac256:") else hmac_pseudonymize(record_id, salt),
+        "subject_pseudonym": patient_ref if patient_ref.startswith("hmac256:") else hmac_pseudonymize(patient_ref, salt),
+        "statute_domain": domain,
+        "statute_ref": statute,
+        "billed_decimal": format(billed, "f"),
+        "benchmark_decimal": format(benchmark, "f"),
+        "variance_pct": pct,
+        "variance_tier": tier,
+        "legal_adjudication_status": "unadjudicated_variance_only",
+        "notes": scrub_text(str(obj.get("notes", ""))),
+    }
+
+    passthrough_keys = {
+        "FDCPA": ("collector_role", "validation_notice_sent", "dispute_window_flag", "representation_flags"),
+        "NSA": ("service_category", "qpa_decimal", "idr_eligible", "balance_bill_prohibited_flag"),
+        "PA_5525A": ("service_date_iso", "accrual_date_iso", "limitations_window_years", "tolling_indicator"),
+        "FCEUA": ("incorporates_fdcpa", "unfair_practice_codes", "state_action_ref"),
+        "IRC_501R": ("hospital_org_hash", "fap_screening_status", "eca_flag", "agb_cap_decimal"),
+    }[domain]
+
+    for key in passthrough_keys:
+        if key in obj:
+            candidate[key] = obj[key]
+    if "tags" in obj:
+        candidate["tags"] = obj["tags"]
+    return candidate
+
+
 def build_curated_and_marts(root: Path, salt: bytes) -> None:
     raw_dir = root / "raw"
     quarantine_dir = root / "_quarantine"
@@ -131,10 +192,11 @@ def build_curated_and_marts(root: Path, salt: bytes) -> None:
     pond_dir = root / "public_pond"
     manifests_dir = root / "manifests"
 
-    curated_records: list[dict[str, Any]] = []
+    serializer = _load_serializer_module(root)
+
+    candidates: list[dict[str, Any]] = []
     quarantine_records: list[dict[str, Any]] = []
-    tier_counts = {"pass": 0, "potential_audit": 0, "critical_overcharge": 0, "unscored": 0}
-    statute_counts: dict[str, int] = {}
+    source_labels: list[str] = []
 
     for src in sorted(raw_dir.glob("*.jsonl")):
         _reject_symlink(src)
@@ -147,52 +209,58 @@ def build_curated_and_marts(root: Path, salt: bytes) -> None:
                     obj = json.loads(line)
                     if not isinstance(obj, dict):
                         raise ValueError("record must be JSON object")
+                    candidate = _build_typed_candidate(obj, src.stem, line_no, salt)
                 except Exception as exc:
                     quarantine_records.append(
-                        {"source": src.name, "line": line_no, "reason": str(exc), "raw": scrub_text(line)}
+                        {
+                            "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+                            "source": src.name,
+                            "line": line_no,
+                            "reason": str(exc),
+                            "raw": scrub_text(line),
+                        }
                     )
                     continue
+                candidates.append(candidate)
+                source_labels.append(f"{src.name}:{line_no}")
 
-                billed = parse_decimal(obj.get("billed_amount"))
-                benchmark = parse_decimal(obj.get("benchmark_amount"))
-                if billed is None or benchmark is None:
-                    quarantine_records.append(
-                        {"source": src.name, "line": line_no, "reason": "invalid_decimal", "raw": scrub_text(line)}
-                    )
-                    continue
-
-                tier, pct = variance_tier(billed, benchmark)
-                tier_counts[tier] = tier_counts.get(tier, 0) + 1
-
-                statute = str(obj.get("statute_ref", "UNSPECIFIED")).strip() or "UNSPECIFIED"
-                statute_counts[statute] = statute_counts.get(statute, 0) + 1
-
-                patient_ref = str(obj.get("patient_id", "unknown"))
-                record_id = str(obj.get("claim_id", f"{src.stem}:{line_no}"))
-
-                curated_records.append(
-                    {
-                        "record_hash_id": hmac_pseudonymize(record_id, salt),
-                        "subject_pseudonym": hmac_pseudonymize(patient_ref, salt),
-                        "statute_ref": statute,
-                        "variance_pct": pct,
-                        "variance_tier": tier,
-                        "legal_adjudication_status": "unadjudicated_variance_only",
-                        "notes": scrub_text(str(obj.get("notes", ""))),
-                    }
-                )
-
-    ledger_lines = "\n".join(json.dumps(r, sort_keys=True) for r in curated_records)
-    atomic_write_text(ledger_dir / "ledger.jsonl", (ledger_lines + "\n") if ledger_lines else "")
+    ledger_path = ledger_dir / "ledger.jsonl"
+    quarantine_path = quarantine_dir / "quarantine.jsonl"
 
     if quarantine_records:
-        q_lines = "\n".join(json.dumps(r, sort_keys=True) for r in quarantine_records)
-        atomic_write_text(quarantine_dir / "quarantine.jsonl", q_lines + "\n")
+        existing_q = ""
+        if quarantine_path.exists():
+            _reject_symlink(quarantine_path)
+            existing_q = quarantine_path.read_text(encoding="utf-8")
+        q_lines = "\n".join(json.dumps(r, sort_keys=True, allow_nan=False) for r in quarantine_records) + "\n"
+        atomic_write_text(quarantine_path, existing_q + q_lines)
 
-    total_scored = sum(tier_counts.values())
-    suppressed_small_cells = total_scored < 5
+    counts = serializer.serialize_ledger_batch(
+        candidates,
+        ledger_path=ledger_path,
+        quarantine_path=quarantine_path,
+        source_label=",".join(source_labels[:5]) if source_labels else "raw_batch",
+    )
+
+    tier_counts = {"pass": 0, "potential_audit": 0, "critical_overcharge": 0, "unscored": 0}
+    statute_counts: dict[str, int] = {}
+    curated_count = 0
+
+    if ledger_path.exists():
+        _reject_symlink(ledger_path)
+        for line in ledger_path.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            row = json.loads(line)
+            curated_count += 1
+            tier = row.get("variance_tier", "unscored")
+            tier_counts[tier] = tier_counts.get(tier, 0) + 1
+            statute = row.get("statute_ref", "UNSPECIFIED")
+            statute_counts[statute] = statute_counts.get(statute, 0) + 1
+
+    suppressed_small_cells = curated_count < 5
     variance_summary = {
-        "total_records": total_scored,
+        "total_records": curated_count,
         "small_cell_suppressed": suppressed_small_cells,
         "tier_counts": {} if suppressed_small_cells else tier_counts,
         "disclaimer": "Pricing variance bands do not constitute legal or statutory adjudication.",
@@ -213,8 +281,8 @@ def build_curated_and_marts(root: Path, salt: bytes) -> None:
 
     prov_entry = {
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
-        "curated_count": len(curated_records),
-        "quarantined_count": len(quarantine_records),
+        "curated_count": curated_count,
+        "quarantined_count": len(quarantine_records) + counts.get("quarantined", 0),
         "small_cell_suppressed": suppressed_small_cells,
     }
     prov_path = manifests_dir / "provenance.jsonl"
