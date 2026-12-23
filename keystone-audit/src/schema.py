@@ -46,6 +46,11 @@ TOKEN_PREFIX = "pii:v1"
 MIN_KEY_BYTES = 32
 KEY_ENV_VAR = "KEYSTONE_AUDIT_HMAC_KEY"
 
+#: Version of the persisted record envelope. Bump when serialized fields change
+#: so readers can distinguish old payloads from new ones.
+SCHEMA_VERSION = "1.3"
+_SCHEMA_VERSION_RE = re.compile(r"^1\.[0-9]+$")
+
 #: Canonical PII field names and the data they protect. Downstream reports may
 #: use this registry to label tokens without ever handling raw values.
 PII_FIELDS: dict[str, str] = {
@@ -284,6 +289,9 @@ def _as_cents(value: Any, path: str, *, default: int = 0) -> int:
     Accepts integer cents or a decimal string (``"1,234.56"``). Floats are
     rejected on purpose: binary floating point is not an acceptable
     representation for money in a forensic tool.
+
+    Rounding policy: more than two decimal places is rejected, never rounded.
+    A sub-cent amount is an input error, not something to silently quantize.
     """
     if value is None:
         return default
@@ -770,6 +778,7 @@ class ClaimRecord:
             "debt",
             "service_lines",
             "received_at",
+            "schema_version",
         }
     )
 
@@ -783,6 +792,16 @@ class ClaimRecord:
     ) -> ClaimRecord:
         data = _mapping(data, path)
         _check_keys(data, cls._KEYS, path)
+
+        # schema_version is optional on read: v1.x payloads predate it, and any
+        # 1.y version is readable by this 1.z reader (backward compatible).
+        version = data.get("schema_version")
+        if version is not None:
+            if not isinstance(version, str) or not _SCHEMA_VERSION_RE.match(version):
+                raise SchemaError(
+                    f"{path}.schema_version",
+                    f"expected '1.<minor>' string, got {version!r}",
+                )
 
         record_id = _as_str(
             data.get("record_id"),
@@ -845,10 +864,15 @@ class ClaimRecord:
         )
 
     def to_safe_dict(self) -> dict[str, Any]:
-        """Return a JSON-ready dict containing only tokens, never raw PII."""
+        """Return a JSON-ready dict containing only tokens, never raw PII.
+
+        The envelope is stamped with :data:`SCHEMA_VERSION` so readers can tell
+        which schema produced a persisted record.
+        """
         result = to_safe_value(self)
         if not isinstance(result, dict):  # pragma: no cover - internal invariant
             raise TypeError("ClaimRecord did not serialize to an object")
+        result["schema_version"] = SCHEMA_VERSION
         return result
 
     def to_json(self, *, indent: int = 2) -> str:
