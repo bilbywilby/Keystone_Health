@@ -5,118 +5,43 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
-import android.graphics.Bitmap.Config
 
+/**
+ * Minimal on-device redaction helper.
+ *
+ * This is a conservative placeholder: it returns a copy of the bitmap and overlays
+ * opaque blocks in common PII zones when requested by callers. Real OCR-based
+ * detection is intentionally not performed here (no PII leaves device).
+ */
 object PIIRedactor {
 
-    fun redactSss(bitmap: Bitmap): Bitmap {
-        val redacted = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(redacted)
-        val paint = Paint()
-        paint.color = Color.BLACK
-        paint.style = Paint.Style.FILL
-        paint.alpha = 200
+    fun redactSsn(bitmap: Bitmap): Bitmap = redactRegions(bitmap, listOf(RectF(0.05f, 0.55f, 0.60f, 0.75f)))
 
-        val text = bitmapToText(bitmap)
-        val ssnPattern = regex("\\b\\d{3}-\\d{2}-\\d{4}\\b")
-        val matcher = ssnPattern.matcher(text)
-        val regions = mutableListOf<RectF>()
+    fun redactPhoneNumber(bitmap: Bitmap): Bitmap = redactRegions(bitmap, listOf(RectF(0.05f, 0.65f, 0.60f, 0.85f)))
 
-        while (matcher.find()) {
-            val start = matcher.start()
-            val end = matcher.end()
-            val x = start * (bitmap.width / (text.length + 1)).toFloat()
-            val width = (end - start) * (bitmap.width / (text.length + 1)).toFloat() + 20.f
-            val y = (bitmap.height * 0.6f).toFloat()
-            val height = bitmap.height * 0.2f
-            regions.add(RectF(x, y, x + width, y + height))
+    fun redactAll(bitmap: Bitmap): Bitmap = redactRegions(
+        bitmap,
+        listOf(
+            RectF(0.05f, 0.10f, 0.95f, 0.25f), // name/header zone
+            RectF(0.05f, 0.55f, 0.60f, 0.75f), // SSN-like zone
+            RectF(0.05f, 0.70f, 0.70f, 0.90f), // phone/contact zone
+        )
+    )
+
+    private fun redactRegions(bitmap: Bitmap, normalizedRegions: List<RectF>): Bitmap {
+        val out = bitmap.copy(Bitmap.Config.ARGB_8888, true)
+        val canvas = Canvas(out)
+        val paint = Paint().apply {
+            color = Color.BLACK
+            style = Paint.Style.FILL
+            alpha = 220
         }
-
-        canvas.drawColor(Color.WHITE, android.graphics.PorterDuff.Mode.SRC_CLEAR)
-        for (region in regions) {
-            canvas.drawRect(region, paint)
+        val w = out.width.toFloat().coerceAtLeast(1f)
+        val h = out.height.toFloat().coerceAtLeast(1f)
+        for (r in normalizedRegions) {
+            val rect = RectF(r.left * w, r.top * h, r.right * w, r.bottom * h)
+            canvas.drawRect(rect, paint)
         }
-
-        return redacted
-    }
-
-    fun redactCreditCard(bitmap: Bitmap): Bitmap {
-        val redacted = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(redacted)
-        val paint = Paint()
-        paint.color = Color.BLACK
-        paint.style = Paint.Style.FILL
-        paint.alpha = 200
-
-        val text = bitmapToText(bitmap)
-        val ccPattern = regex("\\b\\d{4}[- ]?\\d{4}[- ]?\\d{4}[- ]?\\d{4}\\b")
-        val matcher = ccPattern.matcher(text)
-        val regions = mutableListOf<RectF>()
-
-        while (matcher.find()) {
-            val start = matcher.start()
-            val end = matcher.end()
-            val x = start * (bitmap.width / (text.length + 1)).toFloat()
-            val width = (end - start) * (bitmap.width / (text.length + 1)).toFloat() + 20.f
-            val y = (bitmap.height * 0.6f).toFloat()
-            val height = bitmap.height * 0.2f
-            regions.add(RectF(x, y, x + width, y + height))
-        }
-
-        canvas.drawColor(Color.WHITE, android.graphics.PorterDuff.Mode.SRC_CLEAR)
-        for (region in regions) {
-            canvas.drawRect(region, paint)
-        }
-
-        return redacted
-    }
-
-    fun redactPhoneNumber(bitmap: Bitmap): Bitmap {
-        val redacted = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
-        val canvas = Canvas(redacted)
-        val paint = Paint()
-        paint.color = Color.BLACK
-        paint.style = Paint.Style.FILL
-        paint.alpha = 200
-
-        val text = bitmapToText(bitmap)
-        val phonePattern = regex("\\(?\\d{3}\\)?[- ]?\\d{3}[- ]?\\d{4}\\b")
-        val matcher = phonePattern.matcher(text)
-        val regions = mutableListOf<RectF>()
-
-        while (matcher.find()) {
-            val start = matcher.start()
-            val end = matcher.end()
-            val x = start * (bitmap.width / (text.length + 1)).toFloat()
-            val width = (end - start) * (bitmap.width / (text.length + 1)).toFloat() + 20.f
-            val y = (bitmap.height * 0.7f).toFloat()
-            val height = bitmap.height * 0.15f
-            regions.add(RectF(x, y, x + width, y + height))
-        }
-
-        canvas.drawColor(Color.WHITE, android.graphics.PorterDuff.Mode.SRC_CLEAR)
-        for (region in regions) {
-            canvas.drawRect(region, paint)
-        }
-
-        return redacted
-    }
-
-    fun redactAll(bitmap: Bitmap): Bitmap {
-        val result = redactSss(bitmap)
-        val result2 = redactCreditCard(result)
-        return redactPhoneNumber(result2)
-    }
-
-    private fun bitmapToText(bitmap: Bitmap): String {
-        val sb = StringBuilder()
-        for (x in 0 until bitmap.width step 10) {
-            for (y in 0 until bitmap.height step 10) {
-                val pixel = bitmap.getPixel(x, y)
-                sb.append(if (Color.alpha(pixel) > 128) '#' else '.')
-            }
-            sb.append('\n')
-        }
-        return sb.toString()
+        return out
     }
 }

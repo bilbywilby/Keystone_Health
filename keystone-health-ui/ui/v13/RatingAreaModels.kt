@@ -178,6 +178,12 @@ fun ratingAreaVariances(
         .sortedWith(compareBy({ it.ratingArea }, { it.metalTier.ordinal }))
 }
 
+private fun meanPct(values: List<BigDecimal>): BigDecimal {
+    if (values.isEmpty()) return BigDecimal.ZERO
+    val sum = values.fold(BigDecimal.ZERO) { acc, v -> acc.add(v) }
+    return sum.divide(BigDecimal(values.size), 6, RoundingMode.HALF_UP)
+}
+
 /**
  * Cost comparison between two Pennsylvania counties for a specific rating area and metal tier.
  * Used by the County Cost Comparator feature in add-on #14.
@@ -193,7 +199,7 @@ data class CountyCostComparison(
     val notes: String? = null      // Optional notes about the comparison
 ) {
     /** Returns the absolute difference in premiums. */
-    fun differenceAmount(): BigDecimal = differencePct.absoluteValue().multiply(
+    fun differenceAmount(): BigDecimal = differencePct.abs().multiply(
         estimatedMonthlyPremium1.plus(estimatedMonthlyPremium2).divide(BigDecimal(2), 2, RoundingMode.HALF_UP)
     )
 

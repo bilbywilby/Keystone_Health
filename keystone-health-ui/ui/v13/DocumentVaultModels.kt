@@ -30,7 +30,7 @@ enum class DocumentKind(val labelEn: String, val labelEs: String, val fileExtens
 }
 
 /** Verification state of a vault document's SHA-256 digest vs. the current file. */
-enum class DigestVerificationState(val labelEn: String, val labelEs: String) {
+enum class DocVerificationState(val labelEn: String, val labelEs: String) {
     VERIFIED("Verified", "Verificado"),
     STALE_URI("Stale URI", "URI desactualizada"),
     UNREADABLE("Unreadable", "No readable"),
@@ -54,7 +54,7 @@ data class VaultDocument(
     val kind: DocumentKind,
     val documentDateEpochDay: Long? = null,
     val importedAtEpochSec: Long = Instant.now().toEpochMilli() / 1000,
-    var verificationState: DigestVerificationState = DigestVerificationState.PENDING,
+    var verificationState: DocVerificationState = DocVerificationState.PENDING,
     val notes: String? = null
 ) {
     /** Format the UTC epoch day as ISO_LOCAL_DATE string. */
@@ -99,7 +99,7 @@ fun computeSha256Hex(input: java.io.InputStream, byteCount: Long): String {
     val buffer = ByteArray(4096)
     var remaining = byteCount
     while (remaining > 0) {
-        val toRead = if (remaining >= buffer.size) buffer.size else remaining
+        val toRead = minOf(remaining, buffer.size.toLong()).toInt()
         val read = input.read(buffer, 0, toRead)
         if (read <= 0) break
         digest.update(buffer, 0, read)
@@ -117,12 +117,13 @@ fun deriveDocId(sha256Hex: String): String {
 
 /** Parse a human-readable byte size back to Long. */
 fun parseByteSize(s: String): Long {
+    val t = s.trim()
     return when {
-        s.endsWith(" GB") -> java.lang.Long.parseLong(s.removeSuffix(" GB")) * 1024L * 1024L * 1024L
-        s.endsWith(" MB") -> java.lang.Long.parseLong(s.removeSuffix(" MB")) * 1024L * 1024L
-        s.endsWith(" KB") -> java.lang.Long.parseLong(s.removeSuffix(" KB")) * 1024L
-        s.endsWith(" B") -> java.lang.Long.parseLong(s.removeSuffix(" B"))
-        else -> java.lang.Long.parseLong(s)
+        t.endsWith(" GB") -> t.removeSuffix(" GB").trim().toLongOrNull()?.times(1024L * 1024L * 1024L) ?: 0L
+        t.endsWith(" MB") -> t.removeSuffix(" MB").trim().toLongOrNull()?.times(1024L * 1024L) ?: 0L
+        t.endsWith(" KB") -> t.removeSuffix(" KB").trim().toLongOrNull()?.times(1024L) ?: 0L
+        t.endsWith(" B") -> t.removeSuffix(" B").trim().toLongOrNull() ?: 0L
+        else -> t.toLongOrNull() ?: 0L
     }
 }
 
@@ -138,8 +139,9 @@ fun formatEpochSec(epochSec: Long): String {
 // DocumentKind convenience
 // ---------------------------------------------------------------------------
 
-fun DocumentKind.fromExtension(extension: String): DocumentKind {
-    return values().firstOrDefault { it.matchesExtension(extension) } ?: OTHER
+fun documentKindFromExtension(extension: String): DocumentKind {
+    val normalized = extension.trim().lowercase()
+    return DocumentKind.entries.firstOrNull { it.matchesExtension(normalized) } ?: DocumentKind.OTHER
 }
 
 // ---------------------------------------------------------------------------
@@ -151,12 +153,13 @@ fun verifyDocumentAgainstUri(
     uri: String,
     storedSha256Hex: String,
     byteSize: Long
-): DigestVerificationState {
-    try {
-        if (storedSha256Hex.length != 64) return DigestVerificationState.UNREADABLE
-        return if (byteSize > 0L) DigestVerificationState.VERIFIED else DigestVerificationState.UNREADABLE
-    } catch (e: Exception) {
-        return DigestVerificationState.UNREADABLE
+): DocVerificationState {
+    return try {
+        if (storedSha256Hex.length != 64) DocVerificationState.UNREADABLE
+        else if (byteSize > 0L) DocVerificationState.VERIFIED
+        else DocVerificationState.UNREADABLE
+    } catch (_: Exception) {
+        DocVerificationState.UNREADABLE
     }
 }
 
@@ -165,25 +168,7 @@ fun verifyDocumentAgainstUri(
 // ---------------------------------------------------------------------------
 
 val DocumentKind.displayNameEN: String
-    get() = when (this) {
-        DocumentKind.EOB -> "Explanation of Benefits"
-        DocumentKind.ITEMIZED_BILL -> "Itemized Bill"
-        DocumentKind.DENIAL_NOTICE -> "Denial Notice"
-        DocumentKind.CLINICAL_CERT_ACT85 -> "Clinical Certification (Act 85 SUD)"
-        DocumentKind.APPEAL_LETTER -> "Appeal Letter"
-        DocumentKind.FAP_FORM -> "FAP Form"
-        DocumentKind.OTHER -> "Other"
-    }
+    get() = labelEn
 
 val DocumentKind.displayNameES: String
-    get() {
-        when (this) {
-            DocumentKind.EOB -> "Estado de beneficios principales"
-            DocumentKind.ITEMIZED_BILL -> "Factura detallada"
-            DocumentKind.DENIAL_NOTICE -> "Aviso de denegación"
-            DocumentKind.CLINICAL_CERT_ACT85 -> "Certificación clínica Ley 85"
-            DocumentKind.APPEAL_LETTER -> "Carta de apelación"
-            DocumentKind.FAP_FORM -> "Formulario de asistencia 501(r)"
-            DocumentKind.OTHER -> "Otro"
-        }
-    }
+    get() = labelEs

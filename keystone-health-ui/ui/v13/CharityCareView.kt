@@ -1,24 +1,21 @@
 package com.keystone.health.ui.v13
 
-// Charity-care screener UI: income slider, household size, hospital type,
-// eligibility result card with discount band and FAP request letter button.
+// Charity-care screener UI: household size, income, hospital type,
+// eligibility result card with discount band and FAP request letter.
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.Slider
-import androidx.compose.material3.Text
-import androidx.compose.material3.Icon
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.Title
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -26,88 +23,82 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.keystone.health.ui.v13.V13Language.ES
-import com.keystone.health.ui.v13.V13Language.EN
 
 @Composable
 fun CharityCareView(language: V13Language = V13Language.EN, modifier: Modifier = Modifier) {
-    val inputState = remember { mutableStateOf(CharityScreenerInput(householdSize = 1, annualIncomeCents = 0L))
+    var input by remember {
+        mutableStateOf(CharityScreenerInput(householdSize = 1, annualIncomeCents = 0L))
     }
-
     var showLetter by remember { mutableStateOf(false) }
 
     Column(
-        modifier = modifier.fillMaxSize().padding(16.dp)
+        modifier = modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        TopAppBar(
-            modifier = Modifier.fillMaxWidth(),
-            title = {
-                Text(
-                    text = localized("Charity-Care Screener", "Aplicador de asistencia benéfica", language),
-                    style = MaterialTheme.typography.titleLarge
-                )
+        Text(
+            text = localized("Charity-Care Screener", "Aplicador de asistencia benéfica", language),
+            style = MaterialTheme.typography.titleLarge
+        )
+        Button(onClick = { showLetter = true }) {
+            Text(localized("FAP request letter", "Carta de solicitud de FAP", language))
+        }
+
+        OutlinedTextField(
+            value = input.householdSize.toString(),
+            onValueChange = { value ->
+                value.toIntOrNull()?.takeIf { it in 1..12 }?.let { input = input.copy(householdSize = it) }
             },
-            supportingAction = {
-                Button(onClick = { showLetter = true }) {
-                    Text(text = localized("FAP request letter", " Carta de solicitud de FAP", language))
-                }
-            }
-        )
-
-        OutlinedTextField(
-            state = inputState::householdSize,
             label = { Text(localized("Household size", "Tamaño del hogar", language)) },
-            value = { inputState.householdSize.toString() },
-            onValueChange = { inputState = inputState.copy(householdSize = it.toInt()) },
-            modifier = Modifier.fillMaxWidth().padding(4.dp)
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
         )
 
         OutlinedTextField(
-            state = inputState::annualIncomeCents,
-            label = { Text(localized("Annual income (cents)", "Ingreso anual (centavos)", language)) },
-            value = { formatUsdCents(inputState.annualIncomeCents) },
-            onValueChange = { inputState = inputState.copy(annualIncomeCents = it.toLong()) },
-            modifier = Modifier.fillMaxWidth().padding(4.dp)
+            value = (input.annualIncomeCents / 100L).toString(),
+            onValueChange = { value ->
+                value.filter { it.isDigit() }.toLongOrNull()?.let {
+                    input = input.copy(annualIncomeCents = it * 100L)
+                }
+            },
+            label = { Text(localized("Annual income (USD)", "Ingreso anual (USD)", language)) },
+            singleLine = true,
+            modifier = Modifier.fillMaxWidth()
         )
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth().padding(4.dp)) {
-            CharityCareFilterChip(
-                selected = inputState.hospitalType == HospitalType.NONPROFIT_501C3,
-                onSelected = { inputState = inputState.copy(hospitalType = HospitalType.NONPROFIT_501C3) },
-                label = { Text(localized("Nonprofit (501(c)(3))", "Sin fines de lucro (501(c)(3))", language)) }
-            )
-            CharityCareFilterChip(
-                selected = inputState.hospitalType == HospitalType.FOR_PROFIT,
-                onSelected = { inputState = inputState.copy(hospitalType = HospitalType.FOR_PROFIT) },
-                label = { Text(localized("For-profit", "Con fines de lucro", language)) }
-            )
-            CharityCareFilterChip(
-                selected = inputState.hospitalType == HospitalType.GOVERNMENT,
-                onSelected = { inputState = inputState.copy(hospitalType = HospitalType.GOVERNMENT) },
-                label = { Text(localized("Government", "Gobierno", language)) }
-            )
+        Text(
+            text = localized("Hospital type", "Tipo de hospital", language),
+            style = MaterialTheme.typography.titleSmall
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            HospitalType.entries.forEach { type ->
+                CharityCareFilterChip(
+                    selected = input.hospitalType == type,
+                    onSelected = { input = input.copy(hospitalType = type) },
+                    label = type.label(language)
+                )
+            }
         }
 
         CharityEligibilityResult(
-            result = assessCharityCare(inputState),
+            result = assessCharityCare(input),
             onRequestLetter = { showLetter = true },
             language = language
         )
 
         if (showLetter) {
-            CharityCareFapLetter(inputState, language) { showLetter = false }
+            CharityCareFapLetter(input, language) { showLetter = false }
         }
     }
 }
 
 @Composable
-fun CharityCareFilterChip(selected: Boolean, onSelected: () -> Unit, label: Text) {
-    Chip(selected = selected, onClick = onSelected, label = label)
+fun CharityCareFilterChip(selected: Boolean, onSelected: () -> Unit, label: String) {
+    FilterChip(selected = selected, onClick = onSelected, label = { Text(label) })
 }
 
 @Composable
 fun CharityEligibilityResult(result: CharityScreenerResult, onRequestLetter: () -> Unit, language: V13Language) {
-    ElevatedCard(modifier = Modifier.fillMaxWidth().padding(8.dp)) {
+    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(12.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
@@ -117,9 +108,16 @@ fun CharityEligibilityResult(result: CharityScreenerResult, onRequestLetter: () 
                 style = MaterialTheme.typography.titleMedium
             )
             Text(text = result.reason(language), style = MaterialTheme.typography.bodyMedium)
-            LinearProgressIndicator(style = LinearProgressIndicatorStyle.Outlined, max = 100, value = result.discountBandPct)
+            LinearProgressIndicator(
+                progress = { result.discountBandPct / 100f },
+                modifier = Modifier.fillMaxWidth()
+            )
             Text(
-                text = localized("Illustrative discount: ${result.discountBandPct}%", "Descuento ilustrativo: ${result.discountBandPct}%", language),
+                text = localized(
+                    "Illustrative discount: ${result.discountBandPct}%",
+                    "Descuento ilustrativo: ${result.discountBandPct}%",
+                    language
+                ),
                 style = MaterialTheme.typography.labelSmall
             )
             if (result.ecaRisk) {
@@ -130,7 +128,7 @@ fun CharityEligibilityResult(result: CharityScreenerResult, onRequestLetter: () 
                 )
             }
             Button(onClick = onRequestLetter) {
-                Text(text = localized("Send FAP request letter", "Enviar carta de solicitud FAP", language))
+                Text(localized("Send FAP request letter", "Enviar carta de solicitud FAP", language))
             }
         }
     }
@@ -138,7 +136,7 @@ fun CharityEligibilityResult(result: CharityScreenerResult, onRequestLetter: () 
 
 @Composable
 fun CharityCareFapLetter(input: CharityScreenerInput, language: V13Language, onClose: () -> Unit) {
-    ElevatedCard(modifier = Modifier.fillMaxWidth().padding(8.dp)) {
+    ElevatedCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(text = fapRequestLetter(input, language), style = MaterialTheme.typography.bodyMedium)
             Button(onClick = onClose) {
