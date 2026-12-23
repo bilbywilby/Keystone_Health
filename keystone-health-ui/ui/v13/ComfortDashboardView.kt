@@ -11,6 +11,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -23,7 +24,7 @@ fun ComfortDashboardView(
     onStateChange: (ComfortPreferencesState) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
-    LazyColumn(modifier = modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    LazyColumn(modifier = modifier.testTag("v13-comfort").padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         item {
             Text(
                 localized("Comfort Dashboard", "Panel de apoyo", language),
@@ -32,7 +33,7 @@ fun ComfortDashboardView(
         }
         item {
             Text(localized("Text size", "Tamaño del texto", language), style = MaterialTheme.typography.titleSmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(modifier = Modifier.testTag("v13-text-scale"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 ComfortTextScale.entries.forEach { scale ->
                     androidx.compose.material3.FilterChip(
                         selected = textScale == scale,
