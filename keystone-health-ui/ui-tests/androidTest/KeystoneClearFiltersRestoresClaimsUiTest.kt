@@ -108,7 +108,7 @@ class KeystoneClearFiltersRestoresClaimsUiTest {
 
         // Toggle off RA2 chip and clear search input text
         composeTestRule.onNodeWithText("RA2").performClick()
-        searchField.performTextClearance()
+        composeTestRule.onNodeWithContentDescription("Clear search query").performClick()
 
         // Confirm full claim set is restored
         composeTestRule.assertClaimDisplayed("CLM-2001")

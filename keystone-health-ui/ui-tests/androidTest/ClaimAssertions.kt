@@ -6,6 +6,8 @@ package com.keystone.health.ui.audit
 
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -24,6 +26,12 @@ private fun claimMatcher(claimId: String): SemanticsMatcher =
  * own scrollable ancestor. Never throws; callers decide how to assert.
  */
 fun ComposeContentTestRule.tryScrollTo(matcher: SemanticsMatcher) {
+    try {
+        onNodeWithTag("claim-audit-feed").performScrollToNode(matcher)
+        return
+    } catch (_: AssertionError) {
+        // fall through
+    }
     try {
         onNode(hasScrollToNodeAction()).performScrollToNode(matcher)
         return

@@ -126,6 +126,7 @@ fun ClaimAuditSearchAndSortHeader(
     modifier: Modifier = Modifier
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
+    val keyboardController = androidx.compose.ui.platform.LocalSoftwareKeyboardController.current
 
     val activeQuery = textFieldState.text.toString().trim()
     val filteredSuggestions = remember(recentSuggestions, activeQuery) {
@@ -158,6 +159,7 @@ fun ClaimAuditSearchAndSortHeader(
             onSearch = { submitted ->
                 onCommitQuery(submitted)
                 expanded = false
+                keyboardController?.hide()
             },
             active = expanded,
             onActiveChange = { expanded = it },

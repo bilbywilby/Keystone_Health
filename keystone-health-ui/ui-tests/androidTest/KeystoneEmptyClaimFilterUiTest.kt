@@ -99,7 +99,7 @@ class KeystoneEmptyClaimFilterUiTest {
 
         // Clearing filter and search restores records
         composeTestRule.onNodeWithText("RA2").performClick()
-        searchField.performTextClearance()
+        composeTestRule.onNodeWithContentDescription("Clear search query").performClick()
         composeTestRule.assertClaimDisplayed("CLM-3001")
         composeTestRule.assertClaimDisplayed("CLM-3002")
     }
