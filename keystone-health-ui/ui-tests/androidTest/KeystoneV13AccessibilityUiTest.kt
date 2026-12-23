@@ -10,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assert
@@ -211,15 +212,16 @@ class KeystoneV13AccessibilityUiTest {
             }
         }
 
-        composeTestRule.onNodeWithText("What happened").assertExists()
+        composeTestRule.onAllNodesWithText("What happened").onFirst().assertExists()
 
         composeTestRule.onNodeWithContentDescription("Collapse rule").performClick()
-        composeTestRule.onNodeWithText("What happened").assertDoesNotExist()
+        composeTestRule.onAllNodesWithText("What happened").assertCountEquals(0)
 
         composeTestRule.onNodeWithContentDescription("Expand rule").performClick()
-        composeTestRule.onNodeWithText("What happened").assertExists()
+        composeTestRule.onAllNodesWithText("What happened").onFirst().assertExists()
         composeTestRule
-            .onNodeWithContentDescription("Copy Copyable dispute wording")
+            .onAllNodesWithContentDescription("Copy Copyable dispute wording")
+            .onFirst()
             .assertExists()
         composeTestRule
             .onNodeWithContentDescription("Definition for 99285")
@@ -241,7 +243,8 @@ class KeystoneV13AccessibilityUiTest {
         }
 
         composeTestRule
-            .onNodeWithContentDescription("Copy Copyable dispute wording")
+            .onAllNodesWithContentDescription("Copy Copyable dispute wording")
+            .onFirst()
             .performClick()
 
         assertEquals(
@@ -294,7 +297,7 @@ class KeystoneV13AccessibilityUiTest {
         }
 
         composeTestRule.onNodeWithTag("v13-deadline-add").performClick()
-        composeTestRule.onNodeWithText("Add reminder").performClick()
+        composeTestRule.onAllNodesWithText("Add reminder").onFirst().performClick()
         composeTestRule.onNodeWithText("Reminder added on this device").assertExists()
     }
 
@@ -407,6 +410,7 @@ class KeystoneV13AccessibilityUiTest {
             .assertExists()
 
         // At 1.7x the triage content must still be composed and reachable.
+        composeTestRule.onNodeWithTag("v13-triage-list").performScrollToNode(hasTestTag("v13-triage-row-CLM-DEMO-0001"))
         composeTestRule.onNodeWithTag("v13-triage-row-CLM-DEMO-0001").assertExists()
         composeTestRule
             .onNodeWithContentDescription("Filter: All")

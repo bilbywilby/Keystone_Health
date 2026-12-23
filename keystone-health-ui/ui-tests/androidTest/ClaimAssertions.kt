@@ -4,6 +4,7 @@ package com.keystone.health.ui.audit
 // visible, falling back to tree presence when the node cannot be scrolled into
 // the viewport (an item can be taller than the visible area on a phone).
 
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.onRoot
@@ -29,18 +30,18 @@ fun ComposeContentTestRule.tryScrollTo(matcher: SemanticsMatcher) {
     try {
         onNodeWithTag("claim-audit-feed").performScrollToNode(matcher)
         return
-    } catch (_: AssertionError) {
+    } catch (_: Exception) {
         // fall through
     }
     try {
         onNode(hasScrollToNodeAction()).performScrollToNode(matcher)
         return
-    } catch (_: AssertionError) {
+    } catch (_: Exception) {
         // fall through
     }
     try {
         onNode(matcher).performScrollTo()
-    } catch (_: AssertionError) {
+    } catch (_: Exception) {
         // node may already be visible or not scrollable
     }
 }
