@@ -41,6 +41,9 @@ class MainActivityResetUndoFreshScenarioTest {
         store.resetToDefaults()
         store.saveThemeMode(ThemeModeOption.DARK)
         store.saveDynamicColor(false)
+        // The activity was launched before the seed above; recreate so the UI
+        // starts from the seeded state instead of stale persisted values.
+        composeTestRule.activityRule.scenario.recreate()
     }
 
     @After

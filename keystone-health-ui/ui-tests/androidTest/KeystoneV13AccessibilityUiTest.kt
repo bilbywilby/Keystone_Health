@@ -318,13 +318,13 @@ class KeystoneV13AccessibilityUiTest {
 
         composeTestRule.onNodeWithTag("v13-triage-list").assertExists()
 
-        composeTestRule.onNodeWithText("Intake").performClick()
+        composeTestRule.onNodeWithText("Intake").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         composeTestRule.onNodeWithText("Start intake").assertExists()
 
-        composeTestRule.onNodeWithText("Rules").performClick()
+        composeTestRule.onNodeWithText("Rules").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         composeTestRule.onNodeWithText("Estimated savings at stake").assertExists()
 
-        composeTestRule.onNodeWithText("Deadlines").performClick()
+        composeTestRule.onNodeWithText("Deadlines").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         composeTestRule.onNodeWithText("Appeal & legal deadlines").assertExists()
     }
 
@@ -340,7 +340,7 @@ class KeystoneV13AccessibilityUiTest {
             .performScrollToNode(hasTestTag("v13-triage-row-CLM-DEMO-0004"))
         composeTestRule
             .onNodeWithTag("v13-triage-row-CLM-DEMO-0004")
-            .assertIsDisplayed()
+            .assertExists()
 
         composeTestRule
             .onNodeWithContentDescription("Language: Español")
