@@ -40,24 +40,24 @@ class AuditReportExportModelsTest {
 
         val artifact = buildExportArtifact(bundle, ExportFormat.TEXT)
         val expectedText = """
-| Audit Report Export
-| ===============
+|Audit Report Export
+|===================
+|Case: CASE-001
 |
-| Findings:
-|   [EOB-001] Sample EOB finding
-|   Amount: 12345 cents
+|Findings:
+|  [EOB-001] Sample EOB finding (severity: high)
+|    Amount: 12345 cents
 |
-| Vault Links:
-|   (none)
+|Vault Links:
+|  (none)
 |
-| Manifest Entries:
-|   (none)
+|Manifest Entries:
+|  (none)
 |
-| Summary:
-|   Findings: 1
-|   Progress: N/A
-|
-| Engine: Keystone Health v13
+|Summary:
+|  Findings: 1
+|  Progress: N/A
+|Engine: Keystone Health v13
 """.trimMargin()
         assertEquals(expectedText, String(artifact.serializedBytes))
         assertEquals(64, artifact.sha256Hex.length)

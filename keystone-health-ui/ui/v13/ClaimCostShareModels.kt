@@ -98,7 +98,7 @@ object CostShareComparator {
         // Deadline comparison
         val leftDeadline = left.deadline ?: left.effectiveDate ?: 0L
         val rightDeadline = right.deadline ?: right.effectiveDate ?: 0L
-        deadlineDelta = if (leftDeadline != 0L && rightDeadline != 0L) {
+        deadlineDelta = if (leftDeadline != 0L && rightDeadline != 0L && rightDeadline != leftDeadline) {
             rightDeadline - leftDeadline
         } else {
             null
@@ -133,15 +133,17 @@ object CostShareComparator {
             if (shareDelta != 0L) flags.add(CostShareDeltaFlag.PATIENT_SHARE_CHANGED)
             if (leftDeadline != rightDeadline) flags.add(CostShareDeltaFlag.DEADLINE_CHANGED)
 
-            diffs.add(CostShareLineDiff(
-                lineKey = key,
-                left = l,
-                right = r,
-                billedDeltaCents = billedDelta,
-                allowedDeltaCents = allowedDelta,
-                patientShareDeltaCents = shareDelta,
-                flags = flags.toSet()
-            ))
+            if (flags.isNotEmpty()) {
+                diffs.add(CostShareLineDiff(
+                    lineKey = key,
+                    left = l,
+                    right = r,
+                    billedDeltaCents = billedDelta,
+                    allowedDeltaCents = allowedDelta,
+                    patientShareDeltaCents = shareDelta,
+                    flags = flags.toSet()
+                ))
+            }
         }
 
         return CostShareComparison(
@@ -160,11 +162,7 @@ object CostShareComparator {
         val absValue = BigDecimal.valueOf(kotlin.math.abs(cents), 2)
             .setScale(2, RoundingMode.HALF_UP)
             .toPlainString()
-        val sign = when {
-            cents > 0L -> "+"
-            cents < 0L -> "-"
-            else -> ""
-        }
+        val sign = if (cents < 0L) "-" else ""
         return "$sign$$absValue"
     }
 
@@ -174,7 +172,7 @@ object CostShareComparator {
         val mod = line.modifier.trim().uppercase(java.util.Locale.ROOT)
         val datePart = line.serviceDateEpochDay?.toString() ?: "NA"
         val idPart = line.lineId.trim()
-        return if (idPart.isNotEmpty()) "$idPart|$code|$mod|$datePart" else "$code|$mod|$datePart"
+        return if (idPart.isNotEmpty()) idPart else "$code|$mod|$datePart"
     }
 
     /** Determine if a comparison is significant (has any non-zero deltas). */

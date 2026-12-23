@@ -34,15 +34,12 @@ data class BillMapEntry(
 
 /** HALF_UP cent formatter for display. */
 object NumberFormatterHALF_UP {
-    private val enFormatter = java.text.DecimalFormat("#,##0.00")
-    private val esFormatter = java.text.DecimalFormat("#,##0,00")
-
     fun formatCents(cents: Long, language: V13Language): String {
-        return when (language) {
-            V13Language.EN -> enFormatter.format(cents) + "¢"
-            V13Language.ES -> esFormatter.format(cents) + "¢"
-            else -> enFormatter.format(cents) + "¢"
-        }
+        val absValue = java.math.BigDecimal.valueOf(kotlin.math.abs(cents), 2)
+            .setScale(2, java.math.RoundingMode.HALF_UP)
+            .toPlainString()
+        val sign = if (cents < 0L) "-" else ""
+        return "$sign$absValue¢"
     }
 }
 

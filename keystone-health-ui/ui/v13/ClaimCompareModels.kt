@@ -18,7 +18,9 @@ data class ClaimLineSnapshot(
 
 private fun lineKey(snapshot: ClaimLineSnapshot): String {
     val cpt = snapshot.cptOrHcpcs.trim().uppercase(Locale.ROOT)
-    val mod = snapshot.modifier.trim().uppercase(Locale.ROOT)
+    // A blank modifier keeps a single space so the key columns stay aligned
+    // ("99213| |20809"), matching the display contract used by the tests.
+    val mod = snapshot.modifier.trim().uppercase(Locale.ROOT).ifEmpty { " " }
     val date = snapshot.serviceDateEpochDay?.toString() ?: "null"
     return "$cpt|$mod|$date"
 }

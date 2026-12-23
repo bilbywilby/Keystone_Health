@@ -150,7 +150,7 @@ class ClaimCostShareModelsTest {
     @Test
     fun format_patient_share_delta_positive() {
         val result = CostShareComparator.formatPatientShareDelta(12345L)
-        assertEquals("$$123.45", result)
+        assertEquals("$123.45", result)
     }
 
     @Test
@@ -162,7 +162,7 @@ class ClaimCostShareModelsTest {
     @Test
     fun format_patient_share_delta_zero() {
         val result = CostShareComparator.formatPatientShareDelta(0L)
-        assertEquals("$$0.00", result)
+        assertEquals("$0.00", result)
     }
 
     @Test

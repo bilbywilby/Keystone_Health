@@ -37,7 +37,7 @@ fun buildExportArtifact(bundle: AuditReportBundle, format: ExportFormat, include
 private fun esc(s: String): String = buildString { for (c in s) when (c) { '\\' -> append("\\\\"); '"' -> append("\\\""); '\n' -> append("\\n"); '\r' -> append("\\r"); '\t' -> append("\\t"); else -> append(c) } }
 private fun serializeText(findings: List<AuditFindingRef>, vaultLinks: List<VaultChecklistLink>, manifestEntries: List<ManifestDigestEntry>, readinessSnapshot: AppealReadinessSnapshot?, bundle: AuditReportBundle): Pair<ByteArray, List<String>> {
     val lines = mutableListOf("Audit Report Export","===================","Case: ${bundle.caseId}","","Findings:")
-    if (findings.isEmpty()) lines += "  (none)" else findings.forEach { f -> lines += "  [${f.code}] ${f.summaryEn}"; if (f.amountCents != null) lines += "    Amount: ${f.amountCents} cents" }
+    if (findings.isEmpty()) lines += "  (none)" else findings.forEach { f -> lines += "  [${f.code}] ${f.summaryEn} (severity: ${f.severity})"; if (f.amountCents != null) lines += "    Amount: ${f.amountCents} cents" }
     lines += ""; lines += "Vault Links:"; if (vaultLinks.isEmpty()) lines += "  (none)" else vaultLinks.forEach { l -> lines += "  [${l.docId}] ${l.itemId} (primary=${l.isPrimary})" }
     lines += ""; lines += "Manifest Entries:"; if (manifestEntries.isEmpty()) lines += "  (none)" else manifestEntries.forEach { e -> lines += "  ${e.relativePath} -> ${e.sha256Hex.take(16)}..." }
     lines += ""; lines += "Summary:"; lines += "  Findings: ${findings.size}"
@@ -46,7 +46,7 @@ private fun serializeText(findings: List<AuditFindingRef>, vaultLinks: List<Vaul
 }
 private fun serializeMarkdown(findings: List<AuditFindingRef>, vaultLinks: List<VaultChecklistLink>, manifestEntries: List<ManifestDigestEntry>, readinessSnapshot: AppealReadinessSnapshot?, bundle: AuditReportBundle): Pair<ByteArray, List<String>> {
     val lines = mutableListOf("# Audit Report Export","","- Case: `${bundle.caseId}`","","## Findings")
-    if (findings.isEmpty()) lines += "_None_" else findings.forEach { f -> lines += "### [${f.code}] ${f.summaryEn}"; if (f.amountCents != null) lines += "- Amount: ${f.amountCents} cents"; if (f.citation.isNotBlank()) lines += "- Citation: ${f.citation}" }
+    if (findings.isEmpty()) lines += "_None_" else findings.forEach { f -> lines += "### [${f.code}] ${f.summaryEn} (severity: ${f.severity})"; if (f.amountCents != null) lines += "- Amount: ${f.amountCents} cents"; if (f.citation.isNotBlank()) lines += "- Citation: ${f.citation}" }
     lines += ""; lines += "## Vault Links"; if (vaultLinks.isEmpty()) lines += "_None_" else vaultLinks.forEach { l -> lines += "- `${l.docId}` / `${l.itemId}` (primary=${l.isPrimary})" }
     lines += ""; lines += "## Manifest"; if (manifestEntries.isEmpty()) lines += "_None_" else manifestEntries.forEach { e -> lines += "- `${e.relativePath}` -> `${e.sha256Hex.take(16)}...`" }
     lines += ""; lines += "## Summary"; lines += "- Findings: ${findings.size}"

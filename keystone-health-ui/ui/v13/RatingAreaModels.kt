@@ -181,7 +181,7 @@ fun ratingAreaVariances(
 private fun meanPct(values: List<BigDecimal>): BigDecimal {
     if (values.isEmpty()) return BigDecimal.ZERO
     val sum = values.fold(BigDecimal.ZERO) { acc, v -> acc.add(v) }
-    return sum.divide(BigDecimal(values.size), 6, RoundingMode.HALF_UP)
+    return sum.divide(BigDecimal(values.size), 2, RoundingMode.HALF_UP)
 }
 
 /**
