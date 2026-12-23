@@ -1,0 +1,88 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://keystone-health.local/schemas/curated_ledger_record.schema.json",
+  "title": "Keystone Data Pond Curated Ledger Record",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "record_hash_id",
+    "subject_pseudonym",
+    "statute_domain",
+    "statute_ref",
+    "variance_pct",
+    "variance_tier",
+    "billed_decimal",
+    "benchmark_decimal",
+    "legal_adjudication_status",
+    "notes"
+  ],
+  "properties": {
+    "record_hash_id": { "type": "string", "pattern": "^hmac256:[0-9a-f]{24,64}$" },
+    "subject_pseudonym": { "type": "string", "pattern": "^hmac256:[0-9a-f]{24,64}$" },
+    "statute_domain": { "enum": ["FDCPA", "NSA", "PA_5525A", "FCEUA", "IRC_501R"] },
+    "statute_ref": { "type": "string", "minLength": 1 },
+    "variance_pct": { "type": "string", "pattern": "^-?[0-9]+\\.[0-9]{2}$" },
+    "variance_tier": { "enum": ["pass", "potential_audit", "critical_overcharge", "unscored"] },
+    "billed_decimal": { "type": "string", "pattern": "^-?[0-9]+(\\.[0-9]+)?$" },
+    "benchmark_decimal": { "type": "string", "pattern": "^-?[0-9]+(\\.[0-9]+)?$" },
+    "legal_adjudication_status": { "const": "unadjudicated_variance_only" },
+    "notes": { "type": "string" },
+    "tags": { "type": "array", "items": { "type": "string" } }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "statute_domain": { "const": "FDCPA" } } },
+      "then": {
+        "properties": {
+          "collector_role": { "enum": ["third_party_agency", "debt_buyer", "attorney_collector", "unknown"] },
+          "validation_notice_sent": { "type": ["boolean", "null"] },
+          "dispute_window_flag": { "enum": ["within_30d", "expired", "unknown"] },
+          "representation_flags": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "statute_domain": { "const": "NSA" } } },
+      "then": {
+        "properties": {
+          "service_category": { "enum": ["emergency", "non_emergency_ancillary", "air_ambulance", "other"] },
+          "qpa_decimal": { "type": ["string", "null"], "pattern": "^-?[0-9]+(\\.[0-9]+)?$" },
+          "idr_eligible": { "type": ["boolean", "null"] },
+          "balance_bill_prohibited_flag": { "type": ["boolean", "null"] }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "statute_domain": { "const": "PA_5525A" } } },
+      "then": {
+        "properties": {
+          "service_date_iso": { "type": "string", "format": "date" },
+          "accrual_date_iso": { "type": "string", "format": "date" },
+          "limitations_window_years": { "type": "integer", "minimum": 1 },
+          "tolling_indicator": { "enum": ["none", "claimed", "unknown"] }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "statute_domain": { "const": "FCEUA" } } },
+      "then": {
+        "properties": {
+          "incorporates_fdcpa": { "type": "boolean" },
+          "unfair_practice_codes": { "type": "array", "items": { "type": "string" } },
+          "state_action_ref": { "type": "string" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "statute_domain": { "const": "IRC_501R" } } },
+      "then": {
+        "properties": {
+          "hospital_org_hash": { "type": "string" },
+          "fap_screening_status": { "enum": ["screened", "pending", "not_documented", "unknown"] },
+          "eca_flag": { "enum": ["none_observed", "potential_eca", "unknown"] },
+          "agb_cap_decimal": { "type": ["string", "null"], "pattern": "^-?[0-9]+(\\.[0-9]+)?$" }
+        }
+      }
+    }
+  ]
+}
