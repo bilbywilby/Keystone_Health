@@ -39,6 +39,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -50,6 +51,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -73,31 +76,26 @@ fun ClaimAuditCard(
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            Text(
+                text = claim.providerName,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = "${claim.carrierName} • ${claim.ratingArea} • Service ${claim.serviceDate} • ${claim.claimId}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = claim.providerName,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = "${claim.carrierName} • ${claim.ratingArea} • Service ${claim.serviceDate} • ${claim.claimId}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(8.dp))
-
                 FilterChip(
                     selected = true,
                     onClick = { onInspectDetails(claim) },
@@ -130,6 +128,27 @@ fun ClaimAuditCard(
                         contentDescription = "Claim status ${claim.status.label}. Tap to inspect details."
                     }
                 )
+
+                if (claim.appealDeadline.isNotBlank()) {
+                    val daysLeft = remember(claim.appealDeadline) {
+                        runCatching {
+                            ChronoUnit.DAYS.between(LocalDate.now(), LocalDate.parse(claim.appealDeadline))
+                        }.getOrNull()
+                    }
+                    Text(
+                        text = when {
+                            daysLeft == null -> "Appeal by ${claim.appealDeadline}"
+                            daysLeft >= 0 -> "Appeal by ${claim.appealDeadline} (${daysLeft}d left)"
+                            else -> "Appeal deadline passed (${claim.appealDeadline})"
+                        },
+                        style = MaterialTheme.typography.labelMedium,
+                        color = if (daysLeft != null && daysLeft <= 14) {
+                            MaterialTheme.colorScheme.error
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                    )
+                }
             }
 
             Row(
