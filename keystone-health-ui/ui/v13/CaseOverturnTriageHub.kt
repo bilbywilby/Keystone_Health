@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -225,9 +226,11 @@ private fun TriageFilterStrip(
                     selected = filter == option,
                     onClick = { onFilterChange(option) },
                     label = { Text(option.label(language)) },
-                    modifier = Modifier.semantics {
-                        contentDescription = "Filter: ${option.label(language)}"
-                    }
+                    modifier = Modifier
+                        .heightIn(min = 48.dp)
+                        .semantics {
+                            contentDescription = "Filter: ${option.label(language)}"
+                        }
                 )
             }
         }
@@ -318,7 +321,8 @@ private fun TriageDetail(
         modifier = Modifier
             .fillMaxSize()
             .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(16.dp)
+            .testTag("v13-triage-detail"),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (onBack != null) {

@@ -214,10 +214,10 @@ class KeystoneV13AccessibilityUiTest {
 
         composeTestRule.onAllNodesWithText("What happened").onFirst().assertExists()
 
-        composeTestRule.onNodeWithContentDescription("Collapse rule").performClick()
+        composeTestRule.onAllNodesWithContentDescription("Collapse rule").onFirst().performClick()
         composeTestRule.onAllNodesWithText("What happened").assertCountEquals(0)
 
-        composeTestRule.onNodeWithContentDescription("Expand rule").performClick()
+        composeTestRule.onAllNodesWithContentDescription("Expand rule").onFirst().performClick()
         composeTestRule.onAllNodesWithText("What happened").onFirst().assertExists()
         composeTestRule
             .onAllNodesWithContentDescription("Copy Copyable dispute wording")
@@ -298,7 +298,7 @@ class KeystoneV13AccessibilityUiTest {
 
         composeTestRule.onNodeWithTag("v13-deadline-add").performClick()
         composeTestRule.onAllNodesWithText("Add reminder").onFirst().performClick()
-        composeTestRule.onNodeWithText("Reminder added on this device").assertExists()
+        composeTestRule.onAllNodesWithText("Reminder added on this device").onFirst().assertExists()
     }
 
     // ---- Hub ----
