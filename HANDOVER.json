@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-18T19:06:18.412472Z",
+  "generated_at": "2026-12-23T14:24:38Z",
   "pickup_for": "Keystone Health monorepo work",
   "device": {
     "model": "Pixel 10a",
@@ -12,7 +12,7 @@
     "name": "Keystone_Health",
     "remote": "https://github.com/bilbywilby/Keystone_Health.git",
     "branch": "main",
-    "head": "51f59a709212b5dd3b48ddee530776df8c428880",
+    "head": "19ea004bb4cd3280e50d2e0143248a9f8c48204d",
     "folded_subtrees": [
       "keystone-health-ui",
       "keystone-audit",
@@ -32,7 +32,28 @@
       "pa_health_audits",
       "pa_audit"
     ],
-    "manifest": "MANIFEST.sha256 (single root ledger; verify with LC_ALL=C sha256sum -c MANIFEST.sha256)"
+    "manifest": "MANIFEST.sha256 (single root ledger; verify with python3 scripts/verify_manifest.py .)"
+  },
+  "android_app": {
+    "path": "keystone-health-ui/",
+    "version_name": "1.2.0",
+    "version_code": 4,
+    "package": "com.keystone.health (debug: com.keystone.health.debug)",
+    "toolchain": "Gradle 9.9.4 wrapper, AGP 9.5.0 (built-in Kotlin), Compose plugin 2.4.21, Chaquopy 17.2.0 (Python 3.12), compileSdk 36 / build-tools 36.0.0 / minSdk 26",
+    "v13_hub_addons": [
+      "Rate Filing Explorer",
+      "Hospital Price Transparency (MRF) Lookup",
+      "Findings Triage Inbox",
+      "No Surprises Act IDR Navigator",
+      "FAP Policy Atlas",
+      "Case Timeline Loom",
+      "Research Notebook",
+      "Compliance Radar",
+      "Outcome Analytics",
+      "Payer Complaint Tracker"
+    ],
+    "debug_apk": "/data/user/0/ai.antigem/files/home/APKs/keystone-health-debug.apk",
+    "debug_apk_sha256": "6d165d0c85d656a967766c667c39d946e137977972c2a3bc307cbcda5c4c4880"
   },
   "signing": {
     "keystore": "/data/user/0/ai.antigem/files/home/keys/keystone-release.p12",
@@ -45,14 +66,17 @@
     "warning": "BACK UP the keystore and password offline; without them the app can never be updated under the same identity."
   },
   "verification_gates": {
-    "android_build": "cd ~/Keystone_Health/keystone-health-ui && ./gradlew :app:assembleDebug",
-    "android_unit_tests": "cd ~/Keystone_Health/keystone-health-ui && ./gradlew :app:testDebugUnitTest",
-    "python_gate": "cd ~/Keystone_Health/keystone-health && python3 -m pytest tests/ -v 2>&1 | tail -5",
-    "kotlin_suites": "cd ~/Keystone_Health/keystone-health-ui && bash run_kotlin_tests.sh",
-    "audit_engine": "cd ~/Keystone_Health && python3 audit_engine.py --help",
-    "manifest": "cd ~/Keystone_Health && LC_ALL=C sha256sum -c MANIFEST.sha256 --quiet"
+    "manifest": "cd ~/Keystone_Health && python3 scripts/verify_manifest.py .",
+    "python_gate": "cd ~/Keystone_Health && make check   # manifest verify + pytest + script self-tests",
+    "android_build": "cd ~/Keystone_Health/keystone-health-ui && ./gradlew :app:assembleDebug -Pandroid.aapt2FromMavenOverride=$PREFIX/bin/aapt2",
+    "android_unit_tests": "cd ~/Keystone_Health/keystone-health-ui && ./gradlew :app:testDebugUnitTest -Pandroid.aapt2FromMavenOverride=$PREFIX/bin/aapt2",
+    "release_gate": "cd ~/Keystone_Health && python3 scripts/verify_release_gate.py --repo-root . --provenance <pond>/manifests/provenance.jsonl --apk ~/APKs/keystone-health-debug.apk --apk-sha256 <64-hex>"
   },
   "open_items": [
+    {
+      "id": "release-signing",
+      "detail": "Signed release APK needs the KH_KS_* secrets (keystore base64, alias, store/key passwords) in GitHub Actions; debug APK only otherwise."
+    },
     {
       "id": "v1.3-branch",
       "detail": "fix/overturn-v13-sqlite-flake has unrelated history to main; the WAL-retry flake fix is verified (25 clean concurrency runs, 423 tests OK) and awaits a merge strategy decision."
@@ -64,14 +88,16 @@
     {
       "id": "nested-ignores",
       "detail": "Folded subtrees keep their own .gitignore files; the root manifest covers everything."
+    },
+    {
+      "id": "dependabot-stale",
+      "detail": "Remote dependabot branches for .github workflows target deleted files; their upgrades are applied directly in main (42e900a) and the Gradle 9 wrapper migration is complete (AGP 9.5.0)."
     }
   ],
   "next_steps": [
-    "Android APK build: debug APK built for keystone-health-audit project (sdk setup in progress)",
-    "Back up ~/keys/keystone-release.p12 and its password offline if not already done.",
+    "Configure KH_KS_* secrets and run the release workflow to produce a signed APK/AAB.",
+    "Merge or close fix/overturn-v13-sqlite-flake once a history strategy is chosen.",
     "Populate keystone_data_pond or remove the empty repo.",
-    "Merge fix/overturn-v13-sqlite-flake into main (WAL-retry flake fix verified 25/25 clean runs).",
-    "Integrate Python audit engine (schema.py, audit_engine.py, test_claim_fixtures.py) into the Android app's CLI workflow.",
-    "Populate the AntiGem mini app with Material 3 add-ons from KeystoneM3AddOns2.kt."
+    "Keep MANIFEST.sha256 refreshed after every tracked change: python3 scripts/verify_manifest.py ."
   ]
 }

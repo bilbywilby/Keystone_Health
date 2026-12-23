@@ -11,6 +11,13 @@
 - **Generate letters & checklists** — dispute/appeal/financial-assistance templates you can review and send yourself.
 - **Use on-device tools** — Android (Material 3) UI and mini-apps designed to work with synthetic/test data and keep sensitive data local.
 
+## Android app (Material 3)
+
+The Compose app (`keystone-health-ui/`) is at **v1.2.0** and its v13 hub now includes ten research/audit add-ons:
+
+- Rate Filing Explorer · Hospital Price Transparency (MRF) Lookup · Findings Triage Inbox · No Surprises Act IDR Navigator · FAP Policy Atlas
+- Case Timeline Loom · Research Notebook · Compliance Radar · Outcome Analytics · Payer Complaint Tracker
+
 ## Quick start
 
 ### Download a release (recommended for most users)
@@ -40,6 +47,24 @@ python3 -m pip install -r requirements-ci.txt
 make check   # manifest verify + Python tests + script self-tests
 # or: PYTHONPATH=. python3 -m pytest -q tests
 ```
+
+### Build the Android app (Material 3)
+
+Requires JDK 17 and an Android SDK (build-tools 36, platform 36). The project uses the Gradle wrapper (**Gradle 9.9.4**) with **AGP 9.5.0** (built-in Kotlin) and Chaquopy 17.2.0 (Python 3.12):
+
+```sh
+cd keystone-health-ui
+./gradlew :app:assembleDebug          # debug APK
+./gradlew :app:testDebugUnitTest      # JVM unit tests (313 tests)
+```
+
+On Termux/arm64, add the aarch64 AAPT2 override:
+
+```sh
+./gradlew :app:assembleDebug -Pandroid.aapt2FromMavenOverride="$PREFIX/bin/aapt2"
+```
+
+The debug APK is written to `keystone-health-ui/app/build/outputs/apk/debug/app-debug.apk`.
 
 ### Build / verify the Kotlin contract
 
