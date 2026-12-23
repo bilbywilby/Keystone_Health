@@ -88,7 +88,7 @@ fun ClaimAuditCard(
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = "${claim.carrierName} • ${claim.ratingArea} • DOS ${claim.serviceDate} • ${claim.claimId}",
+                        text = "${claim.carrierName} • ${claim.ratingArea} • Service ${claim.serviceDate} • ${claim.claimId}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -137,20 +137,28 @@ fun ClaimAuditCard(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 MetricCell(
-                    label = "Billed",
+                    label = "Hospital billed",
                     value = formatUsdCents(claim.totalBilledCents),
                     modifier = Modifier.weight(1f)
                 )
                 MetricCell(
-                    label = "Allowed",
+                    label = "Plan allowed",
                     value = formatUsdCents(claim.totalAllowedCents),
                     modifier = Modifier.weight(1f)
                 )
                 MetricCell(
-                    label = "Patient Resp.",
+                    label = "You may owe",
                     value = formatUsdCents(claim.patientResponsibilityCents),
                     highlight = claim.status == AuditStatus.FLAGGED_OVERCHARGE,
                     modifier = Modifier.weight(1f)
+                )
+            }
+
+            if (claim.status == AuditStatus.FLAGGED_OVERCHARGE) {
+                Text(
+                    text = "This bill may be higher than it should be. Open the details to review it.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error
                 )
             }
 
@@ -251,7 +259,7 @@ fun ClaimAuditCard(
                             contentDescription = "Start appeal packet for claim ${claim.claimId}"
                         }
                     ) {
-                        Text("Prep appeal packet")
+                        Text("Prepare appeal packet")
                     }
                 }
             }

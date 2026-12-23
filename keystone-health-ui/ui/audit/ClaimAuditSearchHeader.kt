@@ -162,7 +162,7 @@ fun ClaimAuditSearchAndSortHeader(
             active = expanded,
             onActiveChange = { expanded = it },
             placeholder = {
-                Text("Search CPT code, provider, or carrier")
+                Text("Search code, provider or insurer")
             },
             leadingIcon = {
                 Icon(
