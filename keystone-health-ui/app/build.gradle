@@ -113,12 +113,15 @@ android {
     sourceSets {
         main {
             java.srcDirs += ["../ui", "../src/main/kotlin"]
+            kotlin.srcDirs += ["../ui", "../src/main/kotlin"]
         }
         test {
             java.srcDirs += ["../ui-tests/jvm"]
+            kotlin.srcDirs += ["../ui-tests/jvm"]
         }
         androidTest {
             java.srcDirs += ["../ui-tests/androidTest"]
+            kotlin.srcDirs += ["../ui-tests/androidTest"]
         }
     }
 }
