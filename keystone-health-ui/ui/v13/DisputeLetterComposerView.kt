@@ -24,9 +24,13 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun DisputeLetterComposerView(
     language: V13Language = V13Language.EN,
+    seed: DisputeLetterSeed? = null,
+    initialBody: String = "",
+    onAutosaveDraft: (String) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     var template by remember { mutableStateOf(LetterTemplate.BALANCE_BILLING_NSA) }
+    var autosavedBody by remember { mutableStateOf(initialBody) }
     var claimId by remember { mutableStateOf("") }
     var providerName by remember { mutableStateOf("") }
     var cptOrHcpcs by remember { mutableStateOf("") }

@@ -2,6 +2,7 @@ package com.keystone.health.ui.v13
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -15,6 +16,11 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun ComfortDashboardView(
     language: V13Language = V13Language.EN,
+    state: ComfortPreferencesState = ComfortPreferencesState(),
+    textScale: ComfortTextScale = ComfortTextScale.NORMAL,
+    onTextScaleChange: (ComfortTextScale) -> Unit = {},
+    onLanguageChange: (V13Language) -> Unit = {},
+    onStateChange: (ComfortPreferencesState) -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     LazyColumn(modifier = modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -23,6 +29,43 @@ fun ComfortDashboardView(
                 localized("Comfort Dashboard", "Panel de apoyo", language),
                 style = MaterialTheme.typography.titleLarge
             )
+        }
+        item {
+            Text(localized("Text size", "Tamaño del texto", language), style = MaterialTheme.typography.titleSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ComfortTextScale.entries.forEach { scale ->
+                    androidx.compose.material3.FilterChip(
+                        selected = textScale == scale,
+                        onClick = { onTextScaleChange(scale) },
+                        label = { Text(scale.label(language)) }
+                    )
+                }
+            }
+        }
+        item {
+            Text(localized("Language", "Idioma", language), style = MaterialTheme.typography.titleSmall)
+            V13LanguageToggleBar(language = language, onLanguageChange = onLanguageChange)
+        }
+        item {
+            Text(localized("Display", "Pantalla", language), style = MaterialTheme.typography.titleSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                androidx.compose.material3.FilterChip(
+                    selected = state.contrastMode == ContrastMode.HIGH,
+                    onClick = {
+                        onStateChange(
+                            state.copy(
+                                contrastMode = if (state.contrastMode == ContrastMode.HIGH) ContrastMode.STANDARD else ContrastMode.HIGH
+                            )
+                        )
+                    },
+                    label = { Text(localized("High contrast", "Alto contraste", language)) }
+                )
+                androidx.compose.material3.FilterChip(
+                    selected = state.reducedMotion,
+                    onClick = { onStateChange(state.copy(reducedMotion = !state.reducedMotion)) },
+                    label = { Text(localized("Reduce motion", "Reducir movimiento", language)) }
+                )
+            }
         }
         item {
             Text(

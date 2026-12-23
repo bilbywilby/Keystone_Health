@@ -85,6 +85,7 @@ class KeystoneEmptyClaimFilterUiTest {
         val searchField = composeTestRule
             .onNode(hasSetTextAction())
 
+        composeTestRule.onNodeWithText("Filters").performClick()
         composeTestRule.onNodeWithText("RA2").performClick()
         searchField.performTextInput("NONEXISTENT-99999")
         searchField.performImeAction()

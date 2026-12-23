@@ -90,6 +90,7 @@ class KeystoneTabStatePreservationUiTest {
         searchField.performImeAction()
 
         // Apply rating area filter chip
+        composeTestRule.onNodeWithText("Filters").performClick()
         composeTestRule.onNodeWithText("RA2").performClick()
 
         // CLM-1002 no longer matches the RA2 filter

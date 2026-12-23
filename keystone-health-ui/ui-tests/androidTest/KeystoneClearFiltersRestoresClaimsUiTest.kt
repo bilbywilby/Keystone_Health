@@ -102,6 +102,7 @@ class KeystoneClearFiltersRestoresClaimsUiTest {
 
         searchField.performTextInput("CLM-2001")
         searchField.performImeAction()
+        composeTestRule.onNodeWithText("Filters").performClick()
         composeTestRule.onNodeWithText("RA2").performClick()
         composeTestRule.assertClaimDisplayed("CLM-2001")
 

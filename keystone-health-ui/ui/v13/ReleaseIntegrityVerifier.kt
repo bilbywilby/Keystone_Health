@@ -9,7 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun ReleaseIntegrityVerifier(modifier: Modifier = Modifier) {
+fun ReleaseIntegrityVerifier(language: V13Language = V13Language.EN, modifier: Modifier = Modifier) {
     Column(modifier = modifier.padding(16.dp)) {
         Text("ReleaseIntegrityVerifier", style = MaterialTheme.typography.titleMedium)
     }

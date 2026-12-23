@@ -9,7 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 
 @Composable
-fun GuidedAuditIntake(modifier: Modifier = Modifier) {
+fun GuidedAuditIntake(language: V13Language = V13Language.EN, modifier: Modifier = Modifier) {
     Column(modifier = modifier.padding(16.dp)) {
         Text("GuidedAuditIntake", style = MaterialTheme.typography.titleMedium)
     }
