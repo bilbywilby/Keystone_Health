@@ -33,7 +33,13 @@ class MainActivityDynamicColorWidthRecreationTest {
 
     @Before
     fun resetThemePreferences() {
+        // Isolate persisted theme state between tests.
+        composeRule.activity
+            .getSharedPreferences("keystone_theme_prefs", android.content.Context.MODE_PRIVATE)
+            .edit().clear().commit()
         KeystoneThemeStore(composeRule.activity).resetToDefaults()
+        // Start the UI from the final seeded state, not the launch-time values.
+        composeRule.activityRule.scenario.recreate()
     }
 
     @After

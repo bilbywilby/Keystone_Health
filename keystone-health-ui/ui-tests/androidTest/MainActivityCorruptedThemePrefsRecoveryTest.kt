@@ -37,6 +37,8 @@ class MainActivityCorruptedThemePrefsRecoveryTest {
             .putString("theme_mode", "INVALID_CORRUPTED_THEME_MODE")
             .putBoolean("dynamic_color", false)
             .commit()
+        // Start the UI from the final seeded state, not the launch-time values.
+        composeTestRule.activityRule.scenario.recreate()
     }
 
     @After

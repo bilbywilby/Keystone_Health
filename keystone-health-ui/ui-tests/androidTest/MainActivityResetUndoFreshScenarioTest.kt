@@ -35,6 +35,10 @@ class MainActivityResetUndoFreshScenarioTest {
 
     @Before
     fun seedCustomThemePreferencesBeforeTest() {
+        // Isolate persisted theme state between tests.
+        composeTestRule.activity
+            .getSharedPreferences("keystone_theme_prefs", android.content.Context.MODE_PRIVATE)
+            .edit().clear().commit()
         composeTestRule.activity.requestedOrientation =
             android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         val store = KeystoneThemeStore(composeTestRule.activity)

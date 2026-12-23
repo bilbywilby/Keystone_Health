@@ -24,9 +24,15 @@ class MainActivityDestinationRecreationTest {
 
     @Before
     fun resetThemeStoreBeforeEachTest() {
+        // Isolate persisted theme state between tests.
+        composeTestRule.activity
+            .getSharedPreferences("keystone_theme_prefs", android.content.Context.MODE_PRIVATE)
+            .edit().clear().commit()
         composeTestRule.activity.requestedOrientation =
             android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         KeystoneThemeStore(composeTestRule.activity).resetToDefaults()
+        // Start the UI from the final seeded state, not the launch-time values.
+        composeTestRule.activityRule.scenario.recreate()
     }
 
     @Test
