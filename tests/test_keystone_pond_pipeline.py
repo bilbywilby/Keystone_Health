@@ -179,6 +179,69 @@ class KeystonePondSuite(unittest.TestCase):
         manifest.write_text("deadbeef  public_pond/README.md\n", encoding="utf-8")
         self.assertFalse(self.pond_mod.verify_manifest(root))
 
+    def test_hmac_salt_rotation_preserves_tiers_and_manifest(self) -> None:
+        root = self._make_pond()
+        rows = [
+            {
+                "claim_id": f"CLM-{i}",
+                "patient_id": f"PT-{i}",
+                "statute_domain": "FDCPA",
+                "statute_ref": "15 U.S.C. 1692g",
+                "billed_amount": str(100 + i * 15),
+                "benchmark_amount": "100",
+            }
+            for i in range(1, 6)
+        ]
+        (root / "raw/rotation.jsonl").write_text(
+            "\n".join(json.dumps(r) for r in rows) + "\n", encoding="utf-8"
+        )
+
+        salt_a = b"salt-alpha-32-bytes-for-rotation"
+        salt_b = b"salt-bravo-32-bytes-for-rotation"
+
+        self.pond_mod.build_curated_and_marts(root, salt_a)
+        manifest_a = self.pond_mod.write_manifest(root)
+        self.assertTrue(self.pond_mod.verify_manifest(root))
+        digest_a = __import__('hashlib').sha256(manifest_a.read_bytes()).hexdigest()
+
+        ledger_a = [
+            json.loads(line)
+            for line in (root / "curated_ledger/ledger.jsonl").read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        self.assertEqual(len(ledger_a), 5)
+
+        env = dict(os.environ)
+        env["KEYSTONE_HMAC_SALT"] = salt_b.decode("utf-8")
+        proc = subprocess.run(
+            [sys.executable, str(SCAFFOLD_PATH), "--root", str(root), "--salt-env", "KEYSTONE_HMAC_SALT", "--verify"],
+            env=env, capture_output=True, text=True, check=False,
+        )
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+        self.assertTrue(self.pond_mod.verify_manifest(root))
+
+        manifest_b = root / "manifests/MANIFEST.sha256"
+        digest_b = __import__('hashlib').sha256(manifest_b.read_bytes()).hexdigest()
+        self.assertNotEqual(digest_a, digest_b)
+
+        ledger_b = [
+            json.loads(line)
+            for line in (root / "curated_ledger/ledger.jsonl").read_text(encoding="utf-8").splitlines()
+            if line.strip()
+        ]
+        self.assertEqual(len(ledger_b), 5)
+
+        ids_a = {r["record_hash_id"] for r in ledger_a}
+        ids_b = {r["record_hash_id"] for r in ledger_b}
+        subs_a = {r["subject_pseudonym"] for r in ledger_a}
+        subs_b = {r["subject_pseudonym"] for r in ledger_b}
+        self.assertTrue(ids_a.isdisjoint(ids_b))
+        self.assertTrue(subs_a.isdisjoint(subs_b))
+
+        tiers_a = sorted((r["variance_pct"], r["variance_tier"]) for r in ledger_a)
+        tiers_b = sorted((r["variance_pct"], r["variance_tier"]) for r in ledger_b)
+        self.assertEqual(tiers_a, tiers_b)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
