@@ -30,6 +30,9 @@ class MainActivityThemePersistenceTest {
             android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         val store = KeystoneThemeStore(composeTestRule.activity)
         store.resetToDefaults()
+        // The activity read the store at launch; recreate so the UI starts from
+        // the reset defaults instead of the previous test's persisted state.
+        composeTestRule.activityRule.scenario.recreate()
     }
 
     @Test

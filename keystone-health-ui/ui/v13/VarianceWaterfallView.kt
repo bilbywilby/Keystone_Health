@@ -39,6 +39,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.dp
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -162,6 +164,12 @@ fun VarianceWaterfallView(
             modifier = Modifier
                 .fillMaxWidth()
                 .testTag("v13-waterfall-credit-range")
+                .semantics {
+                    setProgress { target ->
+                        creditStart = target.coerceIn(0f, creditEnd)
+                        true
+                    }
+                }
         )
         Text(
             text = localized(

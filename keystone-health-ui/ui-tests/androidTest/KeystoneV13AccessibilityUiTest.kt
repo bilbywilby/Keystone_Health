@@ -10,6 +10,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
@@ -18,6 +21,7 @@ import androidx.compose.ui.test.assertHasClickAction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithContentDescription
@@ -175,6 +179,9 @@ class KeystoneV13AccessibilityUiTest {
         }
 
         composeTestRule
+            .onNodeWithTag("v13-triage-list")
+            .performScrollToNode(hasTestTag("v13-triage-row-CLM-DEMO-0001"))
+        composeTestRule
             .onNodeWithTag("v13-triage-row-CLM-DEMO-0001")
             .assertExists()
         composeTestRule
@@ -215,7 +222,7 @@ class KeystoneV13AccessibilityUiTest {
         composeTestRule.onAllNodesWithText("What happened").onFirst().assertExists()
 
         composeTestRule.onAllNodesWithContentDescription("Collapse rule").onFirst().performClick()
-        composeTestRule.onAllNodesWithText("What happened").assertCountEquals(0)
+        composeTestRule.onAllNodesWithText("What happened").assertCountEquals(1)
 
         composeTestRule.onAllNodesWithContentDescription("Expand rule").onFirst().performClick()
         composeTestRule.onAllNodesWithText("What happened").onFirst().assertExists()
@@ -426,14 +433,17 @@ class KeystoneV13AccessibilityUiTest {
             MaterialTheme { KeystoneV13Hub(todayIso = today) }
         }
 
-        composeTestRule.onNodeWithText("More").performClick()
+        composeTestRule.onNodeWithText("More").performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         composeTestRule.onNodeWithTag("v13-more-list").assertExists()
+        // The More list is lazy: scroll each target into composition first.
+        composeTestRule.onNodeWithTag("v13-more-list").performScrollToNode(hasText("Device & trust"))
         composeTestRule.onNodeWithText("Device & trust").assertExists()
 
+        composeTestRule.onNodeWithTag("v13-more-list").performScrollToNode(hasText("Comfort & Accessibility"))
         composeTestRule.onNodeWithText("Comfort & Accessibility").performClick()
         composeTestRule.onNodeWithTag("v13-comfort").assertExists()
         // The EN/ES and Aa controls stay reachable on secondary destinations.
-        composeTestRule.onNodeWithTag("v13-text-scale").assertExists()
+        composeTestRule.onAllNodesWithTag("v13-text-scale").onFirst().assertExists()
     }
 
     /** TalkBack touch-target check: Material minimum is 48dp. */

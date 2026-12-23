@@ -31,6 +31,9 @@ class MainActivityAdaptiveWidthThemePersistenceTest {
     fun resetThemeStoreBeforeEachTest() {
         composeTestRule.activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
         KeystoneThemeStore(composeTestRule.activity).resetToDefaults()
+        // The activity read the store at launch; recreate so the UI starts from
+        // the reset defaults instead of the previous test's persisted state.
+        composeTestRule.activityRule.scenario.recreate()
     }
 
     @After
