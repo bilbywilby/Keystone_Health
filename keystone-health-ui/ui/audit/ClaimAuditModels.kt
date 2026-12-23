@@ -54,10 +54,19 @@ data class ClaimAuditRecord(
     val totalAllowedCents: Long,
     val patientResponsibilityCents: Long,
     val statuteCitations: List<String>,
-    val lineItems: List<ClaimLineItem>
+    val lineItems: List<ClaimLineItem>,
+    /**
+     * Version of the persisted claim envelope. Mirrors SCHEMA_VERSION in the
+     * Python audit engine (keystone-audit src/schema.py) so records crossing
+     * the Kotlin/Python boundary stay readable on both sides.
+     */
+    val schemaVersion: String = SCHEMA_VERSION
 ) {
     init {
         require(claimId.isNotBlank()) { "claimId must not be blank" }
+        require(schemaVersion.matches(Regex("^1\\.[0-9]+$"))) {
+            "schemaVersion must be '1.<minor>', got '$schemaVersion'"
+        }
         require(totalBilledCents >= 0 && totalAllowedCents >= 0 && patientResponsibilityCents >= 0) {
             "claim totals must be non-negative cents"
         }
@@ -67,6 +76,11 @@ data class ClaimAuditRecord(
             "allowed ($totalAllowedCents) must not exceed billed ($totalBilledCents)"
         }
         require(ratingArea.matches(Regex("^RA[1-9]$"))) { "ratingArea must be RA1..RA9" }
+    }
+
+    companion object {
+        /** Current envelope version; keep in sync with the Python SCHEMA_VERSION. */
+        const val SCHEMA_VERSION: String = "1.3"
     }
 }
 
