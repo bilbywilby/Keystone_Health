@@ -49,15 +49,14 @@ private fun dayToMillis(day: Long): Long {
 
 /** Toggle the completion status of a reminder. */
 fun toggleReminderStatus(reminder: ReminderItem): ReminderItem {
-    return reminder.copy(isCompleted = !reminder.isCompleted,
-        updatedAtEpochSec = Instant.now().toEpochMilli() / 1000)
+    return reminder.copy(isCompleted = !reminder.isCompleted)
 }
 
 /** Generate a unique ID for a new reminder. */
 fun generateReminderId(): String {
-    val prefix = "rem_"
-    val suffix = Random.nextString(12)
-    return "$prefix$suffix"
+    val alphabet = "0123456789abcdef"
+    val suffix = (1..12).joinToString("") { alphabet[Random.nextInt(alphabet.length)].toString() }
+    return "rem_$suffix"
 }
 
 /** Check if a reminder is overdue (due date has passed). */
