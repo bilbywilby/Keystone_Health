@@ -1,0 +1,147 @@
+#!/bin/sh
+# Re-exec under bash: /usr/bin/env may be absent (Termux, minimal proot).
+if [ -z "${BASH_VERSION:-}" ]; then exec bash "$0" "$@"; fi
+set -euo pipefail
+umask 077
+
+export LC_ALL=C
+export PYTHONDONTWRITEBYTECODE=1
+
+ZERO_SHA="0000000000000000000000000000000000000000"
+
+TMPDIR_BASE="${TMPDIR:-/data/user/0/ai.antigem/files/usr/tmp}"
+WORK_DIR="$(mktemp -d "${TMPDIR_BASE}/prepush_manifest.XXXXXX")"
+chmod 700 "$WORK_DIR"
+trap 'rm -rf "$WORK_DIR"' EXIT HUP INT TERM
+
+# Check required tools
+for cmd in git python3; do
+  if ! command -v "$cmd" >/dev/null 2>&1; then
+    printf 'ERROR: Required tool not found: %s\n' "$cmd" >&2
+    exit 1
+  fi
+done
+
+# Refuse symlinks before hashing.
+if find . -path './.git' -prune -o -type l -print | grep -q .; then
+  printf 'ERROR: Symlink detected in repository tree.\n' >&2
+  exit 1
+fi
+
+# Enforce strict permissions on manifest and verifier if present.
+if [ -f MANIFEST.sha256 ]; then
+  chmod 0600 MANIFEST.sha256
+fi
+if [ -f scripts/verify_manifest.py ]; then
+  chmod 0700 scripts/verify_manifest.py
+fi
+
+fail=0
+
+while read -r local_ref local_sha remote_ref remote_sha; do
+  # Skip branch deletions
+  if [ "$local_sha" = "$ZERO_SHA" ]; then
+    continue
+  fi
+
+  # Skip refs that do not contain a MANIFEST.sha256
+  if ! git cat-file -e "${local_sha}:MANIFEST.sha256" 2>/dev/null; then
+    printf 'SKIP: %s (%s) has no MANIFEST.sha256\n' "$local_ref" "${local_sha:0:7}" >&2
+    continue
+  fi
+
+  stored_manifest="${WORK_DIR}/stored.sha256"
+  computed_manifest="${WORK_DIR}/computed.sha256"
+
+  git show "${local_sha}:MANIFEST.sha256" > "$stored_manifest"
+
+  # Hash every blob in the commit tree except MANIFEST.sha256, sorted by LC_ALL=C path
+  if ! python3 - "$local_sha" "$computed_manifest" << 'PYEOF'
+import hashlib
+import subprocess
+import sys
+
+# Only the root MANIFEST.sha256 is excluded (it must not hash itself).
+# All other tracked files (including nested manifest files) must be present.
+EXCLUDED_ROOT = "MANIFEST.sha256"
+EXCLUDED_DIRS = set()
+
+commit_sha = sys.argv[1]
+out_path = sys.argv[2]
+
+ls = subprocess.run(
+    ["git", "ls-tree", "-r", "-z", commit_sha],
+    check=True,
+    capture_output=True,
+)
+
+entries = []
+for raw in ls.stdout.split(b"\0"):
+    if not raw:
+        continue
+    meta, path_bytes = raw.split(b"\t", 1)
+    mode, obj_type, obj_sha = meta.decode("ascii").split(" ")
+    if obj_type != "blob":
+        continue
+    path = path_bytes.decode("utf-8", errors="surrogateescape")
+    if path == EXCLUDED_ROOT:
+        continue
+    if EXCLUDED_DIRS and any(part in EXCLUDED_DIRS for part in path.split("/")):
+        continue
+    entries.append((path_bytes, path, obj_sha))
+
+# Sort deterministically by raw UTF-8 byte order (matches LC_ALL=C)
+entries.sort(key=lambda item: item[0])
+
+# Batch-read blob contents via git cat-file --batch for speed.
+# Use subprocess.run(input=...) to avoid a pipe deadlock on large trees.
+batch_input = ("\n".join(item[2] for item in entries) + "\n").encode("ascii") if entries else b""
+res = subprocess.run(
+    ["git", "cat-file", "--batch"],
+    input=batch_input,
+    capture_output=True,
+    check=True,
+).stdout
+
+lines = []
+pos = 0
+data = res
+for _, path, _ in entries:
+    nl = data.find(b"\n", pos)
+    if nl < 0:
+        raise RuntimeError(f"Missing header for {path}")
+    header = data[pos:nl].decode("ascii").strip()
+    parts = header.split(" ")
+    if len(parts) != 3 or parts[1] != "blob":
+        raise RuntimeError(f"Unexpected git cat-file header for {path}: {header}")
+    size = int(parts[2])
+    start = nl + 1
+    if start + size > len(data):
+        raise RuntimeError(f"Truncated blob read for {path}")
+    digest = hashlib.sha256(data[start:start + size]).hexdigest()
+    lines.append(f"{digest}  {path}\n")
+    pos = start + size + 1
+
+with open(out_path, "wb") as f:
+    for line in lines:
+        f.write(line.encode("utf-8", errors="surrogateescape"))
+PYEOF
+  then
+    printf 'ERROR: Failed to compute manifest for %s (%s)\n' "$local_ref" "${local_sha:0:7}" >&2
+    fail=1
+    continue
+  fi
+
+  if ! diff -u "$stored_manifest" "$computed_manifest" > "${WORK_DIR}/diff.txt"; then
+    printf 'FAIL: MANIFEST.sha256 mismatch on %s (%s)\n' "$local_ref" "${local_sha:0:7}" >&2
+    head -n 40 "${WORK_DIR}/diff.txt" >&2
+    fail=1
+  else
+    printf 'OK: MANIFEST.sha256 verified for %s (%s)\n' "$local_ref" "${local_sha:0:7}"
+  fi
+done
+
+if [ "$fail" -ne 0 ]; then
+  printf 'Push blocked: one or more refs have stale MANIFEST.sha256.\n' >&2
+  exit 1
+fi

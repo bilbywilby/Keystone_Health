@@ -1,103 +1,206 @@
 {
-  "schema_version": "1.0.0",
-  "release_tag": "v0.1.0-beta",
-  "generated_at": "2026-12-25T17:51:40-05:00",
+  "schema_version": 1,
+  "generated_at": "2026-12-23T14:24:38Z",
+  "pickup_for": "Keystone Health monorepo work",
+  "device": {
+    "model": "Pixel 10a",
+    "android": "17 (SDK 37)",
+    "adb": "loopback wireless debugging: adb connect 127.0.0.1:<service.adb.tcp.port> (dynamic port)",
+    "android_sdk": "/data/user/0/ai.antigem/files/usr/var/lib/proot-distro/containers/ubuntu/rootfs/root/android-sdk (sdk.dir in keystone-health-ui/local.properties)"
+  },
   "repository": {
     "name": "Keystone_Health",
-    "visibility": "PUBLIC",
-    "remote_url": "https://github.com/bilbywilby/Keystone_Health.git",
-    "local_path": "/data/user/0/ai.antigem/files/home/.gemini/antigravity-cli/scratch/Keystone_Health",
-    "branch": "feat/forensic-audit-engine",
-    "base_commit": "ff5a74d59125d4d7d1f14e6a209035351f695bc9",
-    "working_tree_status": "clean_pushed_beta"
+    "remote": "https://github.com/bilbywilby/Keystone_Health.git",
+    "branch": "main",
+    "head": "19ea004bb4cd3280e50d2e0143248a9f8c48204d",
+    "folded_subtrees": [
+      "keystone-health-ui",
+      "keystone-audit",
+      "keystone-mini-apps",
+      "fdroid-golden-repo",
+      "keystone-health",
+      "keystone_health_beta",
+      "keystone_forms_kit",
+      "keystone-health-tui",
+      "keystone-citation-auditor",
+      "Pennsylvania_Health_Insurance_2026",
+      "Pennsylvania_Health_Insurance_November_2026",
+      "Pennsylvania_Healthcare_September_2026",
+      "Keystone_Health_downloadable_files",
+      "Keystone_Health_November_2026",
+      "keystone-health-advocate-pa-medical-rights-wiki-forensic-tool",
+      "pa_health_audits",
+      "pa_audit"
+    ],
+    "manifest": "MANIFEST.sha256 (single root ledger; verify with python3 scripts/verify_manifest.py .)"
   },
-  "runtime": {
-    "python_version": "3.14.10",
-    "external_dependencies": 0,
-    "air_gapped": true
+  "android_app": {
+    "path": "keystone-health-ui/",
+    "version_name": "1.2.0",
+    "version_code": 4,
+    "package": "com.keystone.health (debug: com.keystone.health.debug)",
+    "toolchain": "Gradle 9.9.4 wrapper, AGP 9.5.0 (built-in Kotlin), Compose plugin 2.4.21, Chaquopy 17.2.0 (Python 3.12), compileSdk 36 / build-tools 36.0.0 / minSdk 26",
+    "v13_hub_addons": [
+      "Rate Filing Explorer",
+      "Hospital Price Transparency (MRF) Lookup",
+      "Findings Triage Inbox",
+      "No Surprises Act IDR Navigator",
+      "FAP Policy Atlas",
+      "Case Timeline Loom",
+      "Research Notebook",
+      "Compliance Radar",
+      "Outcome Analytics",
+      "Payer Complaint Tracker"
+    ],
+    "debug_apk": "/data/user/0/ai.antigem/files/home/APKs/keystone-health-debug.apk",
+    "debug_apk_sha256": "6d165d0c85d656a967766c667c39d946e137977972c2a3bc307cbcda5c4c4880"
   },
-  "implemented_components": {
-    "config": [
-      "config/audit_rules.yaml"
+  "signing": {
+    "keystore": "/data/user/0/ai.antigem/files/home/keys/keystone-release.p12",
+    "alias": "keystone-release",
+    "certificate_sha256": "d00d5069aebac468d4cd54261ccbd7eec32bdb7e1992fb5d9f62eb324e387952",
+    "password_locations": [
+      "/data/user/0/ai.antigem/files/home/keystone_health/keystore.properties",
+      "/data/user/0/ai.antigem/files/home/.keys/keystore.properties"
     ],
-    "core_engine": [
-      "src/med_audit/models.py",
-      "src/med_audit/config_loader.py",
-      "src/med_audit/sanitizer.py",
-      "src/med_audit/registry.py",
-      "src/med_audit/intake.py",
-      "src/med_audit/engine.py",
-      "src/med_audit/templates.py",
-      "src/med_audit/text_security.py",
-      "src/med_audit/telemetry.py"
-    ],
-    "registered_rule_handlers": [
-      "fdcpa_compliance",
-      "pa_fceua_compliance",
-      "pa_iro_act68_and_protections",
-      "strategic_denial_scoring",
-      "denial_rationale_security",
-      "pa_statute_of_limitations",
-      "irs_501r_compliance",
-      "no_surprises_act",
-      "billing_variance_decimal"
-    ],
-    "dispute_templates": [
-      "A-1",
-      "A-2",
-      "B",
-      "C",
-      "D",
-      "E"
-    ],
-    "web_app": [
-      "src/med_audit/web/server.py",
-      "src/med_audit/web/static/index.html",
-      "src/med_audit/web/static/styles.css",
-      "src/med_audit/web/static/app.js",
-      "src/med_audit/web/static/husky-logo.jpg"
-    ],
-    "cli_entrypoint": "run_app.py",
-    "sample_data": [
-      "data/sample_cases.json",
-      "data/sample_claims.csv"
-    ],
-    "documentation": [
-      "docs/FORENSIC_AUDIT_ENGINE.md"
-    ]
+    "warning": "BACK UP the keystore and password offline; without them the app can never be updated under the same identity."
   },
-  "privacy_and_security": {
-    "pii_tokenization": "Salted HMAC-SHA256 via PiiSanitizer",
-    "tokenized_fields": [
-      "patient_name",
-      "patient_address",
-      "mrn",
-      "member_id",
-      "account_number",
-      "dob",
-      "ssn_last4"
-    ],
-    "salt_env_var": "MED_AUDIT_HMAC_SALT"
+  "verification_gates": {
+    "manifest": "cd ~/Keystone_Health && python3 scripts/verify_manifest.py .",
+    "python_gate": "cd ~/Keystone_Health && make check   # manifest verify + pytest + script self-tests",
+    "android_build": "cd ~/Keystone_Health/keystone-health-ui && ./gradlew :app:assembleDebug -Pandroid.aapt2FromMavenOverride=$PREFIX/bin/aapt2",
+    "android_unit_tests": "cd ~/Keystone_Health/keystone-health-ui && ./gradlew :app:testDebugUnitTest -Pandroid.aapt2FromMavenOverride=$PREFIX/bin/aapt2",
+    "release_gate": "cd ~/Keystone_Health && python3 scripts/verify_release_gate.py --repo-root . --provenance <pond>/manifests/provenance.jsonl --apk ~/APKs/keystone-health-debug.apk --apk-sha256 <64-hex>"
   },
-  "verification": {
-    "test_command": "PYTHONPATH=src python3 -m unittest discover -s tests -v",
-    "tests_passed": 30,
-    "tests_failed": 0,
-    "last_run_seconds": 0.665,
-    "test_files": [
-      "tests/test_config_and_intake.py",
-      "tests/test_engine_and_templates.py",
-      "tests/test_rules.py",
-      "tests/test_sanitizer.py",
-      "tests/test_strategic_and_telemetry.py",
-      "tests/test_text_security.py",
-      "tests/test_web_api.py"
-    ]
-  },
-  "open_backlog": [
+  "open_items": [
     {
-      "id": "blackbox_forensic_reconstruction",
-      "description": "Optional Project BLACKBOX chronological timeline/contradiction reconstruction module"
+      "id": "release-signing",
+      "detail": "Signed release APK needs the KH_KS_* secrets (keystore base64, alias, store/key passwords) in GitHub Actions; debug APK only otherwise."
+    },
+    {
+      "id": "v1.3-branch",
+      "detail": "fix/overturn-v13-sqlite-flake has unrelated history to main; the WAL-retry flake fix is verified (25 clean concurrency runs, 423 tests OK) and awaits a merge strategy decision."
+    },
+    {
+      "id": "empty-repo",
+      "detail": "keystone_data_pond on GitHub has no HEAD (empty) and was skipped in the fold."
+    },
+    {
+      "id": "nested-ignores",
+      "detail": "Folded subtrees keep their own .gitignore files; the root manifest covers everything."
+    },
+    {
+      "id": "dependabot-stale",
+      "detail": "Remote dependabot branches for .github workflows target deleted files; their upgrades are applied directly in main (42e900a) and the Gradle 9 wrapper migration is complete (AGP 9.5.0)."
     }
-  ]
+  ],
+  "next_steps": [
+    "Configure KH_KS_* secrets and run the release workflow to produce a signed APK/AAB.",
+    "Merge or close fix/overturn-v13-sqlite-flake once a history strategy is chosen.",
+    "Populate keystone_data_pond or remove the empty repo.",
+    "Keep MANIFEST.sha256 refreshed after every tracked change: python3 scripts/verify_manifest.py ."
+  ],
+  "forensic_audit_engine": {
+    "schema_version": "1.0.0",
+    "release_tag": "v0.1.0-beta",
+    "generated_at": "2026-12-25T17:51:40-05:00",
+    "repository": {
+      "name": "Keystone_Health",
+      "visibility": "PUBLIC",
+      "remote_url": "https://github.com/bilbywilby/Keystone_Health.git",
+      "local_path": "/data/user/0/ai.antigem/files/home/.gemini/antigravity-cli/scratch/Keystone_Health",
+      "branch": "feat/forensic-audit-engine",
+      "base_commit": "ff5a74d59125d4d7d1f14e6a209035351f695bc9",
+      "working_tree_status": "clean_pushed_beta"
+    },
+    "runtime": {
+      "python_version": "3.14.10",
+      "external_dependencies": 0,
+      "air_gapped": true
+    },
+    "implemented_components": {
+      "config": [
+        "config/audit_rules.yaml"
+      ],
+      "core_engine": [
+        "src/med_audit/models.py",
+        "src/med_audit/config_loader.py",
+        "src/med_audit/sanitizer.py",
+        "src/med_audit/registry.py",
+        "src/med_audit/intake.py",
+        "src/med_audit/engine.py",
+        "src/med_audit/templates.py",
+        "src/med_audit/text_security.py",
+        "src/med_audit/telemetry.py"
+      ],
+      "registered_rule_handlers": [
+        "fdcpa_compliance",
+        "pa_fceua_compliance",
+        "pa_iro_act68_and_protections",
+        "strategic_denial_scoring",
+        "denial_rationale_security",
+        "pa_statute_of_limitations",
+        "irs_501r_compliance",
+        "no_surprises_act",
+        "billing_variance_decimal"
+      ],
+      "dispute_templates": [
+        "A-1",
+        "A-2",
+        "B",
+        "C",
+        "D",
+        "E"
+      ],
+      "web_app": [
+        "src/med_audit/web/server.py",
+        "src/med_audit/web/static/index.html",
+        "src/med_audit/web/static/styles.css",
+        "src/med_audit/web/static/app.js",
+        "src/med_audit/web/static/husky-logo.jpg"
+      ],
+      "cli_entrypoint": "run_app.py",
+      "sample_data": [
+        "data/sample_cases.json",
+        "data/sample_claims.csv"
+      ],
+      "documentation": [
+        "docs/FORENSIC_AUDIT_ENGINE.md"
+      ]
+    },
+    "privacy_and_security": {
+      "pii_tokenization": "Salted HMAC-SHA256 via PiiSanitizer",
+      "tokenized_fields": [
+        "patient_name",
+        "patient_address",
+        "mrn",
+        "member_id",
+        "account_number",
+        "dob",
+        "ssn_last4"
+      ],
+      "salt_env_var": "MED_AUDIT_HMAC_SALT"
+    },
+    "verification": {
+      "test_command": "PYTHONPATH=src python3 -m unittest discover -s tests -v",
+      "tests_passed": 30,
+      "tests_failed": 0,
+      "last_run_seconds": 0.665,
+      "test_files": [
+        "tests/test_config_and_intake.py",
+        "tests/test_engine_and_templates.py",
+        "tests/test_rules.py",
+        "tests/test_sanitizer.py",
+        "tests/test_strategic_and_telemetry.py",
+        "tests/test_text_security.py",
+        "tests/test_web_api.py"
+      ]
+    },
+    "open_backlog": [
+      {
+        "id": "blackbox_forensic_reconstruction",
+        "description": "Optional Project BLACKBOX chronological timeline/contradiction reconstruction module"
+      }
+    ]
+  }
 }

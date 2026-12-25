@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Rights Guide</title>
+  <link rel="stylesheet" href="/_antigem/ui.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="ag-page">
+    <header class="ag-appbar">
+      <h1 class="ag-appbar-title" id="appTitle">Rights Guide</h1>
+      <div class="ag-appbar-actions">
+        <button class="ag-btn ag-btn-icon ag-btn-tonal" id="langBtn" aria-label="Language">ES</button>
+      </div>
+    </header>
+
+    <main class="ag-content">
+      <label class="ag-field">
+        <input class="ag-input" id="search" placeholder=" ">
+        <span class="ag-label" id="searchLabel">Search topics</span>
+      </label>
+
+      <div class="ag-chips" id="topicChips"></div>
+
+      <div id="topicList"></div>
+
+      <section class="ag-card ag-card-elevated hidden" id="detailCard">
+        <button class="ag-btn ag-btn-text" id="backBtn">← Back</button>
+        <h2 class="ag-title" id="detailTitle"></h2>
+        <p class="ag-body-s" id="detailBody"></p>
+        <div class="ag-card-actions">
+          <button class="ag-btn ag-btn-tonal" id="bookmarkBtn">Bookmark</button>
+          <button class="ag-btn ag-btn-text" id="shareTopic">Share</button>
+        </div>
+      </section>
+    </main>
+
+    <nav class="ag-navbar" id="navbar">
+      <button class="ag-navbar-item is-active" data-tab="topics"><span class="ag-navbar-icon">📖</span><span class="ag-navbar-label">Topics</span></button>
+      <button class="ag-navbar-item" data-tab="bookmarks"><span class="ag-navbar-icon">★</span><span class="ag-navbar-label">Bookmarks</span></button>
+    </nav>
+  </div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

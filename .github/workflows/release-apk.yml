@@ -1,0 +1,186 @@
+name: Keystone Health Release APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      gradle_test_task:
+        description: "JVM unit test task"
+        required: false
+        default: "testDebugUnitTest"
+        type: string
+      expected_cert_sha256:
+        description: "Optional override for expected signing cert SHA-256"
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: keystone-health-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GRADLE_OPTS: "-Dorg.gradle.daemon=false"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@<SHA_CHECKOUT>
+        with:
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Verify MANIFEST.sha256 against HEAD
+        shell: bash
+        run: |
+          set -euo pipefail
+          LC_ALL=C
+
+          git rev-parse --verify HEAD^{commit} >/dev/null
+          git cat-file -e HEAD:MANIFEST.sha256
+          test "$(git cat-file -t HEAD:MANIFEST.sha256)" = "blob"
+          test ! -L MANIFEST.sha256
+          git diff --quiet HEAD -- MANIFEST.sha256
+
+          LC_ALL=C sort -c -k2,2 MANIFEST.sha256
+
+          tmp_manifest="$(mktemp)"
+          trap 'rm -f "$tmp_manifest"' EXIT
+
+          while IFS= read -r line; do
+            test -n "$line"
+            digest="${line%%  *}"
+            rel_path="${line#*  }"
+            test "$digest" != "$line"
+            printf '%s' "$digest" | grep -Eq '^[0-9a-f]{64}$'
+
+            case "$rel_path" in
+              /*|../*|*/../*)
+                echo "Invalid manifest path: $rel_path" >&2
+                exit 1
+                ;;
+            esac
+
+            test ! -L "$rel_path"
+            expected_blob="$(git rev-parse "HEAD:${rel_path}")"
+            actual_blob="$(git hash-object -t blob "$rel_path")"
+            test "$expected_blob" = "$actual_blob"
+            printf '%s  %s\n' "$digest" "$rel_path" >> "$tmp_manifest"
+          done < MANIFEST.sha256
+
+          LC_ALL=C sha256sum -c --strict "$tmp_manifest"
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@<SHA_SETUP_JAVA>
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@<SHA_SETUP_GRADLE>
+        with:
+          cache-provider: basic
+
+      - name: Run JVM unit tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon "${{ inputs.gradle_test_task }}"
+
+      - name: Decode signing keystore and build release APK
+        env:
+          KH_KS_BASE64: ${{ secrets.KH_KS_BASE64 }}
+          KH_KS_ALIAS: ${{ secrets.KH_KS_ALIAS }}
+          KH_KS_STORE_PASSWORD: ${{ secrets.KH_KS_STORE_PASSWORD }}
+          KH_KS_KEY_PASSWORD: ${{ secrets.KH_KS_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          umask 077
+
+          test -n "$KH_KS_BASE64"
+          test -n "$KH_KS_ALIAS"
+          test -n "$KH_KS_STORE_PASSWORD"
+          test -n "$KH_KS_KEY_PASSWORD"
+
+          ks_path="${RUNNER_TEMP}/keystone-release.jks"
+          printf '%s' "$KH_KS_BASE64" | tr -d '[:space:]' | base64 --decode > "$ks_path"
+          chmod 0600 "$ks_path"
+
+          ./gradlew --no-daemon assembleRelease \
+            -Pandroid.injected.signing.store.file="$ks_path" \
+            -Pandroid.injected.signing.store.password="$KH_KS_STORE_PASSWORD" \
+            -Pandroid.injected.signing.key.alias="$KH_KS_ALIAS" \
+            -Pandroid.injected.signing.key.password="$KH_KS_KEY_PASSWORD"
+
+      - name: Verify APK signature and certificate digest
+        env:
+          EXPECTED_CERT_SHA256: ${{ inputs.expected_cert_sha256 || secrets.KH_KS_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          LC_ALL=C
+
+          build_tools_dir="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}/build-tools"
+          apksigner_bin="$(find "$build_tools_dir" -maxdepth 2 -name apksigner -type f 2>/dev/null | LC_ALL=C sort -V | tail -n 1)"
+          test -n "$apksigner_bin"
+
+          mapfile -t apks < <(find . -path '*/outputs/apk/release/*.apk' -type f | LC_ALL=C sort)
+          test "${#apks[@]}" -gt 0
+
+          norm_expected="$(printf '%s' "${EXPECTED_CERT_SHA256:-}" | tr '[:upper:]' '[:lower:]' | tr -d ':[:space:]')"
+
+          for apk in "${apks[@]}"; do
+            "$apksigner_bin" verify --verbose --print-certs "$apk"
+
+            if [ -n "$norm_expected" ]; then
+              actual_certs="$("$apksigner_bin" verify --print-certs "$apk" | awk -F'SHA-256 digest:[[:space:]]*' 'NF > 1 { print $2 }' | tr '[:upper:]' '[:lower:]' | tr -d ':[:space:]')"
+              test -n "$actual_certs"
+              printf '%s\n' "$actual_certs" | grep -Fxq "$norm_expected"
+            fi
+          done
+
+      - name: Generate and verify SHA256SUMS.txt
+        shell: bash
+        run: |
+          set -euo pipefail
+          LC_ALL=C
+
+          staging_dir="${RUNNER_TEMP}/release-artifacts"
+          rm -rf "$staging_dir"
+          mkdir -p "$staging_dir"
+
+          while IFS= read -r -d '' apk; do
+            cp -f "$apk" "$staging_dir/"
+          done < <(find . -path '*/outputs/apk/release/*.apk' -type f -print0)
+
+          (
+            cd "$staging_dir"
+            LC_ALL=C sha256sum -- *.apk | LC_ALL=C sort -k2,2 > SHA256SUMS.txt
+            LC_ALL=C sha256sum -c --strict SHA256SUMS.txt
+          )
+
+      - name: Upload release APK artifact
+        uses: actions/upload-artifact@<SHA_UPLOAD_ARTIFACT>
+        with:
+          name: keystone-health-release-apk
+          path: ${{ runner.temp }}/release-artifacts/*
+          retention-days: 30
+          if-no-files-found: error
+
+      - name: Shred ephemeral keystore
+        if: always()
+        shell: bash
+        run: |
+          set -euo pipefail
+          ks_path="${RUNNER_TEMP}/keystone-release.jks"
+          if [ -e "$ks_path" ]; then
+            if command -v shred >/dev/null 2>&1; then
+              shred -u -z -n 3 "$ks_path"
+            else
+              rm -f "$ks_path"
+            fi
+          fi

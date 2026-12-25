@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Keystone Claim Check</title>
+  <link rel="stylesheet" href="/_antigem/ui.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="ag-page">
+    <header class="ag-appbar">
+      <h1 class="ag-appbar-title">Keystone Claim Check</h1>
+      <div class="ag-appbar-actions">
+        <button class="ag-btn ag-btn-icon" id="shareBtn" aria-label="Share summary">⇪</button>
+      </div>
+    </header>
+
+    <main class="ag-content" id="view-check">
+      <section class="ag-card ag-card-filled">
+        <div class="ag-card-title">Claim amounts (USD)</div>
+        <label class="ag-field"><input class="ag-input" id="billed" inputmode="decimal" placeholder=" "><span class="ag-label">Billed</span></label>
+        <label class="ag-field"><input class="ag-input" id="allowed" inputmode="decimal" placeholder=" "><span class="ag-label">Allowed</span></label>
+        <label class="ag-field"><input class="ag-input" id="paid" inputmode="decimal" placeholder=" "><span class="ag-label">Paid by plan</span></label>
+        <label class="ag-field"><input class="ag-input" id="share" inputmode="decimal" placeholder=" "><span class="ag-label">Patient share</span></label>
+      </section>
+
+      <section class="ag-card ag-card-outlined">
+        <div class="ag-card-title">Context</div>
+        <label class="ag-field"><input class="ag-input" id="planType" list="planTypes" placeholder=" "><span class="ag-label">Plan regulatory type</span></label>
+        <datalist id="planTypes">
+          <option value="commercial"></option><option value="pennie"></option>
+          <option value="erisa"></option><option value="medicare"></option>
+          <option value="medicaid"></option><option value="unknown"></option>
+        </datalist>
+        <span class="ag-helper">commercial / pennie = PA state-regulated; erisa = self-funded federal</span>
+        <label class="ag-field"><input class="ag-input" id="serviceDate" type="date" placeholder=" "><span class="ag-label">Service date</span></label>
+        <label class="ag-field"><input class="ag-input" id="category" list="categories" placeholder=" "><span class="ag-label">Service category</span></label>
+        <datalist id="categories">
+          <option value="other"></option>
+          <option value="breast"></option>
+          <option value="sud"></option>
+        </datalist>
+        <span class="ag-helper">breast = diagnostic breast imaging · sud = behavioral health / SUD</span>
+        <label class="ag-field"><input class="ag-input" id="denialCode" placeholder=" "><span class="ag-label">Denial code (optional)</span></label>
+      </section>
+
+      <div class="ag-row actions">
+        <button class="ag-btn ag-btn-tonal" id="clearBtn">Clear</button>
+        <button class="ag-btn" id="checkBtn">Run check</button>
+      </div>
+
+      <section id="results" class="results"></section>
+    </main>
+
+    <main class="ag-content hidden" id="view-history">
+      <div id="historyList"></div>
+    </main>
+
+    <main class="ag-content hidden" id="view-about">
+      <section class="ag-card ag-card-outlined">
+        <div class="ag-card-title">Statute applicability model</div>
+        <p class="ag-body-s">Static "effective yes/no" flags are replaced by conditional applicability: a statute applies only when the plan regulatory type and the service date both match its window. Otherwise the result is <strong>inconclusive</strong> and the app asks you to verify the plan type.</p>
+        <div id="statuteTable"></div>
+      </section>
+      <section class="ag-card ag-card-outlined">
+        <div class="ag-card-title">Scope</div>
+        <p class="ag-body-s">This is a research aid, not legal advice. Findings are informational flags for review. All data stays on this phone in the app's own storage.</p>
+      </section>
+    </main>
+
+    <nav class="ag-navbar" id="navbar">
+      <button class="ag-navbar-item is-active" data-tab="check"><span class="ag-navbar-icon">✓</span><span class="ag-navbar-label">Check</span></button>
+      <button class="ag-navbar-item" data-tab="history"><span class="ag-navbar-icon">≡</span><span class="ag-navbar-label">History</span></button>
+      <button class="ag-navbar-item" data-tab="about"><span class="ag-navbar-icon">i</span><span class="ag-navbar-label">About</span></button>
+    </nav>
+  </div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

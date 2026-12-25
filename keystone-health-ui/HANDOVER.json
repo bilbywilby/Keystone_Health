@@ -1,0 +1,134 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-12-17T20:43:33+00:00",
+  "pickup_for": "Keystone Health continued work",
+  "device": {
+    "model": "Pixel 10a",
+    "android": "17 (SDK 37)",
+    "adb": "loopback wireless debugging: adb connect 127.0.0.1:$(getprop service.adb.tcp.port); port is dynamic",
+    "android_sdk": "/data/user/0/ai.antigem/files/home/android-sdk (sdk.dir in local.properties); real SDK in the proot ubuntu container at /root/android-sdk",
+    "container_sdk_from_termux": "/data/user/0/ai.antigem/files/usr/var/lib/proot-distro/containers/ubuntu/rootfs/root/android-sdk"
+  },
+  "repositories": [
+    {
+      "name": "keystone-health-ui",
+      "path": "/data/user/0/ai.antigem/files/home/keystone_health",
+      "remote": "https://github.com/bilbywilby/keystone-health-ui.git",
+      "branch": "main",
+      "head": "081b6b445f97ab70be2324c70deff72b3bf8d477",
+      "dirty": false
+    },
+    {
+      "name": "Keystone_Health",
+      "path": "/data/user/0/ai.antigem/files/home/Keystone_Health",
+      "remote": "https://github.com/bilbywilby/Keystone_Health.git",
+      "branch": "main",
+      "head": "e8d007fa71e261a2ad48cdfaf95663f22429b3b5",
+      "dirty": false
+    },
+    {
+      "name": "keystone-audit",
+      "path": "/data/user/0/ai.antigem/files/home/projects/keystone-audit",
+      "remote": "https://github.com/bilbywilby/keystone-audit.git",
+      "branch": "main",
+      "head": "302ef20f5f048adc2cdac9bf026c1dbd27c59be7",
+      "dirty": false
+    },
+    {
+      "name": "keystone-mini-apps",
+      "path": "/data/user/0/ai.antigem/files/home/projects/keystone-mini-apps",
+      "remote": "https://github.com/bilbywilby/keystone-mini-apps.git",
+      "branch": "main",
+      "head": "5cb146ea63ebe1f55d548f8ace165725722f03ce",
+      "dirty": false
+    },
+    {
+      "name": "fdroid-golden-repo",
+      "path": "/data/user/0/ai.antigem/files/home/projects/fdroid-golden-repo",
+      "remote": "https://github.com/bilbywilby/fdroid-golden-repo.git",
+      "branch": "main",
+      "head": "3088ff4308be64559ef9420bb7c1daaa6a7855ca",
+      "dirty": false
+    }
+  ],
+  "releases": [
+    {
+      "tag": "v1.0.0",
+      "prerelease": false,
+      "url": "https://github.com/bilbywilby/keystone-health-ui/releases/tag/v1.0.0",
+      "assets": [
+        {
+          "name": "keystone-health-v1.0.0-signed.apk",
+          "size": 50899715,
+          "digest": "sha256:f12ec12eddbe58a0b02a02c2c697d241e0345bda71d806b159101bd3ba4fe00b"
+        },
+        {
+          "name": "SHA256SUMS.txt",
+          "size": 100,
+          "digest": "sha256:8f6eaa9056bb375c3853b73b291195d4e01e656d4a5523c938cc1ed481cdbf01"
+        }
+      ]
+    },
+    {
+      "tag": "v1.0.1",
+      "prerelease": false,
+      "url": "https://github.com/bilbywilby/keystone-health-ui/releases/tag/v1.0.1",
+      "assets": [
+        {
+          "name": "keystone-health-v1.0.1-signed.apk",
+          "size": 50899715,
+          "digest": "sha256:77e90e49fdc2859368fdcebf66036c746f07ccca80af341df948f8c24e644efc"
+        },
+        {
+          "name": "SHA256SUMS.txt",
+          "size": 100,
+          "digest": "sha256:2e129428581c72265a0b9b3d3ba11beb40e0c4f0a07b343787c5bba5e50e9ca8"
+        }
+      ]
+    }
+  ],
+  "signing": {
+    "keystore": "/data/user/0/ai.antigem/files/home/keys/keystone-release.p12",
+    "alias": "keystone-release",
+    "certificate_sha256": "d00d5069aebac468d4cd54261ccbd7eec32bdb7e1992fb5d9f62eb324e387952",
+    "password_locations": [
+      "/data/user/0/ai.antigem/files/home/keystone_health/keystore.properties",
+      "/data/user/0/ai.antigem/files/home/.keys/keystore.properties"
+    ],
+    "warning": "BACK UP the keystore and password offline; without them the app can never be updated under the same identity.",
+    "gradle_env_vars": [
+      "KH_KS_STORE_FILE",
+      "KH_KS_STORE_PASS",
+      "KH_KS_KEY_ALIAS",
+      "KH_KS_KEY_PASS"
+    ]
+  },
+  "verification_gates": {
+    "python": "cd ~/keystone_health && bash mini_app/run_repro.sh  -> REPRO_OK",
+    "kotlin_standalone": "cd ~/keystone_health && bash run_kotlin_tests.sh -> All Kotlin suites passed",
+    "gradle_jvm": "cd ~/keystone_health && ./gradlew :app:testDebugUnitTest -> 15 tests (Ed25519 both provider paths, theme store)",
+    "gradle_build": "cd ~/keystone_health && ./gradlew :app:assembleDebug :app:assembleRelease",
+    "manifest": "cd ~/keystone_health && LC_ALL=C sha256sum -c MANIFEST.sha256 --quiet",
+    "instrumentation": "cd ~/keystone_health && ./gradlew :app:connectedDebugAndroidTest -> 25/28 passing",
+    "audit_engine": "cd ~/projects/keystone-audit && PYTHONPATH=src python3 -m unittest discover -s tests -> 105 tests OK"
+  },
+  "open_items": [
+    {
+      "id": "flaky-ui-tests",
+      "detail": "3 of 28 Compose instrumentation tests still fail intermittently with 'No compose hierarchies found' (KeystoneClearFiltersRestoresClaimsUiTest, KeystoneEmptyClaimFilterUiTest, MainActivityThemePersistenceTest). The host activity is confirmed launched; the device screen/keyguard state is the leading suspect. Keep the phone unlocked and awake during runs."
+    },
+    {
+      "id": "cross-repo-reconciliation",
+      "detail": "Blocked: ~/projects/keystone_health and ~/pa_health_repos/PA_Health_Folded_2026 are not on this device. Import with scripts/import_baseline_bundle.sh (bundle + sha256) and diff with scripts/reconcile_inventory.py against ~/projects/keystone-audit."
+    },
+    {
+      "id": "release-signing",
+      "detail": "Signed v1.0.0 and v1.0.1 with the local key; the APK is page-aligned via scripts/zipalign_arm64.py (no arm64 native zipalign exists)."
+    }
+  ],
+  "next_steps": [
+    "Keep the phone unlocked, then re-run ./gradlew :app:connectedDebugAndroidTest until 28/28.",
+    "Import the two baseline bundles and run scripts/reconcile_inventory.py.",
+    "Back up ~/keys/keystone-release.p12 and its password offline if not already done."
+  ]
+}

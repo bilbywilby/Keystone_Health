@@ -1,0 +1,17 @@
+.hidden { display: none !important; }
+.actions { justify-content: flex-end; gap: 8px; margin: 8px 0 16px; }
+.ag-field { margin-bottom: 12px; }
+.check-row { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--ag-outline-variant); }
+.check-row:last-child { border-bottom: none; }
+.check-row input { margin-top: 3px; }
+.check-row .check-body { flex: 1; }
+.check-row .check-note { font-size: 12px; color: var(--ag-on-surface-variant); }
+.state-pill { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 12px; }
+.state-applicable { background: var(--ag-success-container, #C8E6C9); color: var(--ag-on-success-container, #1B5E20); }
+.state-inapplicable { background: var(--ag-surface-variant); color: var(--ag-on-surface-variant); }
+.state-inconclusive { background: var(--ag-warning-container, #FFE0B2); color: var(--ag-on-warning-container, #6D4C00); }
+.saved-item { margin-bottom: 10px; }
+.saved-meta { font-size: 12px; color: var(--ag-on-surface-variant); }
+.deadline-ok { color: var(--ag-success); }
+.deadline-warn { color: var(--ag-warning); }
+.deadline-urgent { color: var(--ag-error); }

@@ -1,0 +1,30 @@
+{
+  "record_id": "FX-CLEAN-004",
+  "source_type": "eob",
+  "patient": {
+    "name": "Clean Member",
+    "dob": "1988-04-04",
+    "ssn": "111-22-3333",
+    "address": "1 Main St",
+    "state": "PA"
+  },
+  "provider": {
+    "name": "Keystone Health",
+    "npi": "1234567893",
+    "network_status": "in_network"
+  },
+  "debt": {
+    "principal_cents": 12000,
+    "date_of_service": "2026-01-01",
+    "statement_date": "2026-01-15"
+  },
+  "service_lines": [
+    {
+      "cpt": "99213",
+      "description": "Office visit",
+      "charge_cents": 12000,
+      "allowed_cents": 10000,
+      "patient_resp_cents": 2000
+    }
+  ]
+}

@@ -1,0 +1,123 @@
+#!/bin/sh
+# Re-exec under bash: /usr/bin/env may be absent (Termux, minimal proot).
+if [ -z "${BASH_VERSION:-}" ]; then exec bash "$0" "$@"; fi
+set -euo pipefail
+umask 077
+export PYTHONDONTWRITEBYTECODE=1
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+cd "$REPO_ROOT"
+
+# 1. Require attached HEAD before committing
+git symbolic-ref -q HEAD >/dev/null || {
+  echo "pre-commit blocked: detached HEAD is not allowed." >&2
+  exit 1
+}
+
+# 2. Run bash -n on staged or repository shell/hook scripts (excluding MANIFEST.sha256)
+SCRIPT_COUNT=0
+while IFS= read -r -d '' rel_path; do
+  [ -n "$rel_path" ] || continue
+  [ -L "$rel_path" ] && {
+    echo "pre-commit blocked: refusing symlinked script $rel_path" >&2
+    exit 1
+  }
+  [ -f "$rel_path" ] || continue
+  # Folded third-party repositories keep their own tooling: skip validation.
+  folded=""
+  if [ -f ".githooks/folded_subtrees.txt" ]; then
+    while IFS= read -r prefix; do
+      case "$prefix" in ""|\#*) continue ;; esac
+      case "$rel_path" in "$prefix"/*) folded=1; break ;; esac
+    done < .githooks/folded_subtrees.txt
+  fi
+  [ -n "$folded" ] && continue
+  case "$rel_path" in
+    MANIFEST.sha256)
+      continue
+      ;;
+    *.sh|.githooks/*)
+      bash -n "$rel_path"
+      SCRIPT_COUNT=$((SCRIPT_COUNT + 1))
+      ;;
+    *)
+      first_line="$(LC_ALL=C head -n 1 "$rel_path" 2>/dev/null || true)"
+      case "$first_line" in
+        '#!'*/bash*|'#!'*/sh*)
+          bash -n "$rel_path"
+          SCRIPT_COUNT=$((SCRIPT_COUNT + 1))
+          ;;
+      esac
+      ;;
+  esac
+done < <(git diff --cached --name-only -z --diff-filter=ACMR)
+
+# 3. Verify MANIFEST.sha256 if present at repository root
+if [ -f "MANIFEST.sha256" ]; then
+  [ -L "MANIFEST.sha256" ] && {
+    echo "pre-commit blocked: refusing symlinked MANIFEST.sha256" >&2
+    exit 1
+  }
+  python3 - "$REPO_ROOT" "$SCRIPT_COUNT" <<'PYEOF'
+import hashlib
+import hmac
+import os
+import re
+import sys
+
+repo_root = sys.argv[1]
+script_count = sys.argv[2]
+manifest_path = os.path.join(repo_root, "MANIFEST.sha256")
+
+with open(manifest_path, "r", encoding="utf-8") as mf:
+    raw_lines = [ln.rstrip("\n") for ln in mf if ln.strip()]
+
+if not raw_lines:
+    print("pre-commit blocked: MANIFEST.sha256 is empty.", file=sys.stderr)
+    sys.exit(1)
+
+line_re = re.compile(r"^([0-9a-fA-F]{64})\s{2}(.+)$")
+seen_paths = []
+expected_map = {}
+
+for line in raw_lines:
+    m = line_re.match(line)
+    if not m:
+        print(f"pre-commit blocked: malformed MANIFEST.sha256 entry: {line}", file=sys.stderr)
+        sys.exit(1)
+    digest, rel = m.group(1).lower(), m.group(2)
+    if rel == "MANIFEST.sha256":
+        print("pre-commit blocked: MANIFEST.sha256 must not list itself.", file=sys.stderr)
+        sys.exit(1)
+    if os.path.isabs(rel) or ".." in rel.split("/"):
+        print(f"pre-commit blocked: unsafe path in MANIFEST.sha256: {rel}", file=sys.stderr)
+        sys.exit(1)
+    expected_map[rel] = digest
+    seen_paths.append(rel)
+
+if seen_paths != sorted(seen_paths):
+    print("pre-commit blocked: MANIFEST.sha256 entries are not sorted in LC_ALL=C / lexicographic order.", file=sys.stderr)
+    sys.exit(1)
+
+for rel, expected_digest in expected_map.items():
+    target = os.path.join(repo_root, rel)
+    if os.path.islink(target) or not os.path.isfile(target):
+        print(f"pre-commit blocked: manifest target missing or symlink: {rel}", file=sys.stderr)
+        sys.exit(1)
+    h = hashlib.sha256()
+    with open(target, "rb") as tf:
+        for chunk in iter(lambda: tf.read(65536), b""):
+            h.update(chunk)
+    actual_digest = h.hexdigest().lower()
+    if not hmac.compare_digest(actual_digest, expected_digest):
+        print(
+            f"pre-commit blocked: SHA-256 mismatch for {rel} (expected {expected_digest}, got {actual_digest})",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
+print(f"pre-commit: verified {len(expected_map)} MANIFEST.sha256 entries and {script_count} staged script(s).")
+PYEOF
+else
+  echo "pre-commit: HEAD attached; verified ${SCRIPT_COUNT} staged script(s) (no MANIFEST.sha256 present)."
+fi

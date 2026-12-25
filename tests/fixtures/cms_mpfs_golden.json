@@ -1,0 +1,33 @@
+{
+  "gpci": {
+    "effective_year": "PY2027",
+    "gpci_mp": "0.750",
+    "gpci_pe": "0.980",
+    "gpci_work": "1.000",
+    "rating_area": "RA3",
+    "source_ref": "CMS GPCI golden fixture (unverified)",
+    "verification_status": "unverified"
+  },
+  "metadata": {
+    "conversion_factor": "32.3465",
+    "generated_at": "2026-12-13T00:00:00Z",
+    "jurisdiction": "PA",
+    "rate_year": "PY2027",
+    "schema_version": "1.0",
+    "source_notes": "Fixture only - replace with verified CMS MPFS RVU/GPCI release"
+  },
+  "rates": {
+    "99213": {
+      "base_rate": "45.29",
+      "effective_date": "2026-01-01",
+      "expiration_date": "2027-12-31",
+      "facility_rate": "61.46",
+      "non_facility_rate": "71.16",
+      "rvu_mp": "0.10",
+      "rvu_pe_facility": "0.50",
+      "rvu_pe_non_facility": "0.80",
+      "rvu_work": "1.30",
+      "source_ref": "CMS MPFS golden fixture (unverified)"
+    }
+  }
+}

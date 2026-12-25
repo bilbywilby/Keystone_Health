@@ -1,0 +1,18 @@
+{
+  "version": "1.0.0",
+  "last_updated": "2026-07-03",
+  "repositories": [
+    {
+      "name": "F-Droid Official",
+      "url": "https://f-droid.org/repo",
+      "fingerprint": "3327440B4856E2431718D47E1F9A6C289BD6E9A2E73B90B554F70D5B91567C19",
+      "tags": ["core"]
+    },
+    {
+      "name": "IzzyOnDroid",
+      "url": "https://apt.izzysoft.de/fdroid/repo",
+      "fingerprint": "3BF0C6F56434C6903D950A6E308F421D5D4222D89823901511A9908F439366F7",
+      "tags": ["apps"]
+    }
+  ]
+}

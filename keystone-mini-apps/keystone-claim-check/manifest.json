@@ -1,0 +1,10 @@
+{
+  "manifest_version": 1,
+  "id": "com.keystone.claimcheck",
+  "name": "Keystone Claim Check",
+  "version": "1.0.0",
+  "description": "PA health insurance claim cost-share variance checker with local audit trail",
+  "entry": "index.html",
+  "icon": "icon.png",
+  "theme_color": "#1B5E20"
+}

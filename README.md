@@ -1,172 +1,116 @@
 # Keystone Health
 
-Single-source compliance and reference framework for Pennsylvania health insurance operations, with emphasis on auditability, evidence handling, and regulatory traceability.
+**Keystone Health** is an open-source, privacy-first toolkit that helps Pennsylvania patients and advocates understand medical bills, insurance denials, and appeal deadlines. It combines a plain-language guide with audit tools that check claims against public rules (statutes, coverage rules, and pricing references) — with no accounts, no tracking, and no real patient data required.
 
-This repository is a governance and compliance reference for healthcare billing, collection, PHI handling, and operational controls. It is not legal advice and should be reviewed by qualified counsel before use in regulated workflows.
+> **Informational only — not medical or legal advice.** Keystone Health explains options and cites public sources; it does not decide outcomes or replace a qualified professional.
 
-## Purpose
+## What you can do
 
-Keystone Health consolidates the control elements needed to operate in a compliance-aware environment:
+- **Audit a claim** — flag common issues (time-barred debt, balance-billing/No Surprises Act, 501(r) financial-assistance signals, pricing/MPFS checks, CARC/denial patterns).
+- **Track deadlines** — see appeal and grievance windows with clear, sourced timelines.
+- **Generate letters & checklists** — dispute/appeal/financial-assistance templates you can review and send yourself.
+- **Use on-device tools** — Android (Material 3) UI and mini-apps designed to work with synthetic/test data and keep sensitive data local.
 
-- regulatory reference tracking
-- retention and evidence controls
-- audit structure and assertions
-- deployment and rollback guidance
-- verification and governance workflow
+## Android app (Material 3)
 
-## Scope
+The Compose app (`keystone-health-ui/`) is at **v1.2.0** and its v13 hub now includes ten research/audit add-ons:
 
-The framework is designed for:
+- Rate Filing Explorer · Hospital Price Transparency (MRF) Lookup · Findings Triage Inbox · No Surprises Act IDR Navigator · FAP Policy Atlas
+- Case Timeline Loom · Research Notebook · Compliance Radar · Outcome Analytics · Payer Complaint Tracker
 
-- U.S. federal regulatory references
-- Commonwealth of Pennsylvania-specific requirements
-- operational controls relevant to healthcare billing, collections, and PHI handling
-- evidence and auditability practices aligned with internal governance
+## Quick start
 
-## Repository structure
+### Download a release (recommended for most users)
 
-```text
-Keystone_Health/
-├── README.md
-├── LICENSE
-├── CHANGELOG.md
-├── CODEOWNERS
-├── .linkcheckignore
-├── .github/
-│   └── workflows/
-├── schema/
-│   ├── quarterly_audit.schema.json
-│   ├── evidence_record.schema.json
-│   └── retention_class.schema.json
-├── audit/
-│   ├── quarterly_audit.yaml
-│   ├── validate_audit.py
-│   └── fixtures/
-├── references/
-│   ├── REFERENCES.csv
-│   ├── references.yaml
-│   └── retention_classes.yaml
-├── compliance/
-│   ├── matrix/
-│   ├── evidence/
-│   └── mappings/
-├── runbook/
-│   ├── DEPLOYMENT_RUNBOOK.md
-│   ├── ROLLBACK_MATRIX.md
-│   └── COMMUNICATION_PLAN.md
-├── docs/
-│   ├── verification-log.md
-│   ├── open-items.md
-│   ├── glossary.md
-│   ├── case-law/
-│   └── adr/
-├── tools/
-│   ├── hash_chain_verify.py
-│   ├── retention_migrate.py
-│   ├── expiry_diff.py
-│   └── tsa_verify.py
-└── .github/workflows/
+Use the safe download/unpack helper (verifies checksum, blocks zip-slip):
+
+```sh
+# Download + verify + unpack a release archive
+scripts/download_and_unpack.sh \
+  --url "https://github.com/bilbywilby/Keystone_Health/releases/download/vX.Y.Z/<asset>.zip" \
+  --sha256 <asset>.zip.sha256 \
+  --out ./keystone-release
 ```
 
-## How to use this repository
+Or unpack a file you already downloaded:
 
-1. Start with the audit and reference materials in `audit/` and `references/`.
-2. Review the retention guidance in `references/retention_classes.yaml`.
-3. Use the deployment and rollback guidance in `runbook/` before production changes.
-4. Validate schema-driven artifacts with the audit tooling.
-5. Treat the repository as the governance and control documentation, not as a substitute for legal review.
-
-## Citation and governance model
-
-Every citation in the framework carries a `basis` designation:
-
-- `law` — traced to a statute or regulation
-- `secondary` — useful context that should be confirmed against primary authority
-- `internal_design` — a control decision, not a legal mandate
-- `best_practice` — advisory guidance only
-
-Important: citations marked as unverified have not been confirmed against primary source text. Those items should not be used for audit execution without legal review.
-
-## Audit and validation
-
-The repository includes a structured audit model and validation workflow.
-
-Example validation command:
-
-```bash
-python audit/validate_audit.py \
-  --schema schema/quarterly_audit.schema.json \
-  --input audit/quarterly_audit.yaml
+```sh
+scripts/download_and_unpack.sh --file ./<asset>.zip --sha256 <sha256-or-file> --out ./keystone-release
 ```
 
-The validation layer is meant to catch structural issues, missing fields, and schema mismatches before changes are promoted.
+See [`docs/GETTING_STARTED.md`](docs/GETTING_STARTED.md) for step-by-step setup, [`docs/DOWNLOAD.md`](docs/DOWNLOAD.md) for safe download/verify, and [`docs/PUBLIC_TESTING.md`](docs/PUBLIC_TESTING.md) for the test APK.
 
-## Evidence handling
+### Run the Python audit engine (developers)
 
-Evidence is intentionally not stored directly in this repository. The repository holds the framework for identifying, classifying, and verifying evidence while preserving the separation between operational evidence and versioned governance documentation.
+```sh
+python3 -m pip install -r requirements-ci.txt
+make check   # manifest verify + Python tests + script self-tests
+# or: PYTHONPATH=. python3 -m pytest -q tests
+```
 
-This preserves:
+### Build the Android app (Material 3)
 
-- chain-of-custody integrity
-- evidence immutability
-- separation of source-of-truth metadata from mutable operational artifacts
+Requires JDK 17 and an Android SDK (build-tools 36, platform 36). The project uses the Gradle wrapper (**Gradle 9.9.4**) with **AGP 9.5.0** (built-in Kotlin) and Chaquopy 17.2.0 (Python 3.12):
 
-## Retention principles
+```sh
+cd keystone-health-ui
+./gradlew :app:assembleDebug          # debug APK
+./gradlew :app:testDebugUnitTest      # JVM unit tests (313 tests)
+```
 
-Retention logic is defined around clear trigger events such as:
+On Termux/arm64, add the aarch64 AAPT2 override:
 
-- last effective date
-- determination date
-- creation date
-- collection activity date
+```sh
+./gradlew :app:assembleDebug -Pandroid.aapt2FromMavenOverride="$PREFIX/bin/aapt2"
+```
 
-The framework is designed to prevent common retention mistakes, especially around statutory clocks and superseded record lifecycles.
+The debug APK is written to `keystone-health-ui/app/build/outputs/apk/debug/app-debug.apk`.
 
-## Fail-stop and operational controls
+### Build / verify the Kotlin contract
 
-The repository includes safeguards for high-risk scenarios such as:
+```sh
+kotlinc $(find core verify -name '*.kt') -include-runtime -d verify.jar
+java -jar verify.jar
+```
 
-- hash-chain mismatches
-- missing timestamp validation
-- retention classification errors
-- plaintext PHI handling
-- invalid benchmark or IDR-associated data
+## Privacy & safety
 
-These controls are intended to stop automated processing when integrity or legal-compliance conditions are not met.
+- **Never commit or share real member data.** Use synthetic fixtures only (salts/keys/keystores stay out of git).
+- The audit path is designed to be **network-free**.
+- Outputs are **informational, not legal/medical advice** — verify with the cited source before acting.
 
-## Documentation set
+## Project layout (monorepo)
 
-Relevant materials include:
+This repository folds several Keystone projects (each keeps its own history/build):
 
-- `docs/verification-log.md` — verification status and checks performed
-- `docs/open-items.md` — unresolved review items
-- `docs/glossary.md` — terminology and definitions
-- `docs/adr/` — architecture and governance decisions
-- `runbook/DEPLOYMENT_RUNBOOK.md` — deployment, promotion, and rollback procedures
-- `runbook/ROLLBACK_MATRIX.md` — emergency rollback decision table
+| Area | Path | What it is |
+| --- | --- | --- |
+| Domain contract | `core/domain/`, `core/data/` | Pure-JVM PA Medicaid/region/denial types & rules |
+| Audit engine (Python) | `src/`, `tests/`, `fixtures/` | PII-safe schema, multi-statute audit engine, fixtures |
+| Android app | `keystone-health-ui/` | Material 3 audit UI (Compose) |
+| Mini apps | `keystone-mini-apps/` | Signed AntiGem patient-workflow mini apps |
+| Data / references | `data/`, `Keystone_Health_downloadable_files/` | Reference data and downloadable materials |
+| Folded sources | `keystone_health_beta/`, `Pennsylvania_Health_Insurance_*`, etc. | Folded source repos (see tree) |
+| Scripts | `scripts/` | Verify, download/unpack, release helpers |
 
-## Governance notes
+More: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/INDEX.md`](docs/INDEX.md)
 
-This repository should be treated as a compliance reference framework, not as a source of legal interpretation. It is most useful when paired with:
+## Documentation
 
-- legal review of binding authority
-- evidence and records management procedures
-- internal policy approval and ownership
-- operational controls and monitoring
+- [Getting started](docs/GETTING_STARTED.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Public testing / APK](docs/PUBLIC_TESTING.md)
+- [Source recovery notes](docs/SOURCE_RECOVERY.md)
+- [Security policy](SECURITY.md)
+- [Contributing](CONTRIBUTING.md)
+- [Support](SUPPORT.md)
+- [Changelog](CHANGELOG.md)
 
-## Contributing
+## Contributing & support
 
-Contributions should follow the same rigor expected of regulated documentation:
-
-- preserve traceability to authority
-- distinguish legal requirements from internal design
-- avoid unverified claims
-- update validation and governance artifacts when changing structure or assertions
+- Please read [CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md).
+- For help, see [SUPPORT.md](SUPPORT.md). **Security issues:** follow [SECURITY.md](SECURITY.md) (private report — never post real member data).
 
 ## License
 
-This project is licensed under the MIT License. See `LICENSE` for details.
-
-## Status
-
-This repository is positioned as a structured compliance framework and audit reference for Pennsylvania healthcare operations. It supports governance, operational documentation, and review workflows while preserving a clear separation between evidence and documentation.
+[MIT](LICENSE) © 2026 Bilbywilby. Keystone Health is independent, community-maintained, and not affiliated with any insurer, hospital, or government agency.

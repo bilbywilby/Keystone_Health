@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1080" width="1920" height="1080" role="img" aria-labelledby="doc-title doc-desc">
+  <title id="doc-title">Keystone Health — Component Architecture</title>
+  <desc id="doc-desc">Data ingestion, privacy scrubbing, rule evaluation, hash-chained ledgers, and verifiable outputs</desc>
+  <defs>
+    <linearGradient id="canvas-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#090d16" />
+      <stop offset="60%" stop-color="#0f172a" />
+      <stop offset="100%" stop-color="#111827" />
+    </linearGradient>
+    <linearGradient id="top-band" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1d4ed8" stop-opacity="0.38" />
+      <stop offset="50%" stop-color="#0d9488" stop-opacity="0.26" />
+      <stop offset="100%" stop-color="#b45309" stop-opacity="0.28" />
+    </linearGradient>
+    <pattern id="grid-40" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#1e293b" stroke-width="1" stroke-opacity="0.45" />
+    </pattern>
+    <pattern id="grid-200" width="200" height="200" patternUnits="userSpaceOnUse">
+      <rect width="200" height="200" fill="url(#grid-40)" />
+      <path d="M 200 0 L 0 0 0 200" fill="none" stroke="#334155" stroke-width="1.2" stroke-opacity="0.5" />
+    </pattern>
+    <filter id="box-shadow" x="-6%" y="-6%" width="114%" height="118%">
+      <feDropShadow dx="0" dy="6" stdDeviation="8" flood-color="#020617" flood-opacity="0.5" />
+    </filter>
+    <marker id="arrow" viewBox="0 0 12 12" refX="10" refY="6" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+      <path d="M 1 2 L 10 6 L 1 10 z" fill="#94a3b8" />
+    </marker>
+  </defs>
+
+  <rect width="1920" height="1080" fill="url(#canvas-bg)" />
+  <rect x="0" y="112" width="1920" height="912" fill="url(#grid-200)" />
+
+  <rect x="0" y="0" width="1920" height="112" fill="#0b1120" />
+  <rect x="0" y="0" width="1920" height="112" fill="url(#top-band)" />
+  <line x1="0" y1="112" x2="1920" y2="112" stroke="#334155" stroke-width="2" />
+
+  <text x="56" y="50" fill="#f8fafc" font-family="DejaVu Sans, Arial, sans-serif" font-size="30" font-weight="700">Keystone Health — Component Architecture</text>
+  <text x="56" y="84" fill="#94a3b8" font-family="DejaVu Sans, Arial, sans-serif" font-size="17">Data ingestion, privacy scrubbing, rule evaluation, hash-chained ledgers, and verifiable outputs</text>
+
+  <rect x="1516" y="33" width="348" height="44" rx="22" fill="#1e293b" stroke="#38bdf8" stroke-width="1.5" />
+  <text x="1690" y="61" text-anchor="middle" fill="#e0f2fe" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="700">COMPONENTS • 0600 VECTOR</text>
+
+  <g filter="url(#box-shadow)">
+    <rect x="56" y="150" width="584" height="185" rx="12" fill="#111827" stroke="#334155" stroke-width="1.5" />
+    <rect x="56" y="150" width="8" height="185" rx="4" fill="#38bdf8" />
+    <text x="80" y="186" fill="#f8fafc" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" font-weight="700">Source Parsers</text>
+    <text x="80" y="218" fill="#cbd5e1" font-family="DejaVu Sans, Arial, sans-serif" font-size="15">• Bills, EOBs, CARC &amp; remarks</text>
+    <text x="80" y="242" fill="#cbd5e1" font-family="DejaVu Sans, Arial, sans-serif" font-size="15">• PY2027 PA filings &amp; SBC terms</text>
+  </g>
+  <line x1="640" y1="242.5" x2="668" y2="242.5" stroke="#94a3b8" stroke-width="2.5" marker-end="url(#arrow)" />
+  <g filter="url(#box-shadow)">
+    <rect x="668" y="150" width="584" height="185" rx="12" fill="#111827" stroke="#334155" stroke-width="1.5" />
+    <rect x="668" y="150" width="8" height="185" rx="4" fill="#38bdf8" />
+    <text x="692" y="186" fill="#f8fafc" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" font-weight="700">PII Scrubber</text>
+    <text x="692" y="218" fill="#cbd5e1" font-family="DejaVu Sans, Arial, sans-serif" font-size="15">• HMAC-SHA256 pseudonymization</text>
+    <text x="692" y="242" fill="#cbd5e1" font-family="DejaVu Sans, Arial, sans-serif" font-size="15">• Redacts identifiers pre-export</text>
+  </g>
+  <line x1="1252" y1="242.5" x2="1280" y2="242.5" stroke="#94a3b8" stroke-width="2.5" marker-end="url(#arrow)" />
+  <g filter="url(#box-shadow)">
+    <rect x="1280" y="150" width="584" height="185" rx="12" fill="#111827" stroke="#334155" stroke-width="1.5" />
+    <rect x="1280" y="150" width="8" height="185" rx="4" fill="#38bdf8" />
+    <text x="1304" y="186" fill="#f8fafc" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" font-weight="700">Canonical Model</text>
+    <text x="1304" y="218" fill="#cbd5e1" font-family="DejaVu Sans, Arial, sans-serif" font-size="15">• Typed lines &amp; Decimal amounts</text>
+    <text x="1304" y="242" fill="#cbd5e1" font-family="DejaVu Sans, Arial, sans-serif" font-size="15">• RA1-RA9 &amp; NCCI PTP bindings</text>
+  </g>
+  <line x1="348.0" y1="335" x2="348.0" y2="430" stroke="#64748b" stroke-width="2.5" marker-end="url(#arrow)" />
+  <line x1="960.0" y1="335" x2="960.0" y2="430" stroke="#64748b" stroke-width="2.5" marker-end="url(#arrow)" />
+  <line x1="1572.0" y1="335" x2="1572.0" y2="430" stroke="#64748b" stroke-width="2.5" marker-end="url(#arrow)" />
+  <g filter="url(#box-shadow)">
+    <rect x="56" y="430" width="584" height="185" rx="12" fill="#111827" stroke="#334155" stroke-width="1.5" />
+    <rect x="56" y="430" width="8" height="185" rx="4" fill="#2dd4bf" />
+    <text x="80" y="466" fill="#f8fafc" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" font-weight="700">Statutory Engine</text>
+    <text x="80" y="498" fill="#cbd5e1" font-family="DejaVu Sans, Arial, sans-serif" font-size="15">• NSA/GFE, PA SB 1071 &amp; 501(r)</text>
+    <text x="80" y="522" fill="#cbd5e1" font-family="DejaVu Sans, Arial, sans-serif" font-size="15">• SOL &amp; FDCPA rule evaluation</text>
+  </g>
+  <line x1="640" y1="522.5" x2="668" y2="522.5" stroke="#94a3b8" stroke-width="2.5" marker-end="url(#arrow)" />
+  <g filter="url(#box-shadow)">
+    <rect x="668" y="430" width="584" height="185" rx="12" fill="#111827" stroke="#334155" stroke-width="1.5" />
+    <rect x="668" y="430" width="8" height="185" rx="4" fill="#2dd4bf" />
+    <text x="692" y="466" fill="#f8fafc" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" font-weight="700">FMV &amp; Variance</text>
+    <text x="692" y="498" fill="#cbd5e1" font-family="DejaVu Sans, Arial, sans-serif" font-size="15">• MPFS fair-market comparison</text>
+    <text x="692" y="522" fill="#cbd5e1" font-family="DejaVu Sans, Arial, sans-serif" font-size="15">• Cost-share &amp; edit discrepancies</text>
+  </g>
+  <line x1="1252" y1="522.5" x2="1280" y2="522.5" stroke="#94a3b8" stroke-width="2.5" marker-end="url(#arrow)" />
+  <g filter="url(#box-shadow)">
+    <rect x="1280" y="430" width="584" height="185" rx="12" fill="#111827" stroke="#334155" stroke-width="1.5" />
+    <rect x="1280" y="430" width="8" height="185" rx="4" fill="#2dd4bf" />
+    <text x="1304" y="466" fill="#f8fafc" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" font-weight="700">Hash-Chain Ledger</text>
+    <text x="1304" y="498" fill="#cbd5e1" font-family="DejaVu Sans, Arial, sans-serif" font-size="15">• Append-only JSONL audit log</text>
+    <text x="1304" y="522" fill="#cbd5e1" font-family="DejaVu Sans, Arial, sans-serif" font-size="15">• Chained entry integrity proofs</text>
+  </g>
+  <line x1="348.0" y1="615" x2="348.0" y2="710" stroke="#64748b" stroke-width="2.5" marker-end="url(#arrow)" />
+  <line x1="960.0" y1="615" x2="960.0" y2="710" stroke="#64748b" stroke-width="2.5" marker-end="url(#arrow)" />
+  <line x1="1572.0" y1="615" x2="1572.0" y2="710" stroke="#64748b" stroke-width="2.5" marker-end="url(#arrow)" />
+  <g filter="url(#box-shadow)">
+    <rect x="56" y="710" width="584" height="185" rx="12" fill="#111827" stroke="#334155" stroke-width="1.5" />
+    <rect x="56" y="710" width="8" height="185" rx="4" fill="#a78bfa" />
+    <text x="80" y="746" fill="#f8fafc" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" font-weight="700">Reports &amp; Kits</text>
+    <text x="80" y="778" fill="#cbd5e1" font-family="DejaVu Sans, Arial, sans-serif" font-size="15">• HTML reports, appeals &amp; IDR</text>
+    <text x="80" y="802" fill="#cbd5e1" font-family="DejaVu Sans, Arial, sans-serif" font-size="15">• VoB &amp; KH patient form sets</text>
+  </g>
+  <line x1="640" y1="802.5" x2="668" y2="802.5" stroke="#94a3b8" stroke-width="2.5" marker-end="url(#arrow)" />
+  <g filter="url(#box-shadow)">
+    <rect x="668" y="710" width="584" height="185" rx="12" fill="#111827" stroke="#334155" stroke-width="1.5" />
+    <rect x="668" y="710" width="8" height="185" rx="4" fill="#a78bfa" />
+    <text x="692" y="746" fill="#f8fafc" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" font-weight="700">Client Interfaces</text>
+    <text x="692" y="778" fill="#cbd5e1" font-family="DejaVu Sans, Arial, sans-serif" font-size="15">• Zero-permission Android UI</text>
+    <text x="692" y="802" fill="#cbd5e1" font-family="DejaVu Sans, Arial, sans-serif" font-size="15">• Deterministic CLI workflows</text>
+  </g>
+  <line x1="1252" y1="802.5" x2="1280" y2="802.5" stroke="#94a3b8" stroke-width="2.5" marker-end="url(#arrow)" />
+  <g filter="url(#box-shadow)">
+    <rect x="1280" y="710" width="584" height="185" rx="12" fill="#111827" stroke="#334155" stroke-width="1.5" />
+    <rect x="1280" y="710" width="8" height="185" rx="4" fill="#a78bfa" />
+    <text x="1304" y="746" fill="#f8fafc" font-family="DejaVu Sans, Arial, sans-serif" font-size="20" font-weight="700">Manifest Gate</text>
+    <text x="1304" y="778" fill="#cbd5e1" font-family="DejaVu Sans, Arial, sans-serif" font-size="15">• SHA-256 checksums &amp; checks</text>
+    <text x="1304" y="802" fill="#cbd5e1" font-family="DejaVu Sans, Arial, sans-serif" font-size="15">• Reproducible artifact release</text>
+  </g>
+  <line x1="0" y1="1024" x2="1920" y2="1024" stroke="#334155" stroke-width="2" />
+  <rect x="0" y="1025" width="1920" height="55" fill="#090d16" />
+  <text x="56" y="1058" fill="#94a3b8" font-family="DejaVu Sans, Arial, sans-serif" font-size="15">docs/infographics/keystone-components.svg</text>
+  <text x="1864" y="1058" text-anchor="end" fill="#64748b" font-family="DejaVu Sans, Arial, sans-serif" font-size="15" font-weight="700">1920x1080 SVG</text>
+</svg>

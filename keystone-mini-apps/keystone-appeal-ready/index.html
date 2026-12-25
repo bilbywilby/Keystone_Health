@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Appeal Ready</title>
+  <link rel="stylesheet" href="/_antigem/ui.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="ag-page">
+    <header class="ag-appbar">
+      <h1 class="ag-appbar-title">Appeal Ready</h1>
+      <div class="ag-appbar-actions">
+        <button class="ag-btn ag-btn-icon" id="shareBtn" aria-label="Share checklist">⇪</button>
+      </div>
+    </header>
+
+    <main class="ag-content" id="view-plan">
+      <section class="ag-card ag-card-filled">
+        <div class="ag-card-title">Dispute type</div>
+        <div class="ag-chips" id="templateChips"></div>
+        <div class="ag-card-sub" id="templateSub"></div>
+      </section>
+
+      <section class="ag-card ag-card-outlined">
+        <div class="ag-card-title">Case context</div>
+        <label class="ag-field"><input class="ag-input" id="planType" list="planTypes" placeholder=" "><span class="ag-label">Plan regulatory type</span></label>
+        <datalist id="planTypes">
+          <option value="commercial"></option><option value="pennie"></option>
+          <option value="erisa"></option><option value="medicare"></option>
+          <option value="medicaid"></option><option value="unknown"></option>
+        </datalist>
+        <label class="ag-field"><input class="ag-input" id="serviceDate" type="date" placeholder=" "><span class="ag-label">Service date</span></label>
+        <label class="ag-field"><input class="ag-input" id="denialDate" type="date" placeholder=" "><span class="ag-label">Adverse determination date</span></label>
+      </section>
+
+      <section class="ag-card ag-card-outlined" id="applicabilityCard">
+        <div class="ag-card-title">Statute applicability</div>
+        <div id="applicabilityRows"></div>
+      </section>
+
+      <section class="ag-card ag-card-outlined" id="deadlineCard">
+        <div class="ag-card-title">External review window</div>
+        <div id="deadlineBody" class="ag-body-s ag-muted">Enter the adverse determination date.</div>
+      </section>
+
+      <section class="ag-card ag-card-elevated">
+        <div class="ag-card-title">Required items</div>
+        <div class="ag-progress"><span class="ag-progress-bar" id="progressBar" style="--value: 0%"></span></div>
+        <div class="ag-caption ag-muted" id="progressLabel">0 of 0 ready</div>
+        <div id="checklist"></div>
+      </section>
+
+      <div class="ag-row actions">
+        <button class="ag-btn ag-btn-tonal" id="resetBtn">Reset</button>
+        <button class="ag-btn" id="saveBtn">Save case</button>
+      </div>
+    </main>
+
+    <main class="ag-content hidden" id="view-saved">
+      <div id="savedList"></div>
+    </main>
+
+    <nav class="ag-navbar" id="navbar">
+      <button class="ag-navbar-item is-active" data-tab="plan"><span class="ag-navbar-icon">☑</span><span class="ag-navbar-label">Prepare</span></button>
+      <button class="ag-navbar-item" data-tab="saved"><span class="ag-navbar-icon">≡</span><span class="ag-navbar-label">Saved</span></button>
+    </nav>
+  </div>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

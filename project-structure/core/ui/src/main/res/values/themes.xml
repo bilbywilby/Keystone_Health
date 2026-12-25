@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Material 3 Theme -->
+    <style name="Theme.SocialMedia" parent="Theme.Material3.DayNight.NoActionBar">
+        <!-- Primary brand color -->
+        <item name="colorPrimary">#6750A4</item>
+        <item name="colorPrimaryContainer">#EADDFA</item>
+        <item name="colorOnPrimary">#FFFFFF</item>
+        <item name="colorSecondary">#03DAC6</item>
+        <item name="colorSecondaryContainer">#CFFCFB</item>
+        <item name="colorOnSecondary">#000000</item>
+
+        <!-- Background colors -->
+        <item name="colorBackground">#FAFAFA</item>
+        <item name="colorBackgroundOverlay">#FFFFFF</item>
+        <item name="colorSurface">#FAFAFA</item>
+        <item name="colorSurfaceVariant">#E0E0E0</item>
+        <item name="colorOnSurface">#212121</item>
+        <item name="colorOnSurfaceVariant">#757575</item>
+
+        <!-- Status bar -->
+        <item name="android:statusBarColor">#02759B</item>
+    </style>
+
+    <!-- Dark mode theme -->
+    <style name="Theme.SocialMedia.Dark" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorPrimary">#03DAC6</item>
+        <item name="colorPrimaryContainer">#005F73</item>
+        <item name="colorOnPrimary">#FAFAFA</item>
+        <item name="colorSecondary">#6750A4</item>
+        <item name="colorSecondaryContainer">#EADDFA</item>
+        <item name="colorOnSecondary">#212121</item>
+
+        <item name="colorBackground">#1A1A2E</item>
+        <item name="colorBackgroundOverlay">#16213E</item>
+        <item name="colorSurface">#16213E</item>
+        <item name="colorSurfaceVariant">#0F3460</item>
+        <item name="colorOnSurface">#FAFAFA</item>
+        <item name="colorOnSurfaceVariant">#757575</item>
+
+        <item name="android:statusBarColor">#02759B</item>
+    </style>
+</resources>

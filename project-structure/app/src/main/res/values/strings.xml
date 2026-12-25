@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SocialMediaApp</string>
+    <string name="action_refresh">Refresh</string>
+    <string name="action_logout">Logout</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_search">Search</string>
+    <string name="nav_profile">Profile</string>
+    <string name="post_button">Post</string>
+    <string name="posting">Posting...</string>
+    <string name_error_empty_content>Content cannot be empty</string>
+    <string name="error_something_went_wrong">Something went wrong</string>
+    <string name="loading">Loading...</string>
+    <string name="no_posts">No posts available</string>
+    <string name="retry">Retry</string>
+    <string name="feed_title">Feed</string>
+    <string name="profile_title">Profile</string>
+</resources>

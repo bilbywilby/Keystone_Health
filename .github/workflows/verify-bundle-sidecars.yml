@@ -1,0 +1,38 @@
+name: Verify Bundle Sidecars
+
+# backups/ is gitignored (local Git bundles), so GitHub-hosted runners never
+# see it today: the job skips cleanly unless bundles are provided (for example
+# by fetching a release artifact in a later step) or the workflow is dispatched
+# manually on a machine that has them. When present, the strict gate enforces
+# no symlinks, 0600 sidecar modes and sha256sum -c against repo-root-relative or
+# absolute in-directory paths.
+on:
+  push:
+    paths:
+      - "backups/**"
+  pull_request:
+    paths:
+      - "backups/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify-sidecars:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # actions/checkout v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Verify bundle sidecars (strict when bundles are present)
+        shell: sh
+        run: |
+          set -eu
+          if [ ! -d backups ]; then
+            echo "SKIP: backups/ is gitignored and not present on this runner."
+            exit 0
+          fi
+          sh scripts/audit_local_integrity.sh --strict

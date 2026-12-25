@@ -1,0 +1,60 @@
+{
+  "fixture_id": "pa_eob_multi_line_01",
+  "plan_year": 2027,
+  "rating_area": "RA-6",
+  "county": "Lehigh",
+  "member_id_hash": "sha256:00000000000000000000000000000000",
+  "claim_summary": {
+    "billed_cents": 184500,
+    "allowed_cents": 92000,
+    "plan_paid_cents": 68400,
+    "member_responsibility_cents": 23600,
+    "reconciliation_delta_cents": 0
+  },
+  "lines": [
+    {
+      "line": 1,
+      "cpt": "99214",
+      "description": "Office/outpatient visit, established patient, moderate complexity",
+      "network_status": "IN_NETWORK",
+      "billed_cents": 32500,
+      "allowed_cents": 14500,
+      "deductible_cents": 5000,
+      "copay_cents": 0,
+      "coinsurance_cents": 1900,
+      "plan_paid_cents": 7600,
+      "member_responsibility_cents": 6900,
+      "remark_codes": ["N657"]
+    },
+    {
+      "line": 2,
+      "cpt": "71046",
+      "description": "Chest X-ray, 2 views",
+      "network_status": "IN_NETWORK",
+      "billed_cents": 42000,
+      "allowed_cents": 12500,
+      "deductible_cents": 0,
+      "copay_cents": 2500,
+      "coinsurance_cents": 0,
+      "plan_paid_cents": 10000,
+      "member_responsibility_cents": 2500,
+      "remark_codes": []
+    },
+    {
+      "line": 3,
+      "cpt": "80053",
+      "description": "Comprehensive metabolic panel",
+      "network_status": "OUT_OF_NETWORK",
+      "place_of_service": "22",
+      "billed_cents": 110000,
+      "allowed_cents": 65000,
+      "deductible_cents": 0,
+      "copay_cents": 0,
+      "coinsurance_cents": 14200,
+      "plan_paid_cents": 50800,
+      "member_responsibility_cents": 14200,
+      "nsa_protected_flag": true,
+      "remark_codes": ["M15", "PR-204"]
+    }
+  ]
+}
