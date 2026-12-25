@@ -18,6 +18,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -170,5 +171,126 @@ fun ClaimAuditFeedRoute(
             onDismiss = { inspectedClaimId = null },
             onStartAppealPacket = onStartAppealPacket
         )
+    }
+}
+
+/**
+ * [AuditViewModel]-synchronized ModalBottomSheet wrapper that prevents stale
+ * payloads, handles programmatic hides/back-navigation, and guards against
+ * double-dismiss races via [AuditViewModel.beginSheetDismiss].
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SynchronizedClaimAuditDetailSheet(
+    uiState: AuditUiState,
+    viewModel: AuditViewModel,
+    onStartAppealPacket: (ClaimAuditRecord) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val activeClaim = uiState.selectedClaim
+    if (!uiState.isSheetVisible || activeClaim == null) {
+        return
+    }
+
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
+    val scope = rememberCoroutineScope()
+
+    LaunchedEffect(uiState.isSheetVisible, activeClaim.claimId) {
+        if (uiState.isSheetVisible && !sheetState.isVisible) {
+            sheetState.show()
+        }
+    }
+
+    fun requestAnimatedDismiss(clearSelection: Boolean, afterHide: (() -> Unit)? = null) {
+        if (!viewModel.beginSheetDismiss()) return
+        scope.launch {
+            try {
+                if (sheetState.isVisible) {
+                    sheetState.hide()
+                }
+            } finally {
+                viewModel.completeSheetDismiss(clearSelection = clearSelection)
+                afterHide?.invoke()
+            }
+        }
+    }
+
+    ModalBottomSheet(
+        onDismissRequest = {
+            if (viewModel.beginSheetDismiss()) {
+                viewModel.completeSheetDismiss(clearSelection = true)
+            }
+        },
+        sheetState = sheetState,
+        modifier = modifier.testTag("synchronized-audit-detail-sheet")
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 20.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = "Audit Breakdown • ${activeClaim.claimId}",
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+
+            Text(
+                text = "${activeClaim.providerName} (${activeClaim.carrierName}, ${activeClaim.ratingArea})",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            HorizontalDivider()
+
+            SummaryLine("Service Date", activeClaim.serviceDate)
+            SummaryLine("Appeal Window Deadline", activeClaim.appealDeadline)
+            SummaryLine("Total Billed", formatUsdCents(activeClaim.totalBilledCents))
+            SummaryLine("Plan Allowed", formatUsdCents(activeClaim.totalAllowedCents))
+            SummaryLine("Patient Responsibility", formatUsdCents(activeClaim.patientResponsibilityCents))
+
+            Text(
+                text = "Line Items (${activeClaim.lineItems.size})",
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.SemiBold
+            )
+
+            LazyColumn(
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.weight(1f, fill = false)
+            ) {
+                items(activeClaim.lineItems, key = { it.lineId }) { item ->
+                    LineItemRow(item = item)
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp, bottom = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                OutlinedButton(
+                    onClick = { requestAnimatedDismiss(clearSelection = true) },
+                    enabled = !uiState.isDismissingSheet,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Close")
+                }
+
+                Button(
+                    onClick = {
+                        requestAnimatedDismiss(clearSelection = false) {
+                            onStartAppealPacket(activeClaim)
+                        }
+                    },
+                    enabled = !uiState.isDismissingSheet,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text("Prep Appeal")
+                }
+            }
+        }
     }
 }

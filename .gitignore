@@ -1,12 +1,15 @@
+node_modules/
 __pycache__/
 *.py[cod]
 *$py.class
 .pytest_cache/
 .ruff_cache/
 .mypy_cache/
+output/
 *.log
 *.tmp
 *.swp
+.env
 .DS_Store
 
 # Local runtime state, caches and working data (not source)
@@ -17,5 +20,7 @@ data/
 scratch/
 firetv_adb_status.txt
 
-# Kotlin source package named "data" is source, not runtime data
+# Tracked sample fixtures and Kotlin data package
+!data/sample_cases.json
+!data/sample_claims.csv
 !keystone-health-ui/src/main/kotlin/com/keystone/health/data/

@@ -1,0 +1,67 @@
+# Medical Debt Audit and Regulatory Framework Configuration
+# Controls statutory thresholds, risk bands, and billing variance tolerances.
+
+framework:
+  name: "Medical Debt Audit and Regulatory Framework"
+  jurisdiction: "PA / Federal"
+  currency: "USD"
+
+risk_bands:
+  critical:
+    min_score: 75
+    label: "CRITICAL"
+    action: "Immediate cease-and-desist / statutory violation escalation required"
+  high:
+    min_score: 45
+    label: "HIGH"
+    action: "Formal written dispute and collection moratorium demand recommended"
+  medium:
+    min_score: 20
+    label: "MEDIUM"
+    action: "Itemized billing inquiry and QPA/AGB verification recommended"
+  low:
+    min_score: 0
+    label: "LOW"
+    action: "Monitor account and retain records"
+
+severity_weights:
+  critical: 35
+  high: 25
+  medium: 15
+  low: 5
+
+statutory_limits:
+  fdcpa:
+    validation_notice_days: 5
+    dispute_window_days: 30
+  fceua:
+    statute_citation: "73 P.S. § 2270.4"
+  pa_sol:
+    contract_years: 4
+    statute_citation: "42 Pa.C.S. § 5525(a)"
+  irs_501r:
+    eca_moratorium_days: 120
+    fap_application_window_days: 240
+    eca_prior_notice_days: 30
+  no_surprises_act:
+    open_negotiation_business_days: 30
+    idr_initiation_business_days: 4
+    idr_max_batch_items: 50
+    top_state_languages_required: 15
+    standard_consent_hours: 72
+    same_day_consent_hours: 3
+  pa_iro_act68:
+    external_review_months: 4
+    act68_citation: "40 P.S. § 991.2101 et seq. (PA Act 68 of 1998)"
+    wage_garnishment_ban_citation: "42 Pa.C.S. § 8127"
+    iro_portal_url: "https://www.pa.gov/reviewmyclaim"
+    tic_2025_denial_rate_pct: "14.8"
+    tic_2025_internal_overturn_pct: "35.7"
+    tic_2025_external_overturn_pct: "48.0"
+    tic_2025_gap_pct: "12.3"
+
+variance_thresholds:
+  rounding_tolerance_usd: "0.01"
+  material_overcharge_usd: "25.00"
+  high_variance_pct: "10.00"
+  mpfs_markup_multiplier: "3.00"
