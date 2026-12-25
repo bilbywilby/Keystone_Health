@@ -7,6 +7,7 @@ from typing import Any
 
 from .config_loader import load_audit_config
 from .models import AuditFinding, AuditReport, LetterIdentityContext, RawClaimInput, ZERO
+from .reference_data import lookup_mpfs_benchmark
 from .registry import RuleRegistry, default_registry
 from . import rules as _loaded_rules  # noqa: F401 - registers default rule handlers
 from .sanitizer import PiiSanitizer
@@ -66,6 +67,11 @@ class ForensicAuditEngine:
         enabled_rules: set[str] | None = None,
     ) -> tuple[AuditReport, LetterIdentityContext]:
         """Sanitize PII, execute registered rules, and compute risk & overcharge report."""
+        if raw_claim.mpfs_benchmark_amount == ZERO and raw_claim.cpt_code:
+            looked_up = lookup_mpfs_benchmark(raw_claim.cpt_code)
+            if looked_up > ZERO:
+                raw_claim.mpfs_benchmark_amount = looked_up
+
         sanitized_result = self.sanitizer.sanitize(raw_claim)
         s_claim = sanitized_result.sanitized_claim
 
