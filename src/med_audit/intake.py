@@ -137,6 +137,10 @@ def claim_from_mapping(data: dict[str, Any], index: int = 1) -> RawClaimInput:
         erisa_plan_status=erisa_status,
         wage_garnishment_threatened=to_bool(norm.get("wage_garnishment_threatened"), False),
         denial_rationale_text=get_str("denial_rationale_text"),
+        abn_on_file=to_bool(norm.get("abn_on_file"), True),
+        cpt_code=get_str("cpt_code").upper(),
+        sol_tolling_days=to_int(norm.get("sol_tolling_days"), 0),
+        post_default_payment_or_ack=to_bool(norm.get("post_default_payment_or_ack"), False),
         notes=get_str("notes"),
     )
 

@@ -48,7 +48,7 @@
     Array.from(form.elements).forEach((el) => {
       if (!el.name) return;
       if (el.type === "checkbox") {
-        const defaultVal = el.name === "fap_policy_disclosed" || el.name === "qpa_disclosed" || el.name === "notice_and_consent_voluntary" || el.name === "notice_language_top_15_available" || el.name === "medical_necessity_criteria_cited";
+        const defaultVal = el.name === "fap_policy_disclosed" || el.name === "qpa_disclosed" || el.name === "notice_and_consent_voluntary" || el.name === "notice_language_top_15_available" || el.name === "medical_necessity_criteria_cited" || el.name === "abn_on_file";
         el.checked = claim[el.name] !== undefined ? Boolean(claim[el.name]) : defaultVal;
       } else if (claim[el.name] !== undefined && claim[el.name] !== null) {
         el.value = String(claim[el.name]);
@@ -389,6 +389,39 @@
     });
 
     $("#runBatchBtn").addEventListener("click", runBatchAudit);
+
+    $("#optInTelemetryBtn").addEventListener("click", async () => {
+      if (!state.currentClaim || !state.currentReport) {
+        showToast("Run an audit first before contributing telemetry.");
+        return;
+      }
+      const c = state.currentClaim;
+      const r = state.currentReport;
+      const stratFinding = (r.findings || []).find((f) => f.evidence && f.evidence.strategic_score !== undefined);
+      const vagueHit = (r.findings || []).some((f) => f.rule_id === "rationale_vague_placeholder");
+      try {
+        const res = await fetch("/api/telemetry", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            opt_in: true,
+            payer_name: c.creditor_name || c.provider_name || "UNKNOWN_PAYER",
+            state: c.state || "PA",
+            carc_code: c.carc_code || "",
+            rarc_code: c.rarc_code || "",
+            cpt_code: c.cpt_code || "",
+            strategic_score: stratFinding ? stratFinding.evidence.strategic_score : 0,
+            vague_rationale: vagueHit,
+          }),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Telemetry submission failed");
+        $("#telemetryStatus").textContent = `Recorded anonymized event. Total events: ${data.summary.total_events}, published cohorts (k>=${data.summary.k_threshold}): ${data.summary.published_cohorts.length}.`;
+        showToast("Anonymized telemetry recorded.");
+      } catch (err) {
+        showToast(`Telemetry error: ${err.message}`);
+      }
+    });
 
     $("#loadSampleBtn").addEventListener("click", () => {
       const idx = $("#sampleSelector").value;

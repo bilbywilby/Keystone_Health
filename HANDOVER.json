@@ -1,13 +1,15 @@
 {
   "schema_version": "1.0.0",
-  "generated_at": "2026-12-07T11:38:31-05:00",
+  "release_tag": "v0.1.0-beta",
+  "generated_at": "2026-12-25T17:51:40-05:00",
   "repository": {
     "name": "Keystone_Health",
+    "visibility": "PUBLIC",
     "remote_url": "https://github.com/bilbywilby/Keystone_Health.git",
     "local_path": "/data/user/0/ai.antigem/files/home/.gemini/antigravity-cli/scratch/Keystone_Health",
     "branch": "feat/forensic-audit-engine",
     "base_commit": "ff5a74d59125d4d7d1f14e6a209035351f695bc9",
-    "working_tree_status": "staged_uncommitted"
+    "working_tree_status": "clean_pushed_beta"
   },
   "runtime": {
     "python_version": "3.14.10",
@@ -26,12 +28,14 @@
       "src/med_audit/intake.py",
       "src/med_audit/engine.py",
       "src/med_audit/templates.py",
-      "src/med_audit/text_security.py"
+      "src/med_audit/text_security.py",
+      "src/med_audit/telemetry.py"
     ],
     "registered_rule_handlers": [
       "fdcpa_compliance",
       "pa_fceua_compliance",
       "pa_iro_act68_and_protections",
+      "strategic_denial_scoring",
       "denial_rationale_security",
       "pa_statute_of_limitations",
       "irs_501r_compliance",
@@ -76,35 +80,24 @@
     "salt_env_var": "MED_AUDIT_HMAC_SALT"
   },
   "verification": {
-    "test_command": "python3 -m unittest discover -s tests -v",
-    "tests_passed": 26,
+    "test_command": "PYTHONPATH=src python3 -m unittest discover -s tests -v",
+    "tests_passed": 30,
     "tests_failed": 0,
-    "last_run_seconds": 0.633,
+    "last_run_seconds": 0.665,
     "test_files": [
       "tests/test_config_and_intake.py",
       "tests/test_engine_and_templates.py",
       "tests/test_rules.py",
       "tests/test_sanitizer.py",
+      "tests/test_strategic_and_telemetry.py",
       "tests/test_text_security.py",
       "tests/test_web_api.py"
     ]
   },
   "open_backlog": [
     {
-      "id": "commit_and_push",
-      "description": "Configure git user.name/user.email, commit staged feat/forensic-audit-engine changes, and push to origin"
-    },
-    {
-      "id": "anonymous_telemetry_k_gate",
-      "description": "Opt-in PII-free crowdsourced telemetry (CARC/RARC/CPT/payer outcomes) with k-anonymity gate and 2025 TiC gap correlation"
-    },
-    {
-      "id": "cms_0057_f_and_strategic_score",
-      "description": "CMS-0057-F prior-auth / payer turnaround correlation and strategic_score() ranking"
-    },
-    {
-      "id": "blackbox_and_sol_tolling",
-      "description": "Project BLACKBOX chronological timeline/contradiction reconstruction and explicit SOL_MANUAL_REVIEW_PAYMENT_ACK tolling flags"
+      "id": "blackbox_forensic_reconstruction",
+      "description": "Optional Project BLACKBOX chronological timeline/contradiction reconstruction module"
     }
   ]
 }

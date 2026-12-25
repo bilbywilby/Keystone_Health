@@ -120,8 +120,61 @@ def evaluate_billing_variance(claim: SanitizedClaim, config: dict[str, Any]) -> 
                 )
             )
 
-    # 4. MPFS (Medicare Physician Fee Schedule) pricing heuristic
+    # 4. MPFS (Medicare Physician Fee Schedule) pricing heuristic & 3-tier variance
     if claim.mpfs_benchmark_amount > ZERO and claim.billed_amount > ZERO:
+        variance_pct = (
+            ((claim.billed_amount - claim.mpfs_benchmark_amount) / claim.mpfs_benchmark_amount)
+            * Decimal("100")
+        ).quantize(CENT, rounding=ROUND_HALF_UP)
+        excess_over_mpfs = (claim.billed_amount - claim.mpfs_benchmark_amount).quantize(
+            CENT, rounding=ROUND_HALF_UP
+        )
+
+        if variance_pct > Decimal("40.00") and excess_over_mpfs > ZERO:
+            findings.append(
+                AuditFinding(
+                    rule_id="variance_mpfs_critical_overcharge",
+                    category="Forensic Billing Variance",
+                    title="MPFS Variance Tier: Critical Overcharge (>40% Above MPFS)",
+                    citation="CMS Medicare Physician Fee Schedule (MPFS) Benchmark",
+                    severity="high",
+                    description=(
+                        f"Billed charges (${claim.billed_amount}) exceed MPFS benchmark "
+                        f"(${claim.mpfs_benchmark_amount}) by {variance_pct}% (>40% Critical Overcharge tier)."
+                    ),
+                    recommended_action="Demand itemized CPT justification and challenge above-benchmark markup.",
+                    recommended_template=default_template,
+                    potential_overcharge=excess_over_mpfs,
+                    evidence={
+                        "mpfs_benchmark_amount": str(claim.mpfs_benchmark_amount),
+                        "variance_pct": str(variance_pct),
+                        "mpfs_tier": "Critical Overcharge",
+                    },
+                )
+            )
+        elif Decimal("15.00") <= variance_pct <= Decimal("40.00") and excess_over_mpfs > ZERO:
+            findings.append(
+                AuditFinding(
+                    rule_id="variance_mpfs_potential_audit",
+                    category="Forensic Billing Variance",
+                    title="MPFS Variance Tier: Potential Audit (15%–40% Above MPFS)",
+                    citation="CMS Medicare Physician Fee Schedule (MPFS) Benchmark",
+                    severity="medium",
+                    description=(
+                        f"Billed charges (${claim.billed_amount}) exceed MPFS benchmark "
+                        f"(${claim.mpfs_benchmark_amount}) by {variance_pct}% (15%–40% Potential Audit tier)."
+                    ),
+                    recommended_action="Review EOB allowed amount and request itemized billing verification.",
+                    recommended_template=default_template,
+                    potential_overcharge=excess_over_mpfs,
+                    evidence={
+                        "mpfs_benchmark_amount": str(claim.mpfs_benchmark_amount),
+                        "variance_pct": str(variance_pct),
+                        "mpfs_tier": "Potential Audit",
+                    },
+                )
+            )
+
         mpfs_cap = (claim.mpfs_benchmark_amount * mpfs_multiplier).quantize(
             CENT, rounding=ROUND_HALF_UP
         )
@@ -129,14 +182,11 @@ def evaluate_billing_variance(claim: SanitizedClaim, config: dict[str, Any]) -> 
             markup_ratio = (claim.billed_amount / claim.mpfs_benchmark_amount).quantize(
                 CENT, rounding=ROUND_HALF_UP
             )
-            excess_over_mpfs = (claim.billed_amount - claim.mpfs_benchmark_amount).quantize(
-                CENT, rounding=ROUND_HALF_UP
-            )
             findings.append(
                 AuditFinding(
                     rule_id="variance_mpfs_markup_outlier",
                     category="Forensic Billing Variance",
-                    title="Billed Charges Exceed MPFS Benchmark Heuristic",
+                    title="Billed Charges Exceed MPFS 3x Markup Threshold",
                     citation="CMS Medicare Physician Fee Schedule (MPFS) Benchmark",
                     severity="medium",
                     description=(

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import timedelta
 from typing import Any
 
 from ..models import AuditFinding, SanitizedClaim, add_years_safe
@@ -28,8 +29,31 @@ def evaluate_pa_sol(claim: SanitizedClaim, config: dict[str, Any]) -> list[Audit
         return []
 
     sol_expiry = add_years_safe(accrual_date, sol_years)
+    if claim.sol_tolling_days > 0:
+        sol_expiry = sol_expiry + timedelta(days=claim.sol_tolling_days)
     is_time_barred = claim.audit_date > sol_expiry
     findings: list[AuditFinding] = []
+
+    if claim.post_default_payment_or_ack:
+        findings.append(
+            AuditFinding(
+                rule_id="SOL_MANUAL_REVIEW_PAYMENT_ACK",
+                category="PA Statute of Limitations",
+                title="Post-Default Payment or Written Acknowledgment Flagged for SOL Review",
+                citation=citation,
+                severity="medium",
+                description=(
+                    "A post-default payment or written acknowledgment was flagged. Under Pennsylvania law, "
+                    "fact-specific legal review is required to determine whether tolling or revival applies "
+                    "rather than mechanically resetting the 4-year limitation date."
+                ),
+                recommended_action="Consult legal counsel before making any further payment or acknowledgment.",
+                evidence={
+                    "accrual_date": accrual_date.isoformat(),
+                    "sol_tolling_days": claim.sol_tolling_days,
+                },
+            )
+        )
 
     if is_time_barred:
         days_past = (claim.audit_date - sol_expiry).days

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sys
+import tempfile
 import threading
 import unittest
 from pathlib import Path
@@ -15,13 +16,18 @@ SRC_DIR = ROOT_DIR / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from med_audit.web.server import create_server
+from med_audit.telemetry import TelemetryStore
+from med_audit.web.server import AuditWebApp, create_server
 
 
 class TestWebApi(unittest.TestCase):
     @classmethod
     def setUpClass(cls) -> None:
-        cls.server = create_server(host="127.0.0.1", port=0)
+        cls._tmpdir = tempfile.TemporaryDirectory()
+        app = AuditWebApp(
+            telemetry=TelemetryStore(path=Path(cls._tmpdir.name) / "telemetry.json", min_k=2)
+        )
+        cls.server = create_server(host="127.0.0.1", port=0, app=app)
         cls.port = cls.server.server_address[1]
         cls.base_url = f"http://127.0.0.1:{cls.port}"
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
@@ -32,6 +38,7 @@ class TestWebApi(unittest.TestCase):
         cls.server.shutdown()
         cls.server.server_close()
         cls.thread.join(timeout=2)
+        cls._tmpdir.cleanup()
 
     def _get(self, path: str) -> tuple[int, str, str]:
         with urlopen(f"{self.base_url}{path}") as resp:
@@ -71,7 +78,7 @@ class TestWebApi(unittest.TestCase):
         self.assertEqual(status, 200)
         health = json.loads(health_raw)
         self.assertEqual(health["status"], "ok")
-        self.assertEqual(len(health["rules"]), 8)
+        self.assertEqual(len(health["rules"]), 9)
 
         status, _, cfg_raw = self._get("/api/config")
         self.assertEqual(status, 200)
@@ -115,6 +122,25 @@ class TestWebApi(unittest.TestCase):
         spoof_rule_ids = {f["rule_id"] for f in spoof_res["report"]["findings"]}
         self.assertIn("rationale_homoglyph_spoofing", spoof_rule_ids)
         self.assertIn("rationale_vague_placeholder", spoof_rule_ids)
+
+        # Telemetry opt-in & summary
+        status, t_res = self._post_json(
+            "/api/telemetry",
+            {
+                "opt_in": True,
+                "payer_name": "KeystoneTestPayer",
+                "state": "PA",
+                "carc_code": "CO-50",
+                "rarc_code": "N130",
+                "strategic_score": 3,
+                "vague_rationale": True,
+            },
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(t_res["summary"]["total_events"], 1)
+        status, _, sum_raw = self._get("/api/telemetry/summary")
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(sum_raw)["total_events"], 1)
 
     def test_not_found_and_bad_request(self) -> None:
         with self.assertRaises(HTTPError) as ctx:

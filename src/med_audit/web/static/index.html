@@ -220,9 +220,14 @@
             <label class="checkbox-row"><input type="checkbox" name="notice_and_consent_voluntary" checked> Consent was voluntary</label>
             <label class="checkbox-row"><input type="checkbox" name="notice_language_top_15_available" checked> Notice available in top 15 state languages</label>
             <label class="checkbox-row"><input type="checkbox" name="medical_necessity_criteria_cited" checked> Denial cites specific clinical criteria (PA Act 68)</label>
+            <label class="checkbox-row"><input type="checkbox" name="abn_on_file" checked> Signed ABN on file (for PR-204 patient-responsibility shifts)</label>
+            <label class="checkbox-row"><input type="checkbox" name="post_default_payment_or_ack"> Post-default payment or acknowledgment (flags SOL manual review)</label>
             <label class="checkbox-row"><input type="checkbox" name="wage_garnishment_threatened"> Wage garnishment threatened (42 Pa.C.S. § 8127)</label>
           </div>
           <div class="form-grid mt-sm">
+            <label>CPT / HCPCS Code
+              <input name="cpt_code" placeholder="99213">
+            </label>
             <label>CARC Code (e.g. CO-50)
               <input name="carc_code" placeholder="CO-50">
             </label>
@@ -323,6 +328,14 @@
         <div class="card">
           <h2>Statutory &amp; Billing Findings (<span id="findingsCount">0</span>)</h2>
           <div id="findingsList" class="findings-list"></div>
+        </div>
+        <div class="card">
+          <h2>Anonymous Crowdsourced Telemetry (Opt-In, PII-Free)</h2>
+          <p class="hint">Optionally contribute anonymized payer, CARC/RARC, CPT, and strategic-score statistics (zero PII; k-anonymity gated at k &ge; 5).</p>
+          <div class="form-actions">
+            <button type="button" id="optInTelemetryBtn" class="btn btn-secondary">Contribute Anonymized Stats</button>
+          </div>
+          <div id="telemetryStatus" class="hint mt-sm"></div>
         </div>
         <div class="card">
           <h2>PII Sanitization Audit Log (Salted HMAC-SHA256)</h2>

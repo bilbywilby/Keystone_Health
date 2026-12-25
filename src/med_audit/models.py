@@ -199,6 +199,10 @@ class RawClaimInput:
     erisa_plan_status: str = "unknown"  # fully_insured | self_funded | unknown
     wage_garnishment_threatened: bool = False
     denial_rationale_text: str = ""
+    abn_on_file: bool = True
+    cpt_code: str = ""
+    sol_tolling_days: int = 0
+    post_default_payment_or_ack: bool = False
     notes: str = ""
 
 
@@ -268,6 +272,10 @@ class SanitizedClaim:
     erisa_plan_status: str = "unknown"
     wage_garnishment_threatened: bool = False
     denial_rationale_text: str = ""
+    abn_on_file: bool = True
+    cpt_code: str = ""
+    sol_tolling_days: int = 0
+    post_default_payment_or_ack: bool = False
     notes: str = ""
 
 

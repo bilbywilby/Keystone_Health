@@ -138,6 +138,10 @@ class PiiSanitizer:
             erisa_plan_status=raw.erisa_plan_status,
             wage_garnishment_threatened=raw.wage_garnishment_threatened,
             denial_rationale_text=raw.denial_rationale_text,
+            abn_on_file=raw.abn_on_file,
+            cpt_code=raw.cpt_code,
+            sol_tolling_days=raw.sol_tolling_days,
+            post_default_payment_or_ack=raw.post_default_payment_or_ack,
             notes=raw.notes,
         )
 

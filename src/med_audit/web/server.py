@@ -12,6 +12,7 @@ from urllib.parse import urlparse
 
 from ..engine import ForensicAuditEngine
 from ..intake import claim_from_mapping, parse_csv_claims, parse_json_claims
+from ..telemetry import TelemetryStore
 from ..templates import TEMPLATE_CATALOG, render_letter
 
 
@@ -34,8 +35,13 @@ MIME_TYPES = {
 class AuditWebApp:
     """Shared application state for the HTTP request handler."""
 
-    def __init__(self, engine: ForensicAuditEngine | None = None) -> None:
+    def __init__(
+        self,
+        engine: ForensicAuditEngine | None = None,
+        telemetry: TelemetryStore | None = None,
+    ) -> None:
         self.engine = engine or ForensicAuditEngine()
+        self.telemetry = telemetry or TelemetryStore()
 
 
 def make_handler(app: AuditWebApp) -> type[BaseHTTPRequestHandler]:
@@ -126,6 +132,10 @@ def make_handler(app: AuditWebApp) -> type[BaseHTTPRequestHandler]:
                     HTTPStatus.OK,
                     {"cases": samples_json, "csv": samples_csv},
                 )
+                return
+
+            if path == "/api/telemetry/summary":
+                self._send_json(HTTPStatus.OK, app.telemetry.query_aggregated())
                 return
 
             # Static asset serving
@@ -219,6 +229,17 @@ def make_handler(app: AuditWebApp) -> type[BaseHTTPRequestHandler]:
                     self._send_json(
                         HTTPStatus.OK,
                         {"letter": letter, "report": report.to_dict()},
+                    )
+                except Exception as exc:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+                return
+
+            if path == "/api/telemetry":
+                try:
+                    event = app.telemetry.record_opt_in(body)
+                    self._send_json(
+                        HTTPStatus.OK,
+                        {"recorded": asdict(event), "summary": app.telemetry.query_aggregated()},
                     )
                 except Exception as exc:
                     self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
