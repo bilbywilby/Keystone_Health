@@ -194,7 +194,7 @@ ee3411dc938ccee2ceed9c39651312d6aa8a7ae73e45d20d1f7aa0debb3d2e31  ./Keystone_Hea
 3171d4037706df2561c5950e067dc7bfc21c4a6325a0b11ddafc679df24ff177  ./Keystone_Health_downloadable_files/tests/test_medical_debt_cms.py
 512ea076fee8133c8078cbe9b95ae91fb8b826c50666b670cb27611aa041cf28  ./Keystone_Health_downloadable_files/tests/test_medical_debt_cms_mock.py
 82882f4aaa503624c9a83d3f62ed38fedd2fb2034fefe91aee8df08b2d07a247  ./LICENSE
-91ac74a387b15bbcc671e104a76d9a0c01c66426b6eac94ee1083e1296d64fc3  ./MANIFEST.sha256.NxfBKE
+91ac74a387b15bbcc671e104a76d9a0c01c66426b6eac94ee1083e1296d64fc3  ./MANIFEST.sha256.XsztpP
 1603144da3efa2fce290ed38cae173f2a73e09e7bec82d2e64e749ebd1e2ae22  ./Makefile
 68b75fe4957fda4cdfc1ca2cf13aad053fc7e7564936f15b6687cfb5ee45cb1b  ./Pennsylvania_Health_Insurance_2026/.flake8
 8977a454252e5b9a4b036925a0e32ddb610cdb5365903882969992e288a6262b  ./Pennsylvania_Health_Insurance_2026/.gitattributes
@@ -2070,7 +2070,8 @@ b1861d1b01595330517772aa7d11ebecca53cf4d64ab61aa2ba59ee6fb9dff25  ./appeals_veri
 1334f30048eb326aacd0218310e7c0ef7a0dc2cc8762f666b92fb0fdc17c3fa9  ./audit_verify/src/main/kotlin/verify/AuditMain.kt
 8e6a705f94aa9e2be7de3fabeb75d5834e29ec661615a1a42ca493e312bd3a3d  ./briefings/pa-health-public/2026-12-27.md
 829159f368468f3441b16ff09a6fdcd83ee9a513cd345e264c3a4f55ccfe6fc6  ./briefings/pa-health-public/2026-12-28.md
-829159f368468f3441b16ff09a6fdcd83ee9a513cd345e264c3a4f55ccfe6fc6  ./briefings/pa-health-public/latest.md
+e935150aa8ee62305cd209a487d3c46c73a4284c5f16f0450c39e16798ac6297  ./briefings/pa-health-public/2026-12-29.md
+e935150aa8ee62305cd209a487d3c46c73a4284c5f16f0450c39e16798ac6297  ./briefings/pa-health-public/latest.md
 d4ac41210e1c02821c56e24a743c97e4dea384a2b0c5b901923e118715cfa137  ./claims_verify/src/main/kotlin/verify/ClaimsMain.kt
 4a5979124ef2381f10b49c8ecc7e5ea721420ae9fb85f547827e9b4be50065ab  ./config/audit_rules.yaml
 7c0ce6ac2973bee71191f60d77d8200e5547435f586afed7602ea766e46fddb4  ./core/data/model/src/main/kotlin/com/keystone/health/core/data/model/Claims.kt
