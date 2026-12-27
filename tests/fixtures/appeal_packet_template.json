@@ -1,0 +1,50 @@
+{
+  "appeal_id": "APPEAL-2026-12-30-001",
+  "patient_id": "PA-HEALTH-2026-00123",
+  "decision_date": "2026-12-30",
+  "notice_date": "2026-12-15",
+  "action_type": "denial_of_continuation",
+  "action_date": "2026-12-20",
+  "program": "medical_assistance",
+  "mco_name": "HealthChoices Southeastern Region",
+  "appeal_stage": "internal_mco",
+  "days_elapsed_since_notice": 15,
+  "deadline_stage": "2027-01-14",
+  "aid_paid_pending": true,
+  "expedited": false,
+  "denial_reasons": [
+    {
+      "code": "M1200",
+      "description": "Service not deemed medically necessary"
+    },
+    {
+      "code": "M512",
+      "description": "Lack of prior authorization"
+    }
+  ],
+  "supporting_documents": [
+    {
+      "type": "physician_statement",
+      "date": "2026-12-28",
+      "required_deadline": "2027-01-13"
+    },
+    {
+      "type": "medical_records",
+      "date": "2026-12-20",
+      "required_deadline": "2027-01-10"
+    }
+  ],
+  "exemption_codes": [
+    "caregiver_of_child_under_14",
+    "medical_frailty"
+  ],
+  "external_review_deadline": "2027-03-30",
+  "external_review_stage": "QIC_level_2",
+  "statutory_references": [
+    "55 Pa. Code § 275.3(b)",
+    "42 CFR § 405.942",
+    "40 P.S. § 991.2164e"
+  ],
+  "template_version": "1.0.0",
+  "generation_timestamp": "2026-12-30T10:30:00Z"
+}
