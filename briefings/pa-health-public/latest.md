@@ -1,6 +1,6 @@
 # Pennsylvania Public Health Insurance Briefing
-**Snapshot Date:** December 28, 2026  
-**Target Path:** `briefings/pa-health-public/2026-12-28.md` (rolling copy: `latest.md`)  
+**Snapshot Date:** December 29, 2026  
+**Target Path:** `briefings/pa-health-public/2026-12-29.md` (rolling copy: `latest.md`)  
 **Repository Target:** `bilbywilby` (GitHub)  
 **Scope:** Medicaid / Medical Assistance (MA), CHIP, Medicare, and Pennie (ACA Marketplace) — eligibility, enrollment windows, managed care, 2027 policy shifts, rate/contract surfaces, and appeals/billing protections.
 
