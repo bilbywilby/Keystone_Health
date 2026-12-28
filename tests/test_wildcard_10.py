@@ -96,6 +96,9 @@ class Wildcard10Tests(unittest.TestCase):
         self.assertTrue((out/"case_bundle_report.json").exists())
         self.assertTrue((out/"appeal_dispute_bundle.sha256").exists())
         self.assertTrue((out/"redaction_checklist.txt").exists())
+        self.assertTrue((out/"bundle_manifest.sha256").exists())
+        v = subprocess.run([sys.executable, str(ROOT/"scripts/verify_bundle_manifest.py"), str(out/"bundle_manifest.sha256")], capture_output=True, text=True)
+        self.assertEqual(v.returncode, 0, v.stdout + v.stderr)
 
     def test_adversarial_corpus_replay_no_crash(self):
         for name in ["ocr_homoglyph.txt", "rtl_override.txt", "claims_malformed.jsonl", "invisible_controls.txt"]:

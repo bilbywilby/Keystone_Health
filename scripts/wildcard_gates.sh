@@ -21,6 +21,13 @@ echo "OK"
 
 section "Appeal packet sidecar verify"
 python3 scripts/verify_appeal_packet.py examples/appeal_packet_input.json examples/appeal_packet_input.json.sha256.json >/dev/null
+for sidecar in examples/*.sha256.json; do
+  [ -f "$sidecar" ] || continue
+  base="${sidecar%.sha256.json}"
+  if [ -f "$base" ]; then
+    python3 scripts/verify_appeal_packet.py "$base" "$sidecar" >/dev/null
+  fi
+done
 echo "OK"
 
 section "Adversarial replay (bounded)"

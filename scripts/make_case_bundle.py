@@ -121,8 +121,29 @@ def main(argv: list[str]) -> int:
         for step in report["steps"]:
             f.write(json.dumps(step, ensure_ascii=False) + "\n")
     report["artifacts"].append("steps.jsonl")
-    # final report with artifacts list
+
+    manifest_name = "bundle_manifest.sha256"
+    report["artifacts"].append("case_bundle_report.json")
+    report["bundle_manifest"] = manifest_name
     _write_json(out / "case_bundle_report.json", report)
+
+    # deterministic bundle manifest (sha256sum format) for all output files except manifest itself
+    manifest_lines = []
+    for child in sorted(out.iterdir()):
+        if not child.is_file() or child.name == manifest_name:
+            continue
+        manifest_lines.append(f"{sha256_bytes(child.read_bytes())}  {child.name}")
+    (out / manifest_name).write_text("\n".join(manifest_lines) + ("\n" if manifest_lines else ""), encoding="utf-8")
+    # self-verify manifest (fail-closed)
+    verify_cmd = [sys.executable, str(root / "scripts/verify_bundle_manifest.py"), str(out / manifest_name), "--root", str(out)]
+    v = run(verify_cmd, cwd=out)
+    if v["rc"] != 0:
+        report["ok"] = False
+        report["manifest_verify_error"] = (v.get("stdout") or v.get("stderr") or "")[-1000:]
+        _write_json(out / "case_bundle_report.json", report)
+        print(json.dumps({"ok": False, "error": "bundle manifest self-verify failed", "out": str(out)}, ensure_ascii=False))
+        return 1
+
     print(json.dumps({"ok": report["ok"], "out": str(out), "files": sorted(p.name for p in out.iterdir())}, indent=2, ensure_ascii=False))
     return 0 if report["ok"] else 1
 
