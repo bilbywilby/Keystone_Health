@@ -126,8 +126,10 @@ class HistoricalBill:
 # ──────────────────────────────────────────────────────────────────────
 # Core: Get the rule set in force on a given date
 # ──────────────────────────────────────────────────────────────────────
-def get_rule_set(effective_date: date) -> Dict[str, Any]:
+def get_rule_set(effective_date) -> Dict[str, Any]:
     """Return the complete rule set that was in force on effective_date."""
+    if isinstance(effective_date, str):
+        effective_date = date.fromisoformat(effective_date)
     rules: Dict[str, Any] = {}
     for citation, meta in STATUTORY_REGISTRY.items():
         rules[citation] = meta
