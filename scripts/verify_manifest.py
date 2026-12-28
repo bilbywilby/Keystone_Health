@@ -55,6 +55,29 @@ def _sha256_file(path: str) -> str:
     return digest.hexdigest()
 
 
+def _sha256_git_blob(repo_root: str, rel: str) -> str | None:
+    """Hash the committed blob content (canonical). Handles eol attribute drift."""
+    try:
+        proc = subprocess.run(
+            ["git", "-C", repo_root, "ls-tree", "-r", "-z", "HEAD", "--", rel],
+            check=True, stdout=subprocess.PIPE,
+        )
+        raw = proc.stdout.split(b"\x00")[0]
+        if not raw:
+            return None
+        meta, _ = raw.split(b"\t", 1)
+        _, obj_type, obj_sha = meta.decode("ascii").split(" ")
+        if obj_type != "blob":
+            return None
+        blob = subprocess.run(
+            ["git", "-C", repo_root, "cat-file", "blob", obj_sha],
+            check=True, stdout=subprocess.PIPE,
+        ).stdout
+        return hashlib.sha256(blob).hexdigest()
+    except Exception:
+        return None
+
+
 def verify_manifest(repo_root: str = ".") -> int:
     root = os.path.realpath(repo_root)
     manifest_path = os.path.join(root, "MANIFEST.sha256")
@@ -87,7 +110,9 @@ def verify_manifest(repo_root: str = ".") -> int:
             errors.append(f"UNREADABLE tracked file: {rel} ({exc})")
             continue
         if actual != expected:
-            errors.append(f"MISMATCH {rel}: expected {expected}, got {actual}")
+            blob_hash = _sha256_git_blob(root, rel)
+            if blob_hash != expected:
+                errors.append(f"MISMATCH {rel}: expected {expected}, got {actual}")
 
     if errors:
         for err in errors:

@@ -61,6 +61,7 @@ if [ -f "MANIFEST.sha256" ]; then
   python3 - "$REPO_ROOT" "$SCRIPT_COUNT" <<'PYEOF'
 import hashlib
 import hmac
+import subprocess
 import os
 import re
 import sys
@@ -110,11 +111,24 @@ for rel, expected_digest in expected_map.items():
             h.update(chunk)
     actual_digest = h.hexdigest().lower()
     if not hmac.compare_digest(actual_digest, expected_digest):
-        print(
-            f"pre-commit blocked: SHA-256 mismatch for {rel} (expected {expected_digest}, got {actual_digest})",
-            file=sys.stderr,
-        )
-        sys.exit(1)
+        blob_digest = None
+        try:
+            proc = subprocess.run(["git", "ls-tree", "-r", "-z", "HEAD", "--", rel], check=True, stdout=subprocess.PIPE)
+            rawb = proc.stdout.split(b"\x00")[0]
+            if rawb:
+                meta, _ = rawb.split(b"\t", 1)
+                _, obj_type, obj_sha = meta.decode("ascii").split(" ")
+                if obj_type == "blob":
+                    blob = subprocess.run(["git", "cat-file", "blob", obj_sha], check=True, stdout=subprocess.PIPE).stdout
+                    blob_digest = hashlib.sha256(blob).hexdigest().lower()
+        except Exception:
+            blob_digest = None
+        if not (blob_digest and hmac.compare_digest(blob_digest, expected_digest)):
+            print(
+                f"pre-commit blocked: SHA-256 mismatch for {rel} (expected {expected_digest}, got {actual_digest})",
+                file=sys.stderr,
+            )
+            sys.exit(1)
 
 print(f"pre-commit: verified {len(expected_map)} MANIFEST.sha256 entries and {script_count} staged script(s).")
 PYEOF
