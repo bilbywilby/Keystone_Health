@@ -1,0 +1,5 @@
+Member: J. SAMPLE
+Claim: CLM-2026-ADV
+CPT: 99​213
+Amount: $1,25O.00
+Note: contains zero-width/invisible chars and homoglyph-like characters (synthetic).

@@ -46,3 +46,32 @@ def mad_iqr_p95(values: Sequence[float | Decimal]) -> dict[str, Decimal]:
     idx = int(0.95 * (n - 1))
     p95 = sorted_vals[idx] if idx < n else sorted_vals[-1]
     return {"mad": round_half_up(float(mad), 4), "iqr": round_half_up(float(iqr), 4), "p95": round_half_up(float(p95), 4)}
+
+
+def provenance_label(has_locality: bool, has_contract_term: bool, has_source_ref: bool) -> str:
+    """Label price outputs so point estimates are never mistaken for verified facts."""
+    if has_locality and has_contract_term and has_source_ref:
+        return "VERIFIED"
+    if not has_locality:
+        return "MISSING_LOCALITY"
+    if not has_contract_term:
+        return "UNVERIFIED_CONTRACT_TERM"
+    return "UNVERIFIED_SOURCE_REF"
+
+
+def variance_band(values: Sequence[float | Decimal]) -> dict[str, object]:
+    """Return robust band (median/MAD/IQR/P95) plus sample variance; never a single point only."""
+    nums = [Decimal(str(v)) for v in values]
+    if not nums:
+        return {"status": "NO_DATA"}
+    sorted_vals = sorted(nums)
+    n = len(sorted_vals)
+    med = (sorted_vals[n//2] if n % 2 else (sorted_vals[n//2-1] + sorted_vals[n//2]) / 2)
+    stats = mad_iqr_p95(nums)
+    return {
+        "status": "OK",
+        "count": n,
+        "median": round_half_up(float(med), 4),
+        "sample_variance": fmv_variance(nums),
+        **stats,
+    }

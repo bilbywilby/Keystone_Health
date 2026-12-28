@@ -57,7 +57,19 @@ sh scripts/verify_repo_health.sh
 
 Runs: manifest integrity, scenario validation, synthetic demo (tempdir), BillWizard triage gate, Python unit tests, wildcard smoke tests.
 
-## 8) Run all local checks
+## 8) Advanced forensic tools (stdlib-only)
+
+```sh
+python3 scripts/rules_shadow_diff.py Health/resources/statute_rules.sample.json Health/resources/statute_rules.sample.json
+python3 scripts/verify_appeal_packet.py examples/appeal_packet_input.json
+python3 scripts/check_fold_drift.py . .
+python3 scripts/sol_interval.py 2025-01-01 2025-01-10 5 30
+python3 scripts/replay_quarantine.py examples/adversarial/ocr_homoglyph.txt
+python3 scripts/check_bilingual_lock.py examples/adversarial/clauses_en_es.json
+python3 scripts/make_case_bundle.py examples/appeal_packet_input.json --out "$TMPDIR/keystone_case_bundle"
+```
+
+## 9) Run all local checks
 
 ```sh
 ./scripts/run_all_checks.sh   # Keystone Health (space repo)

@@ -1,0 +1,6 @@
+{
+  "clauses": [
+    {"id": "nsa_er_notice", "en": "This emergency service may be protected under the No Surprises Act.", "es": "Este servicio de emergencia puede estar protegido por la Ley No Sorpresas."},
+    {"id": "appeal_deadline", "en": "Appeal deadline is calculated from the notice date.", "es": "La fecha límite de apelación se calcula desde la fecha del aviso."}
+  ]
+}
