@@ -14,9 +14,8 @@ MANIFEST_PATH = "MANIFEST.sha256"
 HOOK_PATH = ".githooks/pre-push"
 MANIFEST_LINE_RE = re.compile(r"^([0-9a-f]{64})  (.+)$")
 
-# Same exclusions as manifest_tool.py / .githooks/pre-push: these paths are
-# never part of the root ledger.
-EXCLUDED_NAMES = {MANIFEST_PATH, "local.properties", "keystore.properties"}
+# Match .githooks/pre-push and scripts/regen_manifest.py: only the root
+# MANIFEST.sha256 is excluded from the ledger.
 EXCLUDED_DIRS = {".git", ".gradle", "build", "__pycache__", ".venv-ci"}
 
 
@@ -24,7 +23,7 @@ def included(rel: str) -> bool:
     parts = rel.split("/")
     if any(part in EXCLUDED_DIRS for part in parts):
         return False
-    return rel.rsplit("/", 1)[-1] not in EXCLUDED_NAMES
+    return rel != MANIFEST_PATH
 
 
 def git_bytes(args: List[str]) -> bytes:

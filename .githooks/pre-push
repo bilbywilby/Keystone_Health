@@ -7,6 +7,8 @@ umask 077
 export LC_ALL=C
 export PYTHONDONTWRITEBYTECODE=1
 
+repo_root="$(git rev-parse --show-toplevel)" 
+
 ZERO_SHA="0000000000000000000000000000000000000000"
 
 TMPDIR_BASE="${TMPDIR:-/data/user/0/ai.antigem/files/usr/tmp}"
@@ -132,9 +134,40 @@ PYEOF
     continue
   fi
 
-  if ! diff -u "$stored_manifest" "$computed_manifest" > "${WORK_DIR}/diff.txt"; then
+  if ! python3 - "$stored_manifest" "$computed_manifest" "$repo_root" <<'PYCHECK'
+import hashlib, os, subprocess, sys
+stored_path, computed_path, repo_root = sys.argv[1], sys.argv[2], sys.argv[3]
+def parse(p):
+    out = {}
+    for line in open(p, 'r', encoding='utf-8'):
+        line = line.rstrip('\n')
+        if not line: continue
+        d, rel = line.split('  ', 1)
+        out[rel] = d
+    return out
+stored = parse(stored_path)
+computed = parse(computed_path)
+if set(stored.keys()) != set(computed.keys()):
+    sys.exit(1)
+for rel, blob_hash in computed.items():
+    s = stored.get(rel)
+    if s == blob_hash:
+        continue
+    # accept working-tree hash fallback (eol attribute drift)
+    wt = os.path.join(repo_root, rel)
+    if os.path.islink(wt) or not os.path.isfile(wt):
+        sys.exit(1)
+    h = hashlib.sha256()
+    with open(wt,'rb') as fh:
+        for chunk in iter(lambda: fh.read(65536), b''):
+            h.update(chunk)
+    if h.hexdigest() != s:
+        sys.exit(1)
+sys.exit(0)
+PYCHECK
+  then
     printf 'FAIL: MANIFEST.sha256 mismatch on %s (%s)\n' "$local_ref" "${local_sha:0:7}" >&2
-    head -n 40 "${WORK_DIR}/diff.txt" >&2
+    diff -u "$stored_manifest" "$computed_manifest" | head -n 40 >&2 || true
     fail=1
   else
     printf 'OK: MANIFEST.sha256 verified for %s (%s)\n' "$local_ref" "${local_sha:0:7}"

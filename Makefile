@@ -1,10 +1,16 @@
-.PHONY: test health demo scenarios triage case diff gates intake intake-pipe help
+.PHONY: test check health demo scenarios triage case diff gates intake intake-pipe help
 
 help:
-	@echo "Targets: test | health | demo | scenarios | triage | case | diff | gates"
+	@echo "Targets: test | check | health | demo | scenarios | triage | case | diff | gates"
 
 test:
 	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_*.py'
+
+check:
+	python3 scripts/verify_manifest.py .
+	PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -q tests
+	python3 scripts/selftest_policy_pack.py
+	python3 scripts/selftest_keystone_privacy.py
 
 health:
 	sh scripts/verify_repo_health.sh
