@@ -71,6 +71,15 @@ else
 fi
 echo "OK"
 
+section "Claim amount flags (stdlib)"
+if [ -d "Health/tests" ]; then
+  PYTHONDONTWRITEBYTECODE=1 python3 -m unittest Health.tests.test_claim_flags -v 2>&1 | tail -2
+else
+  PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests.test_claim_flags -v 2>&1 | tail -2
+fi
+echo "OK"
+
+
 
 section "Snapshot extractor tests"
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s "$ROOT/tests" -p "test_extract_snapshot.py"
