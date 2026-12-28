@@ -6,13 +6,28 @@ set -eu
 umask 077
 
 REPO_ROOT="${1:-$PWD}"
+KH_LAYOUT="${KH_LAYOUT:-auto}"  # auto | flat | folded
+
 # Support both repo layouts (Keystone_Health root and Keystone Health folded_sources).
 MODEL_REL="keystone-health-ui/ui/v13/BillWizardModels.kt"
 TEST_REL="keystone-health-ui/ui-tests/jvm/BillWizardModelsTest.kt"
-if [ ! -f "$REPO_ROOT/$MODEL_REL" ] && [ -f "$REPO_ROOT/folded_sources/Keystone_Health/$MODEL_REL" ]; then
-  MODEL_REL="folded_sources/Keystone_Health/$MODEL_REL"
-  TEST_REL="folded_sources/Keystone_Health/$TEST_REL"
-fi
+case "$KH_LAYOUT" in
+  auto)
+    if [ ! -f "$REPO_ROOT/$MODEL_REL" ] && [ -f "$REPO_ROOT/folded_sources/Keystone_Health/$MODEL_REL" ]; then
+      KH_LAYOUT="folded"
+      MODEL_REL="folded_sources/Keystone_Health/$MODEL_REL"
+      TEST_REL="folded_sources/Keystone_Health/$TEST_REL"
+    else
+      KH_LAYOUT="flat"
+    fi
+    ;;
+  folded)
+    MODEL_REL="folded_sources/Keystone_Health/$MODEL_REL"
+    TEST_REL="folded_sources/Keystone_Health/$TEST_REL"
+    ;;
+  flat) ;;
+  *) fail "invalid KH_LAYOUT=$KH_LAYOUT (expected auto|flat|folded)" ;;
+esac
 
 WORK_TMP="$(mktemp -d "${TMPDIR:-/tmp}/kh_triage.XXXXXX")"
 cleanup() { rm -rf "$WORK_TMP"; }
@@ -34,9 +49,10 @@ for p in "$MODEL_PATH" "$TEST_PATH"; do
   [ -f "$p" ] || fail "not a regular file: $p"
 done
 
-printf 'Repo:  %s\n' "$REPO_ROOT"
-printf 'Model: %s\n' "$MODEL_PATH"
-printf 'Test:  %s\n' "$TEST_PATH"
+printf 'Repo:   %s\n' "$REPO_ROOT"
+printf 'Layout: %s\n' "$KH_LAYOUT"
+printf 'Model:  %s\n' "$MODEL_PATH"
+printf 'Test:   %s\n' "$TEST_PATH"
 
 # 1) Verify real API symbols.
 for sym in \
