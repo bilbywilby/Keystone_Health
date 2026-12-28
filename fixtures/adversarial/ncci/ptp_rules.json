@@ -1,0 +1,23 @@
+[
+  {
+    "col1": "99214",
+    "col2": "17000",
+    "ccmi": "0",
+    "effective_date": "2025-01-01",
+    "deletion_date": "2027-12-31"
+  },
+  {
+    "col1": "29881",
+    "col2": "29877",
+    "ccmi": "1",
+    "effective_date": "2025-01-01",
+    "deletion_date": "2027-12-31"
+  },
+  {
+    "col1": "11102",
+    "col2": "11104",
+    "ccmi": "9",
+    "effective_date": "2025-01-01",
+    "deletion_date": "2025-01-01"
+  }
+]

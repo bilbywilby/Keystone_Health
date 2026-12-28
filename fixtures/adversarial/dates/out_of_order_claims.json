@@ -1,0 +1,16 @@
+[
+  {
+    "claim_id": "CLM-DATE-OK",
+    "dos": "2026-05-01",
+    "adjudication_date": "2026-05-15",
+    "billed_cents": 20000,
+    "plan_paid_cents": 16000
+  },
+  {
+    "claim_id": "CLM-DATE-REV",
+    "dos": "2026-05-12",
+    "adjudication_date": "2026-05-03",
+    "billed_cents": 20000,
+    "plan_paid_cents": 15000
+  }
+]

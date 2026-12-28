@@ -1,0 +1,38 @@
+[
+  {
+    "claim_id": "CLM-CCMI-0-BYPASS",
+    "dos": "2026-06-01",
+    "billed_cents": 30000,
+    "plan_paid_cents": 10000,
+    "ncci_pair": ["99214", "17000"],
+    "modifiers": ["59"],
+    "modifier_doc_present": true
+  },
+  {
+    "claim_id": "CLM-CCMI-1-NO-DOC",
+    "dos": "2026-06-01",
+    "billed_cents": 30000,
+    "plan_paid_cents": 12000,
+    "ncci_pair": ["29881", "29877"],
+    "modifiers": ["59"],
+    "modifier_doc_present": false
+  },
+  {
+    "claim_id": "CLM-CCMI-1-VALID",
+    "dos": "2026-06-01",
+    "billed_cents": 30000,
+    "plan_paid_cents": 24000,
+    "ncci_pair": ["29881", "29877"],
+    "modifiers": ["XE"],
+    "modifier_doc_present": true
+  },
+  {
+    "claim_id": "CLM-CCMI-9-DELETED",
+    "dos": "2026-06-01",
+    "billed_cents": 15000,
+    "plan_paid_cents": 12000,
+    "ncci_pair": ["11102", "11104"],
+    "modifiers": [],
+    "modifier_doc_present": false
+  }
+]

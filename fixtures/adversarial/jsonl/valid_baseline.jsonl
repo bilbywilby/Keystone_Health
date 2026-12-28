@@ -1,0 +1,2 @@
+{"claim_id":"CLM-OK-001","dos":"2026-04-10","adjudication_date":"2026-04-24","billed_cents":18500,"plan_paid_cents":14800,"patient_in_network_cost_share_cents":3700,"audit_hash":"sha256:valid-001"}
+{"claim_id":"CLM-OK-002","dos":"2026-04-18","adjudication_date":"2026-05-01","billed_cents":9200,"plan_paid_cents":7360,"patient_in_network_cost_share_cents":1840,"audit_hash":"sha256:valid-002"}
