@@ -67,6 +67,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+import java.security.MessageDigest
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3AdaptiveApi::class)
 @Composable
@@ -105,12 +109,53 @@ fun AuditQueueView(
         scope.launch { navigator.navigateBack() }
     }
 
+    var exportStatus by remember { mutableStateOf<String?>(null) }
+
     val exportLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("text/plain")
     ) { uri ->
         if (uri != null) {
-            context.contentResolver.openOutputStream(uri)?.use { out ->
-                out.write(auditSummaryText(state.entries, language).toByteArray(Charsets.UTF_8))
+            val text = auditSummaryText(state.entries, language)
+            exportStatus = try {
+                val result = writeAuditSummarySafely(
+                    context = context,
+                    uri = uri,
+                    text = text,
+                )
+                localized(
+                    "Exported ${result.bytesWritten} bytes (SHA-256 ${result.sha256Hex.take(16)}…)",
+                    "Exportado ${result.bytesWritten} bytes (SHA-256 ${result.sha256Hex.take(16)}…)",
+                    language
+                )
+            } catch (e: Exception) {
+                localized(
+                    "Export failed: ${e.message ?: "unknown error"}",
+                    "Falló la exportación: ${e.message ?: "error desconocido"}",
+                    language
+                )
+            }
+        }
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            exportStatus = try {
+                val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    ?: throw IOException("Unable to open selected document")
+                val preview = bytes.toString(Charsets.UTF_8).take(120).replace("\n", " ")
+                localized(
+                    "Imported ${bytes.size} bytes: $preview",
+                    "Importado ${bytes.size} bytes: $preview",
+                    language
+                )
+            } catch (e: Exception) {
+                localized(
+                    "Import failed: ${e.message ?: "unknown error"}",
+                    "Falló la importación: ${e.message ?: "error desconocido"}",
+                    language
+                )
             }
         }
     }
@@ -139,6 +184,7 @@ fun AuditQueueView(
                                 Icon(
                                     imageVector = when (action) {
                                         FabAction.ADD_CLAIM -> Icons.Outlined.Add
+                                        FabAction.IMPORT_EOB -> Icons.Outlined.OpenInNew
                                         FabAction.EXPORT_SUMMARY -> Icons.Outlined.Download
                                         FabAction.CONSUMER_RESOURCES -> Icons.Outlined.OpenInNew
                                     },
@@ -149,6 +195,8 @@ fun AuditQueueView(
                                 fabExpanded = false
                                 when (action) {
                                     FabAction.ADD_CLAIM -> showAddSheet = true
+                                    FabAction.IMPORT_EOB ->
+                                        importLauncher.launch(arrayOf("text/plain", "application/json", "text/csv", "*/*"))
                                     FabAction.EXPORT_SUMMARY ->
                                         exportLauncher.launch("keystone-audit-summary.txt")
                                     FabAction.CONSUMER_RESOURCES -> showResources = true
@@ -204,7 +252,7 @@ fun AuditQueueView(
                         contentPadding = PaddingValues(16.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        item(key = "queue-header") { QueueHeaderCard(state, language) }
+                        item(key = "queue-header") { QueueHeaderCard(state, language, exportStatus) }
                         items(state.entries, key = { it.claimId }) { entry ->
                             QueueEntryRow(
                                 entry = entry,
@@ -298,7 +346,7 @@ fun AuditQueueView(
 }
 
 @Composable
-private fun QueueHeaderCard(state: AuditQueueState, language: V13Language) {
+private fun QueueHeaderCard(state: AuditQueueState, language: V13Language, exportStatus: String? = null) {
     ElevatedCard(Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier.padding(14.dp),
@@ -322,6 +370,13 @@ private fun QueueHeaderCard(state: AuditQueueState, language: V13Language) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            if (!exportStatus.isNullOrBlank()) {
+                Text(
+                    text = exportStatus,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (exportStatus.startsWith("Export failed")) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary
+                )
+            }
             state.manifest?.let { manifest ->
                 val ok = manifest.matches
                 Surface(
@@ -724,5 +779,48 @@ private fun ConsumerResourcesSheet(
                 Text(localized("Close", "Cerrar", language))
             }
         }
+    }
+}
+
+private data class SafWriteResult(val bytesWritten: Long, val sha256Hex: String)
+
+@Throws(IOException::class)
+private fun writeAuditSummarySafely(
+    context: android.content.Context,
+    uri: android.net.Uri,
+    text: String,
+): SafWriteResult {
+    val bytes = text.toByteArray(Charsets.UTF_8)
+    val digest = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+    val temp = File.createTempFile("keystone-audit-", ".tmp", context.cacheDir)
+    try {
+        temp.setReadable(false, false)
+        temp.setWritable(false, false)
+        temp.setReadable(true, true)
+        temp.setWritable(true, true)
+        FileOutputStream(temp).use { fos ->
+            fos.write(bytes)
+            fos.flush()
+            fos.fd.sync()
+        }
+
+        var lastError: IOException? = null
+        for (mode in listOf("wt", "w")) {
+            try {
+                val out = context.contentResolver.openOutputStream(uri, mode)
+                    ?: throw IOException("ContentResolver returned null OutputStream (mode=$mode)")
+                out.use { stream ->
+                    stream.write(bytes)
+                    stream.flush()
+                }
+                return SafWriteResult(bytesWritten = bytes.size.toLong(), sha256Hex = digest)
+            } catch (e: IOException) {
+                lastError = e
+                if (mode == "w") throw e
+            }
+        }
+        throw lastError ?: IOException("Unknown SAF write failure")
+    } finally {
+        if (temp.exists() && !temp.delete()) temp.deleteOnExit()
     }
 }

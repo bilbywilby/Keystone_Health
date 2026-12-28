@@ -5,6 +5,7 @@ package com.keystone.health.ui.v13
 
 enum class FabAction(val labelEn: String, val labelEs: String) {
     ADD_CLAIM("Add claim record", "Agregar reclamo"),
+    IMPORT_EOB("Import EOB / document", "Importar EOB / documento"),
     EXPORT_SUMMARY("Export audit summary", "Exportar resumen de auditoría"),
     CONSUMER_RESOURCES("Pennie / PID resources", "Recursos de Pennie / PID");
 
