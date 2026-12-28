@@ -41,4 +41,7 @@ echo "OK"
 section "Wildcard unit tests"
 python3 -m unittest tests.test_wildcard_10 -v 2>&1 | tail -2
 
+section "Snapshot extractor tests"
+PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s "$ROOT/tests" -p "test_extract_snapshot.py"
+
 printf '\nWILDCARD GATES OK\n'
