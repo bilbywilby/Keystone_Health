@@ -1,0 +1,5 @@
+{"claim_id":"ADV-003","cpt":"99213","billed":"1,200.00","dos":"2026-01-01","note":"thousands separator"}
+{"claim_id":"ADV-004","cpt":"99\u200b213","billed":"100.00","dos":"2026-01-02","note":"zero-width in CPT"}
+{"claim_id":"ADV-005","cpt":"99214","billed":"-5.00","dos":"2026-01-03","note":"negative amount"}
+not-json-line
+{"claim_id":"ADV-006","cpt":"00000","billed":"0.00","dos":"bad-date","note":"invalid date"}

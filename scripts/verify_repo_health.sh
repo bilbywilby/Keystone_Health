@@ -45,4 +45,8 @@ section "Wildcard gates (sidecar/rules/clauses/replay/SOL)"
 sh scripts/wildcard_gates.sh >/dev/null
 echo "OK: wildcard_gates.sh"
 
+section "Folded snapshot drift (if present)"
+sh scripts/check_fold_drift_defaults.sh >/dev/null
+echo "OK: fold drift check"
+
 printf '\nALL HEALTH CHECKS OK\n'

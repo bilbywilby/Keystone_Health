@@ -93,8 +93,20 @@ def main(argv: list[str]) -> int:
         (out / "appeal_dispute_bundle.sha256").write_text(digest + "  appeal_dispute_bundle.txt\n", encoding="utf-8")
         report["artifacts"].append("appeal_dispute_bundle.txt")
         report["artifacts"].append("appeal_dispute_bundle.sha256")
-        # verify sidecar with verify_appeal_packet.py if available (best-effort on text bundle by hashing file directly)
         report["appeal_bundle_sha256"] = digest
+
+    checklist = out / "redaction_checklist.txt"
+    checklist.write_text(
+        "REDACTION CHECKLIST (manual, before sharing)\n"
+        "- [ ] Remove/replace names, DOB, address, phone, email\n"
+        "- [ ] Remove member IDs, MRN, claim numbers, account numbers\n"
+        "- [ ] Remove SSN/tax IDs and any full-card/bank numbers\n"
+        "- [ ] Remove signatures and handwritten notes with PII\n"
+        "- [ ] Confirm only minimum necessary facts remain\n"
+        "- [ ] Verify appeal_dispute_bundle.sha256 matches bundle before sending\n",
+        encoding="utf-8",
+    )
+    report["artifacts"].append("redaction_checklist.txt")
 
     required_ok = all(s["rc"] == 0 for s in report["steps"] if s.get("required"))
     optional_ok = all(s["rc"] == 0 for s in report["steps"] if not s.get("required"))
@@ -103,6 +115,14 @@ def main(argv: list[str]) -> int:
     report["optional_ok"] = optional_ok
     _write_json(out / "case_bundle_report.json", report)
     report["artifacts"].append("case_bundle_report.json")
+    # write step logs for auditability
+    steps_path = out / "steps.jsonl"
+    with steps_path.open("w", encoding="utf-8") as f:
+        for step in report["steps"]:
+            f.write(json.dumps(step, ensure_ascii=False) + "\n")
+    report["artifacts"].append("steps.jsonl")
+    # final report with artifacts list
+    _write_json(out / "case_bundle_report.json", report)
     print(json.dumps({"ok": report["ok"], "out": str(out), "files": sorted(p.name for p in out.iterdir())}, indent=2, ensure_ascii=False))
     return 0 if report["ok"] else 1
 

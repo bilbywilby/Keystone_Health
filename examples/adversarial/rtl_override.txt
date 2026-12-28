@@ -1,0 +1,4 @@
+Member: J. SAMPLE
+Claim: CLM-2026-RTL
+Amount: ‎$1,200.00
+Note: contains RTL mark U+200E (synthetic).

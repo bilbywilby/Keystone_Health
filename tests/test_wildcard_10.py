@@ -95,6 +95,17 @@ class Wildcard10Tests(unittest.TestCase):
         self.assertEqual(p.returncode, 0, p.stdout + p.stderr)
         self.assertTrue((out/"case_bundle_report.json").exists())
         self.assertTrue((out/"appeal_dispute_bundle.sha256").exists())
+        self.assertTrue((out/"redaction_checklist.txt").exists())
+
+    def test_adversarial_corpus_replay_no_crash(self):
+        for name in ["ocr_homoglyph.txt", "rtl_override.txt", "claims_malformed.jsonl", "invisible_controls.txt"]:
+            path = ROOT/"examples/adversarial"/name
+            if not path.exists():
+                continue
+            p = subprocess.run([sys.executable, str(ROOT/"scripts/replay_quarantine.py"), str(path), "--max-lines", "20"], capture_output=True, text=True)
+            self.assertEqual(p.returncode, 0, name + ": " + p.stdout + p.stderr)
+            d = json.loads(p.stdout)
+            self.assertTrue(d["ok"])
 
     def _tmp(self, name):
         import tempfile, os
