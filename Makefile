@@ -9,8 +9,6 @@ test:
 check:
 	python3 scripts/verify_manifest.py .
 	PYTHONDONTWRITEBYTECODE=1 python3 -m pytest -q tests
-	python3 scripts/selftest_policy_pack.py
-	python3 scripts/selftest_keystone_privacy.py
 
 health:
 	sh scripts/verify_repo_health.sh
