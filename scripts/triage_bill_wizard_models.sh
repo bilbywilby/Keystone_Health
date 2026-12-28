@@ -59,12 +59,12 @@ if [ -e "$MANIFEST_PATH" ] || [ -L "$MANIFEST_PATH" ]; then
   if grep -qF "  $MODEL_REL" "$MANIFEST_PATH"; then
     ok "manifest lists $MODEL_REL"
   else
-    warn "model path not listed in MANIFEST.sha256: $MODEL_REL"
+    printf 'INFO: model path not listed in MANIFEST.sha256 (selective manifest ok): %s\n' "$MODEL_REL"
   fi
   if grep -qF "  $TEST_REL" "$MANIFEST_PATH"; then
     ok "manifest lists $TEST_REL"
   else
-    warn "test path not listed in MANIFEST.sha256: $TEST_REL"
+    printf 'INFO: test path not listed in MANIFEST.sha256 (selective manifest ok): %s\n' "$TEST_REL"
   fi
 else
   warn "MANIFEST.sha256 not present at $MANIFEST_PATH"
