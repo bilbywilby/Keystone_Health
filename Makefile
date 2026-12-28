@@ -44,5 +44,5 @@ repro:
 	sh scripts/repro_gate.sh
 
 cob:
-	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests.test_cob_reconciliation tests.test_cob_reconciliation_adversarial tests.test_cob_ledger -v
+	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests.test_cob_reconciliation tests.test_cob_reconciliation_adversarial tests.test_cob_ledger tests.test_cob_order_invariance -v
 	PYTHONDONTWRITEBYTECODE=1 python3 scripts/cob_reconcile_check.py
