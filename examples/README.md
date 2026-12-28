@@ -49,7 +49,15 @@ PA outpatient coinsurance/cap review, and nonprofit 501(r) / ECA moratorium revi
 sh scripts/demo_examples.sh
 ```
 
-## 7) Run all local checks
+## 7) One-command repo health check (read-only)
+
+```sh
+sh scripts/verify_repo_health.sh
+```
+
+Runs: manifest integrity, scenario validation, synthetic demo (tempdir), BillWizard triage gate, Python unit tests, wildcard smoke tests.
+
+## 8) Run all local checks
 
 ```sh
 ./scripts/run_all_checks.sh   # Keystone Health (space repo)
