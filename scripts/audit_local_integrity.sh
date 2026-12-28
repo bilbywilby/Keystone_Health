@@ -34,7 +34,7 @@ git_common_dir="$(cd "$(git rev-parse --git-common-dir)" && pwd)"
 lock_file="${git_common_dir}/keystone-manifest-audit.lock"
 wait_seconds="${KEYSTONE_AUDIT_LOCK_WAIT:-30}"
 
-for cmd in git flock sha256sum stat; do
+for cmd in git flock sha256sum stat python3; do
   if ! command -v "$cmd" >/dev/null 2>&1; then
     printf 'audit: missing required command: %s\n' "$cmd" >&2
     exit 1
@@ -59,9 +59,10 @@ if [ -e MANIFEST.sha256 ]; then
     printf 'audit: refusing symlinked MANIFEST.sha256\n' >&2
     exit 1
   fi
-  if LC_ALL=C sha256sum -c --quiet MANIFEST.sha256; then
+  if python3 scripts/verify_manifest.py "$repo_root" >/dev/null 2>&1; then
     printf 'OK: MANIFEST.sha256 verified\n'
   else
+    python3 scripts/verify_manifest.py "$repo_root" >&2 || true
     printf 'FAIL: MANIFEST.sha256 mismatch\n' >&2
     status=1
   fi
