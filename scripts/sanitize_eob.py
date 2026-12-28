@@ -96,21 +96,39 @@ def nfkc_normalize(text: str) -> str:
 
 
 def detect_homoglyphs(text: str) -> List[Dict[str, str]]:
-    """Detect potential homoglyph substitutions in text."""
-    found = []
-    # Normalize first
+    """Detect potential homoglyph substitutions in text.
+
+    Only flags when mixed scripts are present (e.g. Latin + Cyrillic) or when a
+    non-ASCII confusable character is seen. Plain ASCII-only text is not flagged.
+    """
     normalized = nfkc_normalize(text)
+    has_latin = any(("LATIN" in unicodedata.name(ch, "")) for ch in normalized if ch.isalpha())
+    has_cyrillic = any(("CYRILLIC" in unicodedata.name(ch, "")) for ch in normalized if ch.isalpha())
+    mixed_scripts = has_latin and has_cyrillic
+    confusable_non_ascii = set(HOMOGLYPH_PAIRS.values())
+    found: List[Dict[str, str]] = []
     for i, ch in enumerate(normalized):
-        # Check if character is in a confusable range
-        # This is a basic check - real implementation would use Unihan
-        if ch.isalpha() and ch.lower() in HOMOGLYPH_PAIRS:
-            original = ch
-            confusable = HOMOGLYPH_PAIRS[ch.lower()]
+        if not ch.isalpha():
+            continue
+        name = unicodedata.name(ch, "")
+        if ch in confusable_non_ascii:
+            # Non-ASCII confusable (e.g. Cyrillic 'а' lookalike)
+            latin = next((k for k, v in HOMOGLYPH_PAIRS.items() if v == ch), "?")
             found.append({
                 "position": i,
-                "original": original,
-                "confusable": confusable,
+                "original": ch,
+                "confusable_with": latin,
                 "code_point": hex(ord(ch)),
+                "script": name.split()[0] if name else "UNKNOWN",
+            })
+        elif mixed_scripts and ch.lower() in HOMOGLYPH_PAIRS and "LATIN" in name:
+            # ASCII Latin char in a mixed-script string: suspicious context
+            found.append({
+                "position": i,
+                "original": ch,
+                "confusable_with": HOMOGLYPH_PAIRS[ch.lower()],
+                "code_point": hex(ord(ch)),
+                "script": "LATIN",
             })
     return found
 
@@ -138,7 +156,7 @@ def sanitize_text(text: str) -> SanitizeResult:
     
     if homoglyphs:
         warning_detail = "; ".join(
-            f"pos {h['position']}: {h['original']}↔{h['confusable']}" 
+            f"pos {h['position']}: {h['original']}↔{h.get('confusable_with', h.get('confusable','?'))}" 
             for h in homoglyphs
         )
         warnings.append(f"Potential homoglyph substitution(s): {warning_detail}")
