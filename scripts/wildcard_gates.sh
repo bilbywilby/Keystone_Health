@@ -17,6 +17,7 @@ echo "OK"
 
 section "Bilingual clause lock"
 python3 scripts/check_bilingual_lock.py examples/adversarial/clauses_en_es.json >/dev/null
+python3 scripts/check_bilingual_lock.py examples/adversarial/dispute_clauses_en_es.json >/dev/null
 echo "OK"
 
 section "Appeal packet sidecar verify"

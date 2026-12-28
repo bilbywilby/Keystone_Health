@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "clauses": [
+    {
+      "id": "DENIAL_APPEAL_HEADER",
+      "en": "Formal appeal of claim denial. This packet is an informational draft and requires human review.",
+      "es": "Apelación formal de denegación de reclamación. Este paquete es un borrador informativo y requiere revisión humana.",
+      "citations": ["45 CFR 149", "42 Pa.C.S. 5525(a)"]
+    },
+    {
+      "id": "NOTICE_DEADLINE",
+      "en": "Appeal deadline is calculated from the notice date; receipt date uses a mail-receipt presumption when provided.",
+      "es": "La fecha límite de apelación se calcula desde la fecha del aviso; la fecha de recepción usa una presunción de recibo por correo cuando se proporciona.",
+      "citations": ["Plan notice terms (verify)"]
+    },
+    {
+      "id": "REVIEW_DISCLAIMER",
+      "en": "Informational only; not legal, medical, or billing advice. Verify all dates, codes, and citations.",
+      "es": "Solo informativo; no constituye asesoría legal, médica ni de facturación. Verifique todas las fechas, códigos y citas.",
+      "citations": []
+    }
+  ]
+}
