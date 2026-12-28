@@ -95,12 +95,26 @@ def _to_cents(amount: Any) -> int:
     raise TypeError(f"unsupported amount type: {type(amount)!r}")
 
 
+def _get_amount(obj: Any, *names: str) -> Any:
+    for name in names:
+        if isinstance(obj, dict):
+            if name in obj: return obj[name]
+        else:
+            v = getattr(obj, name, None)
+            if v is not None: return v
+    return None
+
+
 def amount_flags_for_record(record: Any, *, high_oop_pct: float = 0.50, low_allowed_ratio: float = 0.50) -> list[ClaimFlag]:
-    """Best-effort extraction from a record-like object."""
-    billed = _to_cents(getattr(record, "billed_amount", 0) or 0)
-    allowed = getattr(record, "allowed_amount", None)
-    paid = _to_cents(getattr(record, "paid_amount", 0) or 0)
-    patient = _to_cents(getattr(record, "patient_responsibility", 0) or 0)
+    """Best-effort extraction from a record-like object (supports nested billing)."""
+    billing = _get_amount(record, "billing")
+    src = billing if billing is not None else record
+    billed = _to_cents(_get_amount(src, "billed_amount", "billed_cents") or 0)
+    allowed = _get_amount(src, "allowed_amount", "allowed_cents")
+    if allowed is None and billing is not record:
+        allowed = _get_amount(record, "allowed_amount", "allowed_cents")
+    paid = _to_cents(_get_amount(src, "paid_amount", "paid_cents") or 0)
+    patient = _to_cents(_get_amount(src, "patient_responsibility", "patient_resp_cents", "patient_responsibility_cents") or 0)
     if allowed is None:
         # Without allowed amount, only evaluate OOP vs billed.
         flags = []
