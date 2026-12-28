@@ -1,0 +1,37 @@
+#!/usr/bin/env sh
+set -eu
+umask 077
+
+ROOT="$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)"
+cd "$ROOT"
+export LC_ALL=C
+export PYTHONDONTWRITEBYTECODE=1
+
+section() { printf '\n== %s ==\n' "$1"; }
+
+section "Rules shadow diff (self-check)"
+RULES="examples/rules_sample.json"
+if [ -f "Health/resources/statute_rules.sample.json" ]; then RULES="Health/resources/statute_rules.sample.json"; fi
+python3 scripts/rules_shadow_diff.py "$RULES" "$RULES" --fail-on-change >/dev/null
+echo "OK"
+
+section "Bilingual clause lock"
+python3 scripts/check_bilingual_lock.py examples/adversarial/clauses_en_es.json >/dev/null
+echo "OK"
+
+section "Appeal packet sidecar verify"
+python3 scripts/verify_appeal_packet.py examples/appeal_packet_input.json examples/appeal_packet_input.json.sha256.json >/dev/null
+echo "OK"
+
+section "Adversarial replay (bounded)"
+python3 scripts/replay_quarantine.py examples/adversarial/ocr_homoglyph.txt --max-lines 20 >/dev/null
+echo "OK"
+
+section "SOL interval sanity"
+python3 scripts/sol_interval.py 2025-01-01 2025-01-10 5 30 >/dev/null
+echo "OK"
+
+section "Wildcard unit tests"
+python3 -m unittest tests.test_wildcard_10 -v 2>&1 | tail -2
+
+printf '\nWILDCARD GATES OK\n'

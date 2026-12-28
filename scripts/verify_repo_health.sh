@@ -41,4 +41,8 @@ fi
 section "Wildcard smoke tests"
 python3 -m unittest wildcards.tests.test_wildcard_suite -v
 
+section "Wildcard gates (sidecar/rules/clauses/replay/SOL)"
+sh scripts/wildcard_gates.sh >/dev/null
+echo "OK: wildcard_gates.sh"
+
 printf '\nALL HEALTH CHECKS OK\n'

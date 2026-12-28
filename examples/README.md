@@ -49,7 +49,13 @@ PA outpatient coinsurance/cap review, and nonprofit 501(r) / ECA moratorium revi
 sh scripts/demo_examples.sh
 ```
 
-## 7) One-command repo health check (read-only)
+## 7) Wildcard gates (sidecar/rules/clauses/replay/SOL)
+
+```sh
+sh scripts/wildcard_gates.sh
+```
+
+## 8) One-command repo health check (read-only)
 
 ```sh
 sh scripts/verify_repo_health.sh
@@ -57,7 +63,7 @@ sh scripts/verify_repo_health.sh
 
 Runs: manifest integrity, scenario validation, synthetic demo (tempdir), BillWizard triage gate, Python unit tests, wildcard smoke tests.
 
-## 8) Advanced forensic tools (stdlib-only)
+## 9) Advanced forensic tools (stdlib-only)
 
 ```sh
 python3 scripts/rules_shadow_diff.py Health/resources/statute_rules.sample.json Health/resources/statute_rules.sample.json
@@ -69,7 +75,7 @@ python3 scripts/check_bilingual_lock.py examples/adversarial/clauses_en_es.json
 python3 scripts/make_case_bundle.py examples/appeal_packet_input.json --out "$TMPDIR/keystone_case_bundle"
 ```
 
-## 9) Run all local checks
+## 10) Run all local checks
 
 ```sh
 ./scripts/run_all_checks.sh   # Keystone Health (space repo)

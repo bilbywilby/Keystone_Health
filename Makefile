@@ -1,7 +1,7 @@
-.PHONY: test health demo scenarios triage case diff help
+.PHONY: test health demo scenarios triage case diff gates help
 
 help:
-	@echo "Targets: test | health | demo | scenarios | triage | case | diff"
+	@echo "Targets: test | health | demo | scenarios | triage | case | diff | gates"
 
 test:
 	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_*.py'
@@ -22,4 +22,7 @@ case:
 	python3 scripts/make_case_bundle.py examples/appeal_packet_input.json --out $${TMPDIR:-/tmp}/keystone_case_bundle
 
 diff:
-	python3 scripts/rules_shadow_diff.py Health/resources/statute_rules.sample.json Health/resources/statute_rules.sample.json
+	python3 scripts/rules_shadow_diff.py examples/rules_sample.json examples/rules_sample.json --fail-on-change
+
+gates:
+	sh scripts/wildcard_gates.sh

@@ -1,0 +1,7 @@
+{
+  "schema_version": "1.0",
+  "rules": [
+    {"id": "PA_5525A_WRITTEN_CONTRACT", "jurisdiction": "PA", "type": "sol", "years": 4, "notes": "Written contract baseline; verify applicability."},
+    {"id": "NSA_ER_BALANCE_BILL", "jurisdiction": "US", "type": "billing", "notes": "Emergency services balance-billing review flag."}
+  ]
+}
