@@ -63,6 +63,15 @@ PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests.test_pack_diff_oracle -v 2>&
 python3 scripts/pack_diff_oracle.py wildcards/fixtures/ncci_ptp_starter.json wildcards/fixtures/ncci_ptp_starter.json >/dev/null
 echo "OK"
 
+section "OCR canary + disclosure + golden replay (stdlib)"
+if [ -d "Health/tests" ]; then
+  PYTHONDONTWRITEBYTECODE=1 python3 -m unittest Health.tests.test_ocr_canary Health.tests.test_cob_disclosure tests.test_golden_replay_bundle -v 2>&1 | tail -2
+else
+  PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests.test_ocr_canary tests.test_cob_disclosure tests.test_golden_replay_bundle -v 2>&1 | tail -2
+fi
+echo "OK"
+
+
 section "Snapshot extractor tests"
 PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s "$ROOT/tests" -p "test_extract_snapshot.py"
 
