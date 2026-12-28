@@ -1,0 +1,8 @@
+Payer: Keystone First (Example Plan)
+Member: J. SAMPLE (synthetic)
+Claim: CLM-2026-001234
+Date of Service: 2026-03-15
+Billed: $1,250.00
+Allowed: $875.00
+Patient Responsibility: $375.00
+Remark: CO-45 Charge exceeds fee schedule/maximum allowable.

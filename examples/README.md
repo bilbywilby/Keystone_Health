@@ -1,0 +1,46 @@
+# Real-world Examples (Synthetic)
+
+These examples are **synthetic** (no real PHI). They show typical inputs for
+Keystone Health scripts.
+
+## 1) Sanitize an EOB (invisible chars / homoglyph demo)
+
+```sh
+python3 scripts/sanitize_eob.py examples/eob_with_invisible_chars.txt
+python3 scripts/sanitize_eob.py examples/eob_sample.txt
+```
+
+## 2) Build a deterministic appeal packet (bilingual bundle)
+
+```sh
+# usage: compile_appeal_packet.py <template_seed.json> [notice_date] [receipt_date] [language]
+python3 scripts/compile_appeal_packet.py examples/appeal_packet_input.json 2026-11-01 2026-11-06 en
+python3 scripts/compile_appeal_packet.py examples/appeal_packet_input.json 2026-11-01 2026-11-06 es
+# writes appeal_dispute_bundle.txt in the current directory
+```
+
+## 3) Rules time machine (replay a historical claim)
+
+```sh
+python3 scripts/rules_time_machine.py replay CLM-2026-001234 2026-03-15
+python3 scripts/rules_time_machine.py rules 2026-03-15
+python3 scripts/rules_time_machine.py provenance
+```
+
+## 4) Bill wizard triage (read-only API/manifest gate)
+
+```sh
+sh scripts/triage_bill_wizard_models.sh .
+KH_LAYOUT=auto sh scripts/triage_bill_wizard_models.sh .
+```
+
+## 5) Run all local checks
+
+```sh
+./scripts/run_all_checks.sh   # Keystone Health (space repo)
+python3 -m unittest discover -s tests -p 'test_*.py'   # Keystone_Health repo
+```
+
+Notes:
+- Use `$TMPDIR` for scratch output on Termux/AntiGem.
+- Do not paste real PHI into examples or commits.

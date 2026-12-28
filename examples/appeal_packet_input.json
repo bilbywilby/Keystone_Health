@@ -1,0 +1,30 @@
+{
+  "appeal_id": "APPEAL-2026-EXAMPLE-001",
+  "patient_id": "SYNTHETIC-PA-001",
+  "decision_date": "2026-11-10",
+  "notice_date": "2026-11-01",
+  "action_type": "denial_of_coverage",
+  "action_date": "2026-11-05",
+  "program": "medical_assistance",
+  "mco_name": "Example HealthChoices Plan (synthetic)",
+  "appeal_stage": "internal_mco",
+  "days_elapsed_since_notice": 9,
+  "deadline_stage": "2026-12-01",
+  "aid_paid_pending": false,
+  "expedited": false,
+  "denial_reasons": [
+    { "code": "CO-197", "description": "Prior authorization missing/invalid (example)" }
+  ],
+  "supporting_documents": [
+    { "type": "physician_statement", "date": "2026-11-08", "required_deadline": "2026-11-30" }
+  ],
+  "exemption_codes": [],
+  "external_review_deadline": "2027-01-30",
+  "external_review_stage": "external_review",
+  "statutory_references": [
+    "55 Pa. Code § 275.3(b)",
+    "42 CFR § 438.402"
+  ],
+  "template_version": "1.0.0",
+  "generation_timestamp": "2026-11-10T12:00:00Z"
+}

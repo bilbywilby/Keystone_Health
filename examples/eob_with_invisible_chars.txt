@@ -1,0 +1,5 @@
+Payer: Keystone First
+Member: A. SAMPLE
+Claim: CLM-2026-00​5678
+Billed: $500.00
+Note: zero-width char in claim id above (sanitizer demo)
