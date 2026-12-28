@@ -323,6 +323,73 @@ class BillWizardModelsTest {
     }
 
     @Test
+    fun normalizeCptHintAcceptsOnlyCanonicalFiveCharCodes() {
+        // Accepted / normalized
+        assertEquals("99213", normalizeCptHint("99213"))
+        assertEquals("99213", normalizeCptHint(" 99213 "))
+        assertEquals("AB12C", normalizeCptHint("ab12c"))
+        assertEquals("J0129", normalizeCptHint("J0129"))
+        assertEquals("0001F", normalizeCptHint("0001F"))
+
+        // Fail-closed malformed inputs
+        val malformed = listOf(
+            "",
+            "   ",
+            "992",
+            "9921",
+            "992133",
+            "99213A",
+            "ABCDE-extra",
+            "99213-25",
+            "\u200B99213",
+            "99\u200D213",
+            "\uFF19\uFF19\uFF12\uFF11\uFF13", // fullwidth digits
+            "99213\u0301", // combining diacritic
+            "99 213",
+            ".....",
+            "A B C D E"
+        )
+        malformed.forEach { raw ->
+            assertNull("expected null for malformed CPT '$raw'", normalizeCptHint(raw))
+        }
+    }
+
+    @Test
+    fun sanitizeClaimIdHandlesAdversarialInputs() {
+        assertEquals("NEW-CLAIM", sanitizeClaimId(""))
+        assertEquals("NEW-CLAIM", sanitizeClaimId("   "))
+        assertEquals("NEW-CLAIM", sanitizeClaimId("\u0000\u0001"))
+        assertEquals("NEW-CLAIM", sanitizeClaimId(".."))
+        assertEquals("NEW-CLAIM", sanitizeClaimId("..."))
+        assertEquals("CLM-123", sanitizeClaimId("CLM/123"))
+        assertEquals("CLM-123", sanitizeClaimId("CLM\\123"))
+        assertEquals("CLM-123", sanitizeClaimId("CLM:123"))
+        // control chars stripped
+        assertEquals("CLM123", sanitizeClaimId("CLM\u0000123"))
+        // length cap
+        val long = sanitizeClaimId("A".repeat(200))
+        assertEquals(40, long.length)
+    }
+
+    @Test
+    fun routingIsDeterministicForSameAnswers() {
+        val answers = WizardAnswers(
+            biller = BillerType.HOSPITAL_FACILITY,
+            codeContext = CodeContext.DUPLICATE_OR_WRONG_CODE,
+            planPayment = PlanPaymentStatus.BILLED_ABOVE_EOB,
+            emergency = EmergencyStatus.YES_EMERGENCY,
+            collectionNotice = CollectionNoticeStatus.FIRST_NOTICE_UNDER_30_DAYS,
+            claimIdHint = "CLM-1",
+            cptHint = "99285"
+        )
+        val first = route(answers)
+        val second = route(answers)
+        assertEquals(first.primaryTarget, second.primaryTarget)
+        assertEquals(first.secondaryTargets, second.secondaryTargets)
+        assertEquals(first.secondaryTargets.size, first.secondaryTargets.distinct().size)
+    }
+
+    @Test
     fun malformedCptHintsNeverLeakButNsaRoutingStillWins() {
         listOf("", "   ", "2744", "ABCDE", "27447-extra").forEach { badCpt ->
             val state = route(
