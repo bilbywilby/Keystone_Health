@@ -1,5 +1,8 @@
 import unittest
+from pathlib import Path
+import sys
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 from med_audit.blackbox import parse_forensic_documents, reconstruct_timeline
 
 
