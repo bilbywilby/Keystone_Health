@@ -37,8 +37,7 @@ def sha256_file(path: Path) -> str:
 def diff_manifests(a: dict[str, str], b: dict[str, str]) -> list[str]:
     """Return sorted list of relative paths that differ between two manifests."""
     both = set(a) & set(b)
-    return sorted(
-        p for p in both if a[p] != b[p]
-        + [p for p in set(a) - set(b)]
-        + [p for p in set(b) - set(a)]
-    )
+    changed = [p for p in both if a[p] != b[p]]
+    only_a = [p for p in set(a) - set(b)]
+    only_b = [p for p in set(b) - set(a)]
+    return sorted(changed + only_a + only_b)

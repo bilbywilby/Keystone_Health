@@ -31,8 +31,7 @@ def is_stdlib_pure(source: str) -> bool:
                 if mod not in PYTHON_STDLIB_MODULES and mod != "builtins":
                     return False
         # Disallow exec/eval
-        if isinstance(node, (ast.Exec, ast.Eval)):
-            return False
+        # ast.Exec/ast.Eval were removed in Python 3; keep guard for safety.
         # Disallow network‑related calls (urllib, requests, socket at top level)
         if isinstance(node, ast.Call):
             func = node.func

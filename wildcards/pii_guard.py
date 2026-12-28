@@ -30,16 +30,17 @@ def is_pii(value: str, key: str | None = None) -> bool:
     """Heuristic PII detector – returns True if value looks like SSN, phone, or email."""
     if not value:
         return False
-    v = normalize_pii(value)
-    # SSN-like: 3‑2‑4 digits
-    if re.fullmatch(r"\d{3}-\d{2}-\d{4}", v):
+    raw = str(value).strip()
+    v = normalize_pii(raw)
+    # SSN-like: 3-2-4 digits (accept dash or space separators)
+    if re.fullmatch(r"\d{3}[ -]?\d{2}[ -]?\d{4}", raw):
         return True
     # Phone-like: 10 digits after cleaning
     digits = re.sub(r"\D", "", v)
     if len(digits) == 10:
         return True
     # Email-like: contains @ and a dot
-    if "@" in v and "." in v.split("@")[1]:
+    if "@" in v and "." in v.split("@", 1)[1]:
         return True
     return False
 
