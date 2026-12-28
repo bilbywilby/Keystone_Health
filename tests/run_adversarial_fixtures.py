@@ -134,26 +134,43 @@ def evaluate_claim(record: dict[str, Any], ptp_rules: dict[tuple[str, str], dict
         if rule is not None:
             eff = _parse_iso_date(rule.get("effective_date"))
             dele = _parse_iso_date(rule.get("deletion_date"))
-            active = (eff is None or dos >= eff) and (dele is None or dos <= dele)
             ccmi = str(rule.get("ccmi", "0"))
-            mods = {str(m) for m in record.get("modifiers", [])}
-            if active and ccmi == "0":
+            same_day_deleted = eff is not None and dele is not None and eff == dele
+            if ccmi == "9" or same_day_deleted:
                 findings.append(
-                    AuditFinding(claim_id, "CRITICAL_OVERCHARGE", "CRITICAL_OVERCHARGE", "CCMI 0 edit cannot bypass")
+                    AuditFinding(claim_id, "NCCI_CCMI_9_DELETED", "PASS", "Same-day deleted or non-applicable PTP pair")
                 )
-            elif active and ccmi == "1":
-                has_bypass = bool(mods & BYPASS_MODIFIERS)
-                has_doc = bool(record.get("modifier_doc_present", False))
-                if not has_bypass or not has_doc:
+            else:
+                active = (eff is None or dos >= eff) and (dele is None or dos <= dele)
+                mods = {str(m) for m in record.get("modifiers", [])}
+                if active and ccmi == "0":
                     findings.append(
-                        AuditFinding(claim_id, "POTENTIAL_AUDIT", "POTENTIAL_AUDIT", "CCMI 1 needs valid modifier+doc")
+                        AuditFinding(claim_id, "CRITICAL_OVERCHARGE", "CRITICAL_OVERCHARGE", "CCMI 0 edit cannot bypass")
                     )
+                elif active and ccmi == "1":
+                    has_bypass = bool(mods & BYPASS_MODIFIERS)
+                    has_doc = bool(record.get("modifier_doc_present", False))
+                    if not has_bypass or not has_doc:
+                        findings.append(
+                            AuditFinding(claim_id, "POTENTIAL_AUDIT", "POTENTIAL_AUDIT", "CCMI 1 needs valid modifier+doc")
+                        )
+        elif (col2, col1) in ptp_rules:
+            findings.append(
+                AuditFinding(
+                    claim_id,
+                    "NCCI_REVERSE_PAIR_NO_MATCH",
+                    "PASS",
+                    f"Reversed PTP pair ({col2}, {col1}) does not trigger forward ({col1}, {col2}) edit",
+                )
+            )
 
     # No Surprises Act (45 CFR 149.110 / 149.120) heuristic checks
     is_oon = bool(record.get("is_out_of_network", False))
     is_emergency = bool(record.get("is_emergency", False))
     inn_facility = bool(record.get("in_network_facility", False))
     consent_signed = bool(record.get("notice_and_consent_signed", False))
+    is_post_stabilization = bool(record.get("is_post_stabilization", False))
+    consent_verified = bool(record.get("notice_and_consent_verified", False))
     cpt = str(record.get("cpt", ""))
 
     if is_oon and inn_cost_share is not None:
@@ -167,6 +184,15 @@ def evaluate_claim(record: dict[str, Any], ptp_rules: dict[tuple[str, str], dict
                     "Emergency OON balance bill exceeds in-network cost share",
                 )
             )
+        elif is_post_stabilization and implied_balance_bill > Decimal("0") and not (consent_signed and consent_verified):
+            findings.append(
+                AuditFinding(
+                    claim_id,
+                    "NSA_POST_STAB_CONSENT_UNVERIFIED",
+                    "POTENTIAL_AUDIT",
+                    "Post-stabilization OON balance bill lacks verified notice-and-consent waiver",
+                )
+            )
         elif inn_facility and cpt.startswith(ANCILLARY_CPT_PREFIXES) and not consent_signed:
             findings.append(
                 AuditFinding(
@@ -174,6 +200,20 @@ def evaluate_claim(record: dict[str, Any], ptp_rules: dict[tuple[str, str], dict
                     "NSA_ANCILLARY_NO_CONSENT",
                     "CRITICAL_OVERCHARGE",
                     "Ancillary OON claim at INN facility without consent",
+                )
+            )
+
+    # PA PY2027 rating-area year-end rollover accumulator check
+    rating_area = str(record.get("rating_area", "")).strip()
+    ytd_verified = bool(record.get("ytd_accumulator_verified", False))
+    if rating_area in {f"RA{i}" for i in range(1, 10)} and dos in {date(2026, 12, 31), date(2027, 1, 1)}:
+        if not ytd_verified:
+            findings.append(
+                AuditFinding(
+                    claim_id,
+                    "RA_ROLLOVER_UNVERIFIED",
+                    "POTENTIAL_AUDIT",
+                    f"{rating_area} 2026-12-31 to 2027-01-01 rollover lacks verified YTD accumulator reset",
                 )
             )
 
@@ -264,6 +304,13 @@ def _materialize_temp_fixtures(base: Path) -> None:
                     "effective_date": "2025-01-01",
                     "deletion_date": "2027-12-31",
                 },
+                {
+                    "col1": "11102",
+                    "col2": "11104",
+                    "ccmi": "9",
+                    "effective_date": "2025-01-01",
+                    "deletion_date": "2025-01-01",
+                },
             ]
         ),
         encoding="utf-8",
@@ -288,6 +335,57 @@ def _materialize_temp_fixtures(base: Path) -> None:
                     "ncci_pair": ["29881", "29877"],
                     "modifiers": ["59"],
                     "modifier_doc_present": False,
+                },
+                {
+                    "claim_id": "CLM-NCCI-9",
+                    "dos": "2026-06-01",
+                    "billed_cents": 15000,
+                    "plan_paid_cents": 12000,
+                    "ncci_pair": ["11102", "11104"],
+                    "modifiers": [],
+                    "modifier_doc_present": False,
+                },
+                {
+                    "claim_id": "CLM-NCCI-REV-0",
+                    "dos": "2026-06-01",
+                    "billed_cents": 30000,
+                    "plan_paid_cents": 24000,
+                    "ncci_pair": ["17000", "99214"],
+                    "modifiers": [],
+                    "modifier_doc_present": False,
+                },
+                {
+                    "claim_id": "CLM-NCCI-REV-1",
+                    "dos": "2026-06-01",
+                    "billed_cents": 30000,
+                    "plan_paid_cents": 24000,
+                    "ncci_pair": ["29877", "29881"],
+                    "modifiers": [],
+                    "modifier_doc_present": False,
+                },
+            ]
+        ),
+        encoding="utf-8",
+    )
+
+    (base / "dates" / "ra_rollover.json").write_text(
+        json.dumps(
+            [
+                {
+                    "claim_id": "CLM-RA-2026-END",
+                    "dos": "2026-12-31",
+                    "rating_area": "RA3",
+                    "billed_cents": 15000,
+                    "plan_paid_cents": 12000,
+                    "ytd_accumulator_verified": False,
+                },
+                {
+                    "claim_id": "CLM-RA-2027-START",
+                    "dos": "2027-01-01",
+                    "rating_area": "RA3",
+                    "billed_cents": 15000,
+                    "plan_paid_cents": 0,
+                    "ytd_accumulator_verified": False,
                 },
             ]
         ),
@@ -316,6 +414,18 @@ def _materialize_temp_fixtures(base: Path) -> None:
                     "in_network_facility": True,
                     "cpt": "00840",
                     "notice_and_consent_signed": False,
+                },
+                {
+                    "claim_id": "CLM-NSA-POST-STAB-UNVERIFIED",
+                    "dos": "2026-07-06",
+                    "billed_cents": 62000,
+                    "plan_paid_cents": 35000,
+                    "patient_in_network_cost_share_cents": 4000,
+                    "is_out_of_network": True,
+                    "is_emergency": False,
+                    "is_post_stabilization": True,
+                    "notice_and_consent_signed": True,
+                    "notice_and_consent_verified": False,
                 },
             ]
         ),
@@ -347,15 +457,33 @@ class AdversarialFixtureTests(unittest.TestCase):
         codes = {f.code for f in self.results["dates/out_of_order.json"]}
         self.assertIn("TEMPORAL_ORDER_WARNING", codes)
 
-    def test_ncci_modifier_gates(self) -> None:
+    def test_ncci_modifier_gates_and_ccmi_9_deletion(self) -> None:
         by_claim = {f.claim_id: f.code for f in self.results["ncci/modifier_edge.json"]}
         self.assertEqual(by_claim["CLM-NCCI-0"], "CRITICAL_OVERCHARGE")
         self.assertEqual(by_claim["CLM-NCCI-1"], "POTENTIAL_AUDIT")
+        self.assertEqual(by_claim["CLM-NCCI-9"], "NCCI_CCMI_9_DELETED")
+
+    def test_ncci_reversed_pairs_do_not_trigger_forward_edit(self) -> None:
+        by_claim = {f.claim_id: f for f in self.results["ncci/modifier_edge.json"]}
+        self.assertEqual(by_claim["CLM-NCCI-REV-0"].code, "NCCI_REVERSE_PAIR_NO_MATCH")
+        self.assertEqual(by_claim["CLM-NCCI-REV-0"].severity, "PASS")
+        self.assertEqual(by_claim["CLM-NCCI-REV-1"].code, "NCCI_REVERSE_PAIR_NO_MATCH")
+        self.assertEqual(by_claim["CLM-NCCI-REV-1"].severity, "PASS")
+
+    def test_ra_rollover_boundary_2026_to_2027(self) -> None:
+        by_claim = {f.claim_id: f.code for f in self.results["dates/ra_rollover.json"]}
+        self.assertEqual(by_claim["CLM-RA-2026-END"], "RA_ROLLOVER_UNVERIFIED")
+        self.assertEqual(by_claim["CLM-RA-2027-START"], "RA_ROLLOVER_UNVERIFIED")
 
     def test_no_surprises_act_flags(self) -> None:
+        by_claim = {f.claim_id: f.code for f in self.results["nsa/nsa_flag.json"]}
         codes = {f.code for f in self.results["nsa/nsa_flag.json"]}
         self.assertIn("NSA_BALANCE_BILL_VIOLATION", codes)
         self.assertIn("NSA_ANCILLARY_NO_CONSENT", codes)
+        self.assertEqual(
+            by_claim["CLM-NSA-POST-STAB-UNVERIFIED"],
+            "NSA_POST_STAB_CONSENT_UNVERIFIED",
+        )
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -4,8 +4,13 @@
     "dos": "2026-06-01",
     "billed_cents": 30000,
     "plan_paid_cents": 10000,
-    "ncci_pair": ["99214", "17000"],
-    "modifiers": ["59"],
+    "ncci_pair": [
+      "99214",
+      "17000"
+    ],
+    "modifiers": [
+      "59"
+    ],
     "modifier_doc_present": true
   },
   {
@@ -13,8 +18,13 @@
     "dos": "2026-06-01",
     "billed_cents": 30000,
     "plan_paid_cents": 12000,
-    "ncci_pair": ["29881", "29877"],
-    "modifiers": ["59"],
+    "ncci_pair": [
+      "29881",
+      "29877"
+    ],
+    "modifiers": [
+      "59"
+    ],
     "modifier_doc_present": false
   },
   {
@@ -22,8 +32,13 @@
     "dos": "2026-06-01",
     "billed_cents": 30000,
     "plan_paid_cents": 24000,
-    "ncci_pair": ["29881", "29877"],
-    "modifiers": ["XE"],
+    "ncci_pair": [
+      "29881",
+      "29877"
+    ],
+    "modifiers": [
+      "XE"
+    ],
     "modifier_doc_present": true
   },
   {
@@ -31,7 +46,46 @@
     "dos": "2026-06-01",
     "billed_cents": 15000,
     "plan_paid_cents": 12000,
-    "ncci_pair": ["11102", "11104"],
+    "ncci_pair": [
+      "11102",
+      "11104"
+    ],
+    "modifiers": [],
+    "modifier_doc_present": false
+  },
+  {
+    "claim_id": "CLM-NCCI-9",
+    "dos": "2026-06-01",
+    "billed_cents": 15000,
+    "plan_paid_cents": 12000,
+    "ncci_pair": [
+      "11102",
+      "11104"
+    ],
+    "modifiers": [],
+    "modifier_doc_present": false
+  },
+  {
+    "claim_id": "CLM-NCCI-REV-0",
+    "dos": "2026-06-01",
+    "billed_cents": 30000,
+    "plan_paid_cents": 24000,
+    "ncci_pair": [
+      "17000",
+      "99214"
+    ],
+    "modifiers": [],
+    "modifier_doc_present": false
+  },
+  {
+    "claim_id": "CLM-NCCI-REV-1",
+    "dos": "2026-06-01",
+    "billed_cents": 30000,
+    "plan_paid_cents": 24000,
+    "ncci_pair": [
+      "29877",
+      "29881"
+    ],
     "modifiers": [],
     "modifier_doc_present": false
   }

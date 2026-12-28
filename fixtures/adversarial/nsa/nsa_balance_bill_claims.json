@@ -27,5 +27,17 @@
     "in_network_facility": true,
     "cpt": "00840",
     "notice_and_consent_signed": false
+  },
+  {
+    "claim_id": "CLM-NSA-POST-STAB-UNVERIFIED",
+    "dos": "2026-07-06",
+    "billed_cents": 62000,
+    "plan_paid_cents": 35000,
+    "patient_in_network_cost_share_cents": 4000,
+    "is_out_of_network": true,
+    "is_emergency": false,
+    "is_post_stabilization": true,
+    "notice_and_consent_signed": true,
+    "notice_and_consent_verified": false
   }
 ]

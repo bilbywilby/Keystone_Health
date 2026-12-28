@@ -1,0 +1,18 @@
+[
+  {
+    "claim_id": "CLM-RA-2026-END",
+    "dos": "2026-12-31",
+    "rating_area": "RA3",
+    "billed_cents": 15000,
+    "plan_paid_cents": 12000,
+    "ytd_accumulator_verified": false
+  },
+  {
+    "claim_id": "CLM-RA-2027-START",
+    "dos": "2027-01-01",
+    "rating_area": "RA3",
+    "billed_cents": 15000,
+    "plan_paid_cents": 0,
+    "ytd_accumulator_verified": false
+  }
+]
