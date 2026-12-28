@@ -1,0 +1,23 @@
+{
+  "schema_version": "1.0",
+  "review_required": true,
+  "not_authoritative": true,
+  "carc": {
+    "CO-16": {"meaning": "Claim/service lacks information or has submission/billing error.", "deadline_key": "appeal_internal"},
+    "CO-29": {"meaning": "Time limit for filing has expired.", "deadline_key": "timely_filing_review"},
+    "CO-45": {"meaning": "Charge exceeds fee schedule/maximum allowable/contracted arrangement.", "deadline_key": "contract_rate_review"},
+    "CO-97": {"meaning": "Benefit included in another service/payment.", "deadline_key": null},
+    "CO-197": {"meaning": "Missing precertification/authorization.", "deadline_key": "prior_auth_appeal"},
+    "MA-50": {"meaning": "Missing prior authorization.", "deadline_key": "resubmit_auth"},
+    "OA-28": {"meaning": "Service not covered under these circumstances.", "deadline_key": "coverage_appeal_or_external_review"},
+    "PR-1": {"meaning": "Deductible amount.", "deadline_key": null}
+  },
+  "rarc": {
+    "1": {"meaning": "Deductible amount"},
+    "2": {"meaning": "Coinsurance amount"},
+    "3": {"meaning": "Co-payment amount"},
+    "4": {"meaning": "Procedure code inconsistent with modifier or modifier missing."},
+    "N130": {"meaning": "Consult plan benefit documents/guidelines."},
+    "MA130": {"meaning": "Missing/incomplete/invalid claim information."}
+  }
+}

@@ -6,6 +6,8 @@ current payer contracts, EOBs, and authoritative code lists before use.
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
 from typing import Any
 
 # Keys use non-breaking hyphen U+2011 to match common payer text; ASCII '-' is normalized.
@@ -38,6 +40,49 @@ DEADLINE_TREE = {
     "OA\u201128": "coverage_appeal_or_external_review",
 }
 
+def _load_resource() -> dict[str, Any]:
+    here = Path(__file__).resolve().parent
+    candidates = [
+        here / "fixtures" / "carc_rarc_starter.json",
+        here.parent / "Health" / "resources" / "carc_rarc_starter.json",
+    ]
+    for c in candidates:
+        if c.is_file():
+            try:
+                obj = json.loads(c.read_text(encoding="utf-8"))
+                if isinstance(obj, dict):
+                    return obj
+            except Exception:
+                return {}
+    return {}
+
+
+_RESOURCE = _load_resource()
+
+# Merge resource into maps (resource wins for meaning/deadline_key if valid)
+def _merge_maps() -> None:
+    carc = _RESOURCE.get("carc")
+    if isinstance(carc, dict):
+        for k, v in carc.items():
+            nk = _norm_code(str(k))
+            if not nk or not isinstance(v, dict):
+                continue
+            meaning = v.get("meaning")
+            if isinstance(meaning, str) and meaning.strip():
+                CARC_MAP[nk] = meaning.strip()
+            dk = v.get("deadline_key")
+            if isinstance(dk, str) and dk.strip():
+                DEADLINE_TREE[nk] = dk.strip()
+    rarc = _RESOURCE.get("rarc")
+    if isinstance(rarc, dict):
+        for k, v in rarc.items():
+            nk = _norm_code(str(k))
+            if not nk or not isinstance(v, dict):
+                continue
+            meaning = v.get("meaning")
+            if isinstance(meaning, str) and meaning.strip():
+                RARC_MAP[nk] = meaning.strip()
+
 EVIDENCE_CHECKLIST = {
     "appeal_internal": ["EOB/denial letter", "claim submission proof", "itemized bill", "supporting medical records"],
     "timely_filing_review": ["original submission proof", "payer receipt/acceptance", "clearinghouse logs", "good-cause/tolling evidence if any"],
@@ -46,6 +91,15 @@ EVIDENCE_CHECKLIST = {
     "resubmit_auth": ["prior auth number/record", "corrected claim", "clinical documentation"],
     "coverage_appeal_or_external_review": ["plan/SPD coverage section", "denial letter", "medical necessity letter", "external review rights notice"],
 }
+
+
+_MAPS_MERGED = False
+
+def _ensure_merged() -> None:
+    global _MAPS_MERGED
+    if not _MAPS_MERGED:
+        _merge_maps()
+        _MAPS_MERGED = True
 
 
 def _norm_code(v: str | None) -> str | None:
@@ -63,12 +117,14 @@ def _norm_code(v: str | None) -> str | None:
 
 def resolve_deadline(carc: str | None, rarc: str | None) -> str | None:
     """Return the first applicable deadline key, or None."""
+    _ensure_merged()
     key = _norm_code(carc) or _norm_code(rarc)
     return DEADLINE_TREE.get(key)
 
 
 def explain_denial(carc: str | None, rarc: str | None) -> dict[str, Any]:
     """Explain CARC/RARC with next-action hints (stdlib-only, non-authoritative)."""
+    _ensure_merged()
     carc_n = _norm_code(carc)
     rarc_n = _norm_code(rarc)
     actions: list[str] = []
