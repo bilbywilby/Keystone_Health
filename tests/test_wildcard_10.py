@@ -52,6 +52,14 @@ class Wildcard10Tests(unittest.TestCase):
         self.assertTrue(r["actions"])
         self.assertTrue(r["conflicts"])
 
+    def test_carc_rarc_dataset_expanded(self):
+        r = explain_denial("CO-29", "N130")
+        self.assertEqual(r["deadline_key"], "timely_filing_review")
+        self.assertTrue(r["carc_meaning"])
+        self.assertTrue(r["rarc_meaning"])
+        r2 = explain_denial("PR-1", None)
+        self.assertEqual(r2["carc_meaning"], "Deductible amount.")
+
     def test_sol_interval(self):
         p = subprocess.run([sys.executable, str(ROOT/"scripts/sol_interval.py"), "2025-01-01", "2025-01-10", "5", "30"], capture_output=True, text=True)
         self.assertEqual(p.returncode, 0)

@@ -39,6 +39,13 @@ section "SOL interval sanity"
 python3 scripts/sol_interval.py 2025-01-01 2025-01-10 5 30 >/dev/null
 echo "OK"
 
+section "Intake pipeline (sanitize+quarantine)"
+TMP="${TMPDIR:-/tmp}/kh_wildcard_gate_intake"
+rm -rf "$TMP" && mkdir -p "$TMP"
+python3 scripts/claim_intake_pipeline.py examples/eob_sample.txt --out "$TMP" >/dev/null
+test -f "$TMP/pipeline_report.json" && test -f "$TMP/manifest.json"
+echo "OK"
+
 section "Wildcard unit tests"
 python3 -m unittest tests.test_wildcard_10 -v 2>&1 | tail -2
 

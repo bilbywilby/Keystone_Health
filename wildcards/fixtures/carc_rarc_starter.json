@@ -1,26 +1,128 @@
 {
   "resource": "carc_rarc_starter",
-  "version": "2026-12-28",
+  "version": "2026-12-28.2",
   "schema_version": "1.0",
   "review_required": true,
   "not_authoritative": true,
   "disclaimer": "Informational starter mapping only. Not authoritative; verify CARC/RARC meanings, deadlines, and payer-specific rules against current primary sources before use.",
   "carc": {
-    "CO-16": {"meaning": "Claim/service lacks information or has submission/billing error.", "deadline_key": "appeal_internal"},
-    "CO-29": {"meaning": "Time limit for filing has expired.", "deadline_key": "timely_filing_review"},
-    "CO-45": {"meaning": "Charge exceeds fee schedule/maximum allowable/contracted arrangement.", "deadline_key": "contract_rate_review"},
-    "CO-97": {"meaning": "Benefit included in another service/payment.", "deadline_key": null},
-    "CO-197": {"meaning": "Missing precertification/authorization.", "deadline_key": "prior_auth_appeal"},
-    "MA-50": {"meaning": "Missing prior authorization.", "deadline_key": "resubmit_auth"},
-    "OA-28": {"meaning": "Service not covered under these circumstances.", "deadline_key": "coverage_appeal_or_external_review"},
-    "PR-1": {"meaning": "Deductible amount.", "deadline_key": null}
+    "CO-16": {
+      "meaning": "Claim/service lacks information or has submission/billing error.",
+      "deadline_key": "appeal_internal"
+    },
+    "CO-29": {
+      "meaning": "Time limit for filing has expired.",
+      "deadline_key": "timely_filing_review"
+    },
+    "CO-45": {
+      "meaning": "Charge exceeds fee schedule/maximum allowable/contracted arrangement.",
+      "deadline_key": "contract_rate_review"
+    },
+    "CO-97": {
+      "meaning": "Benefit included in another service/payment.",
+      "deadline_key": null
+    },
+    "CO-197": {
+      "meaning": "Missing precertification/authorization.",
+      "deadline_key": "prior_auth_appeal"
+    },
+    "MA-50": {
+      "meaning": "Missing prior authorization.",
+      "deadline_key": "resubmit_auth"
+    },
+    "OA-28": {
+      "meaning": "Service not covered under these circumstances.",
+      "deadline_key": "coverage_appeal_or_external_review"
+    },
+    "PR-1": {
+      "meaning": "Deductible amount.",
+      "deadline_key": null
+    },
+    "CO-4": {
+      "meaning": "Procedure code inconsistent with modifier or required modifier missing.",
+      "deadline_key": "resubmit_or_appeal"
+    },
+    "CO-11": {
+      "meaning": "Diagnosis inconsistent with procedure.",
+      "deadline_key": "appeal_internal"
+    },
+    "CO-18": {
+      "meaning": "Exact duplicate claim/service.",
+      "deadline_key": null
+    },
+    "CO-22": {
+      "meaning": "Care may be covered by another payer (coordination of benefits).",
+      "deadline_key": "cob_review"
+    },
+    "CO-27": {
+      "meaning": "Expenses incurred after coverage terminated.",
+      "deadline_key": "coverage_appeal_or_external_review"
+    },
+    "CO-50": {
+      "meaning": "Not deemed medically necessary by payer.",
+      "deadline_key": "appeal_internal"
+    },
+    "CO-96": {
+      "meaning": "Non-covered charge(s).",
+      "deadline_key": "coverage_appeal_or_external_review"
+    },
+    "CO-109": {
+      "meaning": "Not covered by this payer/contractor; submit to correct payer.",
+      "deadline_key": "cob_review"
+    },
+    "CO-151": {
+      "meaning": "Payment adjusted because payer deems information incomplete/invalid.",
+      "deadline_key": "appeal_internal"
+    },
+    "CO-167": {
+      "meaning": "Diagnosis not covered.",
+      "deadline_key": "coverage_appeal_or_external_review"
+    },
+    "PR-2": {
+      "meaning": "Coinsurance amount.",
+      "deadline_key": null
+    },
+    "PR-3": {
+      "meaning": "Co-payment amount.",
+      "deadline_key": null
+    }
   },
   "rarc": {
-    "1": {"meaning": "Deductible amount"},
-    "2": {"meaning": "Coinsurance amount"},
-    "3": {"meaning": "Co-payment amount"},
-    "4": {"meaning": "Procedure code inconsistent with modifier or modifier missing."},
-    "N130": {"meaning": "Consult plan benefit documents/guidelines."},
-    "MA130": {"meaning": "Missing/incomplete/invalid claim information."}
+    "1": {
+      "meaning": "Deductible amount"
+    },
+    "2": {
+      "meaning": "Coinsurance amount"
+    },
+    "3": {
+      "meaning": "Co-payment amount"
+    },
+    "4": {
+      "meaning": "Procedure code inconsistent with modifier or modifier missing."
+    },
+    "N130": {
+      "meaning": "Consult plan benefit documents/guidelines."
+    },
+    "MA130": {
+      "meaning": "Missing/incomplete/invalid claim information."
+    },
+    "M15": {
+      "meaning": "Missing/incomplete/invalid authorization number."
+    },
+    "M27": {
+      "meaning": "Missing/incomplete/invalid entitlement number or name shown on claim."
+    },
+    "N4": {
+      "meaning": "Missing/incomplete/invalid prior insurance carrier EOB."
+    },
+    "N20": {
+      "meaning": "Service not payable with this diagnosis."
+    },
+    "N30": {
+      "meaning": "Missing/incomplete/invalid patient name."
+    },
+    "N700": {
+      "meaning": "Adjustment based on plan's out-of-network policy."
+    }
   }
 }

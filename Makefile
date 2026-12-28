@@ -1,4 +1,4 @@
-.PHONY: test health demo scenarios triage case diff gates intake help
+.PHONY: test health demo scenarios triage case diff gates intake intake-pipe help
 
 help:
 	@echo "Targets: test | health | demo | scenarios | triage | case | diff | gates"
@@ -29,3 +29,6 @@ gates:
 
 intake:
 	python3 scripts/intake_gate.py ingest examples/adversarial/claims_malformed.jsonl --out $${TMPDIR:-/tmp}/keystone_intake_out
+
+intake-pipe:
+	python3 scripts/claim_intake_pipeline.py examples/eob_sample.txt --out $${TMPDIR:-/tmp}/keystone_claim_intake
