@@ -1,0 +1,36 @@
+{
+  "resource": "ncci_ptp_starter",
+  "version": "2026-12-28.1",
+  "schema_version": "1.0",
+  "review_required": true,
+  "not_authoritative": true,
+  "example_only": true,
+  "disclaimer": "Illustrative NCCI PTP-style pair examples only. NOT authoritative. Do not use for claim adjudication. Verify current CMS NCCI PTP edits, modifier indicators, and effective dates before any use.",
+  "source_note": "CMS National Correct Coding Initiative (NCCI) Procedure-to-Procedure (PTP) edits (verify current quarter/file).",
+  "pairs": [
+    {
+      "column_1": "99215",
+      "column_2": "99213",
+      "modifier_indicator": "1",
+      "effective_date": "1996-01-01",
+      "deletion_date": null,
+      "note": "Example only: E/M pair shape; verify current CMS PTP row and indicator."
+    },
+    {
+      "column_1": "36415",
+      "column_2": "36416",
+      "modifier_indicator": "0",
+      "effective_date": "2002-01-01",
+      "deletion_date": null,
+      "note": "Example only: venipuncture pair shape; verify current CMS PTP row and indicator."
+    },
+    {
+      "column_1": "11055",
+      "column_2": "11720",
+      "modifier_indicator": "1",
+      "effective_date": "1996-01-01",
+      "deletion_date": null,
+      "note": "Example only: debridement/nail trim pair shape; verify current CMS PTP row and indicator."
+    }
+  ]
+}

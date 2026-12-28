@@ -125,5 +125,21 @@ class Wildcard10Tests(unittest.TestCase):
         return str(d/name)
 
 
+    def test_ncci_ptp_starter_shape(self):
+        p = Path(__file__).resolve().parents[1] / "wildcards" / "fixtures" / "ncci_ptp_starter.json"
+        obj = json.loads(p.read_text(encoding="utf-8"))
+        self.assertTrue(obj.get("review_required"))
+        self.assertTrue(obj.get("not_authoritative"))
+        self.assertTrue(obj.get("example_only"))
+        self.assertIn("pairs", obj)
+        pairs = obj["pairs"]
+        self.assertIsInstance(pairs, list)
+        self.assertGreaterEqual(len(pairs), 1)
+        for row in pairs:
+            self.assertTrue(row.get("column_1"))
+            self.assertTrue(row.get("column_2"))
+            self.assertIn("modifier_indicator", row)
+
+
 if __name__ == "__main__":
     unittest.main()
