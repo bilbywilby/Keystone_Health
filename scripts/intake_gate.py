@@ -10,8 +10,10 @@ import csv
 import hashlib
 import io
 import json
+import os
 import re
 import sys
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -60,11 +62,25 @@ def redact_pii(s: str) -> str:
     return s
 
 
-def _write_json(path: Path, obj: Any) -> None:
+def _atomic_write_text(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    tmp.write_text(json.dumps(obj, indent=2, ensure_ascii=False, sort_keys=True) + "\n", encoding="utf-8")
-    tmp.replace(path)
+    fd, tmp_name = tempfile.mkstemp(prefix=".tmp_", dir=str(path.parent))
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as f:
+            f.write(text)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_name, path)
+    finally:
+        if os.path.exists(tmp_name):
+            try:
+                os.unlink(tmp_name)
+            except OSError:
+                pass
+
+
+def _write_json(path: Path, obj: Any) -> None:
+    _atomic_write_text(path, json.dumps(obj, indent=2, ensure_ascii=False, sort_keys=True) + "\n")
 
 
 def detect_format(path: Path, forced: str) -> str:
@@ -86,6 +102,10 @@ def ingest(args: argparse.Namespace) -> int:
     if len(raw) > args.max_bytes:
         _write_json(out / "manifest.json", {"schema_version": SCHEMA_VERSION, "ok": False, "error": "input_too_large", "bytes": len(raw), "max_bytes": args.max_bytes})
         print(json.dumps({"ok": False, "error": "input_too_large"}), file=sys.stderr)
+        return 1
+    if b"\x00" in raw:
+        _write_json(out / "manifest.json", {"schema_version": SCHEMA_VERSION, "ok": False, "error": "binary_nul_detected", "bytes": len(raw)})
+        print(json.dumps({"ok": False, "error": "binary_nul_detected"}), file=sys.stderr)
         return 1
     fmt = detect_format(inp, args.format)
     text = raw.decode("utf-8", errors="replace")
@@ -128,7 +148,7 @@ def ingest(args: argparse.Namespace) -> int:
         w.writeheader()
         for r in clean_rows:
             w.writerow(r)
-        (out / "clean.csv").write_text(buf.getvalue(), encoding="utf-8")
+        _atomic_write_text(out / "clean.csv", buf.getvalue())
         clean_name = "clean.csv"
     elif fmt == "jsonl":
         clean_jsonl = []
@@ -157,7 +177,7 @@ def ingest(args: argparse.Namespace) -> int:
             except Exception as e:
                 quarantine.append({"line": i, "format": "jsonl", "reasons": ["invalid_json"], "error": str(e)})
                 reason_counts["invalid_json"] = reason_counts.get("invalid_json", 0) + 1
-        (out / "clean.jsonl").write_text("\n".join(clean_jsonl) + ("\n" if clean_jsonl else ""), encoding="utf-8")
+        _atomic_write_text(out / "clean.jsonl", "\n".join(clean_jsonl) + ("\n" if clean_jsonl else ""))
         clean_name = "clean.jsonl"
     else:
         for i, line in enumerate(lines, start=1):
@@ -171,14 +191,13 @@ def ingest(args: argparse.Namespace) -> int:
                 # invisible/control chars scrubbed but no PII
                 pass
             clean_lines.append(cleaned)
-        (out / "clean.txt").write_text("\n".join(clean_lines) + ("\n" if clean_lines else ""), encoding="utf-8")
+        _atomic_write_text(out / "clean.txt", "\n".join(clean_lines) + ("\n" if clean_lines else ""))
         clean_name = "clean.txt"
 
     # write quarantine
     qpath = out / "quarantine.jsonl"
-    with qpath.open("w", encoding="utf-8") as f:
-        for item in quarantine:
-            f.write(json.dumps(item, ensure_ascii=False, sort_keys=True) + "\n")
+    qtext = "".join(json.dumps(item, ensure_ascii=False, sort_keys=True) + "\n" for item in quarantine)
+    _atomic_write_text(qpath, qtext)
 
     manifest = {
         "schema_version": SCHEMA_VERSION,

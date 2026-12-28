@@ -163,9 +163,24 @@ def main():
     out_path = Path("appeal_dispute_bundle.txt")
     with open(out_path, "w", encoding="utf-8") as f:
         f.write(bundle)
-    
+
+    receipt_hash = hashlib.sha256(bundle.encode("utf-8")).hexdigest()
+    sidecar = {
+        "schema_version": "1.0",
+        "bundle_file": out_path.name,
+        "sha256": receipt_hash,
+        "language": language,
+        "notice_date": clocks.get("notice_date"),
+        "notice_deadline": clocks.get("notice_deadline"),
+        "mail_deadline": clocks.get("mail_deadline"),
+        "review_required": True,
+    }
+    sidecar_path = Path("appeal_dispute_bundle.sidecar.json")
+    sidecar_path.write_text(json.dumps(sidecar, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+
     print(f"Appeal packet bundle written to: {out_path.resolve()}")
     print(f"SHA-256 receipt: computed and embedded in bundle")
+    print(f"Sidecar: {sidecar_path.resolve()}")
     print(f"Notice deadline: {clocks['notice_deadline']}")
     print(f"Mail receipt deadline: {clocks['mail_deadline']}")
     print(f"Notice clock expired: {clocks['notice_passed']}")
