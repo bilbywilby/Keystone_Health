@@ -1,0 +1,18 @@
+{
+  "patient_id": "P-001",
+  "claim_id": "CLM-2026-1130",
+  "lines": [
+    {
+      "service": "office visit",
+      "carc": "CO-16",
+      "rarc": "3",
+      "amount": 120.0
+    },
+    {
+      "service": "lab test",
+      "carc": "MA-50",
+      "rarc": null,
+      "amount": 250.0
+    }
+  ]
+}
