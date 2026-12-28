@@ -1,61 +1,124 @@
-"""CARC/RARC → rule nodes & deadline action trees (stdlib‑only)."""
+"""CARC/RARC -> rule nodes & deadline/action hints (stdlib-only).
 
+Informational only. Code meanings/actions are curated starters; verify against
+current payer contracts, EOBs, and authoritative code lists before use.
+"""
+
+from __future__ import annotations
+
+from typing import Any
+
+# Keys use non-breaking hyphen U+2011 to match common payer text; ASCII '-' is normalized.
 CARC_MAP = {
-    "CO‑16": "Claim exceeds contract limit",
-    "MA‑50": "Missing prior authorization",
-    "OA‑28": "Service not covered",
+    "CO\u201116": "Claim/service lacks information or has submission/billing error (review remark details).",
+    "CO\u201129": "Time limit for filing has expired.",
+    "CO\u201145": "Charge exceeds fee schedule/maximum allowable/contracted arrangement.",
+    "CO\u201197": "Payment adjusted; benefit for this service included in another service/payment.",
+    "CO\u2011197": "Payment denied/reduced for absence of precertification/authorization.",
+    "MA\u201150": "Missing prior authorization.",
+    "OA\u201128": "Service not covered when performed/billed under these circumstances.",
+    "PR\u20111": "Deductible amount.",
 }
 
 RARC_MAP = {
-    "1": "Interest/finance charge",
-    "2": "Timely filing limit",
-    "3": "Patient responsibility",
+    "1": "Deductible amount",
+    "2": "Coinsurance amount",
+    "3": "Co-payment amount",
+    "4": "Procedure code inconsistent with modifier or modifier missing.",
+    "N130": "Consult plan benefit documents/guidelines for information about restrictions.",
+    "MA130": "Missing/incomplete/invalid claim information (see payer notice).",
 }
 
 DEADLINE_TREE = {
-    "CO‑16": "appeal_internal",
-    "MA‑50": "re submit auth",
-    "OA‑28": "file external review",
+    "CO\u201116": "appeal_internal",
+    "CO\u201129": "timely_filing_review",
+    "CO\u201145": "contract_rate_review",
+    "CO\u2011197": "prior_auth_appeal",
+    "MA\u201150": "resubmit_auth",
+    "OA\u201128": "coverage_appeal_or_external_review",
+}
+
+EVIDENCE_CHECKLIST = {
+    "appeal_internal": ["EOB/denial letter", "claim submission proof", "itemized bill", "supporting medical records"],
+    "timely_filing_review": ["original submission proof", "payer receipt/acceptance", "clearinghouse logs", "good-cause/tolling evidence if any"],
+    "contract_rate_review": ["contract/fee schedule excerpt if available", "EOB allowed amount", "coding/modifier support"],
+    "prior_auth_appeal": ["auth request/approval", "clinical notes showing urgency/necessity", "payer auth policy reference"],
+    "resubmit_auth": ["prior auth number/record", "corrected claim", "clinical documentation"],
+    "coverage_appeal_or_external_review": ["plan/SPD coverage section", "denial letter", "medical necessity letter", "external review rights notice"],
 }
 
 
 def _norm_code(v: str | None) -> str | None:
-    if not v: return None
-    v = str(v).strip()
-    return v.replace("-", "\u2011") if v else None
+    if v is None:
+        return None
+    v = str(v).strip().upper()
+    if not v:
+        return None
+    # normalize common hyphens/dashes to non-breaking hyphen used in maps
+    for ch in ("-", "\u2010", "\u2011", "\u2012", "\u2013", "\u2212"):
+        v = v.replace(ch, "\u2011")
+    v = " ".join(v.split())
+    return v
 
 
-def resolve_deadline(carc: str, rarc: str) -> str | None:
+def resolve_deadline(carc: str | None, rarc: str | None) -> str | None:
     """Return the first applicable deadline key, or None."""
     key = _norm_code(carc) or _norm_code(rarc)
     return DEADLINE_TREE.get(key)
 
 
-def explain_denial(carc: str | None, rarc: str | None) -> dict[str, object]:
+def explain_denial(carc: str | None, rarc: str | None) -> dict[str, Any]:
     """Explain CARC/RARC with next-action hints (stdlib-only, non-authoritative)."""
-    carc = _norm_code(carc)
-    rarc = _norm_code(rarc)
-    actions = []
-    conflicts = []
-    if carc == "CO-16":
+    carc_n = _norm_code(carc)
+    rarc_n = _norm_code(rarc)
+    actions: list[str] = []
+    conflicts: list[str] = []
+    evidence: list[str] = []
+
+    if carc_n == "CO\u201116":
         actions.append("Check timely filing / contract limit; gather proof of original submission.")
-    if carc == "MA-50":
-        actions.append("Request missing prior authorization documentation and resubmit.")
-    if carc == "OA-28":
-        actions.append("Review coverage terms and consider external review/appeal.")
-    if rarc == "1":
-        actions.append("Request itemization of interest/finance charges and authority basis.")
-    if rarc == "2":
+    if carc_n == "CO\u201129":
+        actions.append("Verify filing-date evidence and payer receipt timeline; check appeal/tolling rights.")
+    if carc_n == "CO\u201145":
+        actions.append("Compare allowed amount to contract/fee schedule; request pricing basis in writing.")
+    if carc_n == "CO\u201197":
+        actions.append("Identify primary/bundled service; review NCCI/PTP edits and modifier support.")
+        conflicts.append("Bundling/primary-payment adjustment: confirm no separate payable service was wrongly absorbed.")
+    if carc_n == "CO\u2011197" or carc_n == "MA\u201150":
+        actions.append("Request missing prior authorization documentation and resubmit/appeal.")
+    if carc_n == "OA\u201128":
+        actions.append("Review coverage terms and consider internal/external review appeal.")
+
+    if rarc_n == "1":
+        actions.append("Request itemization of deductible/finance application and authority basis.")
+    if rarc_n == "2":
         actions.append("Verify filing-date evidence and payer receipt timeline.")
-    if carc and rarc and carc in DEADLINE_TREE:
+    if rarc_n == "4":
+        actions.append("Check CPT/modifier pairing and resubmit with corrected coding evidence.")
+    if rarc_n in ("N130", "MA130"):
+        actions.append("Request the specific missing information and keep proof of response.")
+
+    if carc_n and rarc_n and carc_n in DEADLINE_TREE:
         conflicts.append("CARC and RARC both present; prioritize CARC-specific deadline but preserve RARC evidence.")
+    if carc_n == "CO\u201197" and rarc_n in ("N130", "MA130"):
+        conflicts.append("Bundling adjustment with information/remittance remark: ask for line-level bundling rationale.")
+
+    deadline_key = resolve_deadline(carc_n, rarc_n)
+    if deadline_key:
+        evidence = list(EVIDENCE_CHECKLIST.get(deadline_key, []))
+
     return {
-        "carc": carc,
-        "carc_meaning": CARC_MAP.get(carc),
-        "rarc": rarc,
-        "rarc_meaning": RARC_MAP.get(rarc),
-        "deadline_key": resolve_deadline(carc, rarc),
+        "schema_version": "1.0",
+        "carc": carc_n,
+        "carc_meaning": CARC_MAP.get(carc_n),
+        "rarc": rarc_n,
+        "rarc_meaning": RARC_MAP.get(rarc_n),
+        "deadline_key": deadline_key,
         "actions": actions,
         "conflicts": conflicts,
+        "evidence_checklist": evidence,
+        "known_carc": carc_n in CARC_MAP if carc_n else None,
+        "known_rarc": rarc_n in RARC_MAP if rarc_n else None,
         "review_required": True,
+        "not_authoritative": True,
     }

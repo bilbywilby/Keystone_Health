@@ -27,6 +27,7 @@ class Wildcard10Tests(unittest.TestCase):
         self.assertEqual(p.returncode, 2)
         d = json.loads(p.stdout)
         self.assertTrue(d["changed"])
+        self.assertEqual(d["ok"], False)
 
     def test_adversarial_corpus_sanitized(self):
         p = subprocess.run([sys.executable, str(ROOT/"scripts/sanitize_eob.py"), str(ROOT/"examples/adversarial/ocr_homoglyph.txt")], capture_output=True, text=True)
@@ -69,8 +70,10 @@ class Wildcard10Tests(unittest.TestCase):
         c = Path(self._tmp("clauses.json"))
         c.write_text(json.dumps({"clauses":[{"id":"c1","en":"Notice","es":"Aviso"},{"id":"c2","en":"x","es":""}]}), encoding="utf-8")
         p = subprocess.run([sys.executable, str(ROOT/"scripts/check_bilingual_lock.py"), str(c)], capture_output=True, text=True)
-        self.assertEqual(p.returncode, 1)
-        self.assertIn("missing es", p.stdout)
+        self.assertEqual(p.returncode, 2)
+        d = json.loads(p.stdout)
+        self.assertFalse(d["ok"])
+        self.assertTrue(any("missing" in e.get("code","") for e in d["errors"]))
 
     def test_replay_quarantine(self):
         src = ROOT/"examples/adversarial/ocr_homoglyph.txt"
