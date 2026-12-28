@@ -1,7 +1,10 @@
 {
+  "resource": "carc_rarc_starter",
+  "version": "2026-12-28",
   "schema_version": "1.0",
   "review_required": true,
   "not_authoritative": true,
+  "disclaimer": "Informational starter mapping only. Not authoritative; verify CARC/RARC meanings, deadlines, and payer-specific rules against current primary sources before use.",
   "carc": {
     "CO-16": {"meaning": "Claim/service lacks information or has submission/billing error.", "deadline_key": "appeal_internal"},
     "CO-29": {"meaning": "Time limit for filing has expired.", "deadline_key": "timely_filing_review"},
