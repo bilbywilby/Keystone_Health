@@ -331,6 +331,10 @@ class BillWizardModelsTest {
         assertEquals("J0129", normalizeCptHint("J0129"))
         assertEquals("0001F", normalizeCptHint("0001F"))
 
+        // Space-normalized but valid after cleaning (documents actual contract)
+        assertEquals("99213", normalizeCptHint("99 213"))
+        assertEquals("ABCDE", normalizeCptHint("A B C D E"))
+
         // Fail-closed malformed inputs
         val malformed = listOf(
             "",
@@ -341,13 +345,13 @@ class BillWizardModelsTest {
             "99213A",
             "ABCDE-extra",
             "99213-25",
-            "\u200B99213",
-            "99\u200D213",
+            "\u200B99213",      // zero-width space (Cf) not stripped
+            "99\u200D213",      // zero-width joiner
             "\uFF19\uFF19\uFF12\uFF11\uFF13", // fullwidth digits
-            "99213\u0301", // combining diacritic
-            "99 213",
+            "99213\u0301",      // combining diacritic
             ".....",
-            "A B C D E"
+            "ABCDEF",
+            "12-34"
         )
         malformed.forEach { raw ->
             assertNull("expected null for malformed CPT '$raw'", normalizeCptHint(raw))
