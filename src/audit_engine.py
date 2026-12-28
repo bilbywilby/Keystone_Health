@@ -65,6 +65,7 @@ from src.carc_rule_layer import (
     audit_carc_adjustments,
     evaluate_record_carc_findings,
 )
+from src.claim_flags import amount_flags_for_record
 
 __all__ = [
     "PA_PY2027_GPCI_MULTIPLIERS",
@@ -279,14 +280,25 @@ class AuditEngine:
             if violation is not None:
                 violations.append(violation)
 
+        for f in amount_flags_for_record(record):
+            violations.append(
+                AuditViolation(
+                    rule_id=f"AMOUNT_FLAG_{f.code}",
+                    citation="Claim amount review signal (no legal conclusion)",
+                    severity="MEDIUM",
+                    message=f.message,
+                )
+            )
+
         has_statutory = any(
-            violation.rule_id != "MPFS_FMV_VARIANCE" for violation in violations
+            violation.rule_id not in {"MPFS_FMV_VARIANCE"} and not violation.rule_id.startswith("AMOUNT_FLAG_")
+            for violation in violations
         )
         if has_statutory:
             status = ClaimStatus.FLAGGED
         elif ratio >= PRICE_VARIANCE_RATIO or variance_pct > Decimal("40.00"):
             status = ClaimStatus.CRITICAL_OVERCHARGE
-        elif variance_pct >= Decimal("15.00"):
+        elif variance_pct >= Decimal("15.00") or any(v.rule_id.startswith("AMOUNT_FLAG_") for v in violations):
             status = ClaimStatus.POTENTIAL_AUDIT
         else:
             status = ClaimStatus.PASS
