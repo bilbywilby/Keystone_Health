@@ -211,11 +211,11 @@ def sanitize_eob_csv(csv_text: str, quarantine_path: Path | None = None) -> List
 
 
 def main():
-    if len(sys.argv) < 2:
+    if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"):
         print("Usage: sanitize_eob.py <input_file> [quarantine_file]")
         print("  Processes a single file (CSV, plain text, or JSON).")
         print("  If quarantine_file provided, malformed rows are written there.")
-        sys.exit(1)
+        sys.exit(0 if len(sys.argv) > 1 else 1)
     
     input_path = Path(sys.argv[1])
     if not input_path.exists():

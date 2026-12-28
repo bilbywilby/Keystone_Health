@@ -133,13 +133,13 @@ def generate_bundle(template_data: dict, clocks: dict, language: str = "en") -> 
 
 
 def main():
-    if len(sys.argv) < 2:
+    if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help"):
         print("Usage: compile_appeal_packet.py <template_seed.json> [notice_date] [receipt_date] [language]")
         print("  template_seed.json: appeal_packet_template.json schema seed")
         print("  notice_date: ISO format YYYY-MM-DD (default: today)")
         print("  receipt_date: ISO format YYYY-MM-DD (default: presume 5 days after notice)")
         print("  language: en or es (default: en)")
-        sys.exit(1)
+        sys.exit(0 if len(sys.argv) > 1 else 1)
     
     seed_path = Path(sys.argv[1])
     if not seed_path.exists():
