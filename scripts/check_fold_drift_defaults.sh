@@ -25,4 +25,7 @@ python3 scripts/check_fold_drift.py . "$FOLDED" \
   scripts/wildcard_gates.sh \
   examples/README.md \
   examples/rules_sample.json \
-  examples/adversarial/clauses_en_es.json
+  examples/adversarial/clauses_en_es.json \
+  scripts/eob_diff.py \
+  scripts/repro_gate.sh \
+  scripts/check_adversarial_ledger.py

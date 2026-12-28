@@ -1,0 +1,2 @@
+{"claim_id":"ADV-JSONL-01","service_date":"2026-03-14","cpt":"99285","billed_cents":245000,"allowed_cents":98000,"pos":"23","network":"OON","emergency":true,"balance_billed_cents":147000
+{"claim_id":"ADV-JSONL-01B","service_date":"2026-03-15","cpt":"99213","billed_cents":12000,"allowed_cents":8000,"network":"INN","emergency":false}

@@ -1,0 +1,5 @@
+[
+  {"claim_id":"ADV-NCCI-01","cpt":"99215","cpt2":"99213","modifiers":["59"],"ncci_indicator":"0","ncci_pair_active":true},
+  {"claim_id":"ADV-NCCI-02","cpt":"99215","cpt2":"99213","modifiers":["22"],"ncci_indicator":"1","ncci_pair_active":true},
+  {"claim_id":"ADV-NCCI-03","cpt":"99215","cpt2":"99213","modifiers":[],"ncci_indicator":"9","ncci_pair_active":false,"effective_in_window":false}
+]
