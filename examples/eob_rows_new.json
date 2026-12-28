@@ -1,0 +1,4 @@
+[
+  {"claim_id": "C100", "allowed_amount": 120.00, "billed_amount": 150.00, "status": "paid"},
+  {"claim_id": "C102", "allowed_amount": 30.00, "billed_amount": 60.00, "status": "denied"}
+]

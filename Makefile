@@ -1,7 +1,7 @@
-.PHONY: test check health demo scenarios triage case diff gates intake intake-pipe help
+.PHONY: test check health demo scenarios triage case diff eob-diff gates intake intake-pipe repro help
 
 help:
-	@echo "Targets: test | check | health | demo | scenarios | triage | case | diff | gates"
+	@echo "Targets: test | check | health | demo | scenarios | triage | case | diff | eob-diff | gates | intake-pipe | repro"
 
 test:
 	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_*.py'
@@ -28,6 +28,9 @@ case:
 diff:
 	python3 scripts/rules_shadow_diff.py examples/rules_sample.json examples/rules_sample.json --fail-on-change
 
+eob-diff:
+	python3 scripts/eob_diff.py examples/eob_rows_old.json examples/eob_rows_new.json
+
 gates:
 	sh scripts/wildcard_gates.sh
 
@@ -36,3 +39,6 @@ intake:
 
 intake-pipe:
 	python3 scripts/claim_intake_pipeline.py examples/eob_sample.txt --out $${TMPDIR:-/tmp}/keystone_claim_intake
+
+repro:
+	sh scripts/repro_gate.sh
