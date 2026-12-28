@@ -1,4 +1,4 @@
-.PHONY: test health demo scenarios triage case diff gates help
+.PHONY: test health demo scenarios triage case diff gates intake help
 
 help:
 	@echo "Targets: test | health | demo | scenarios | triage | case | diff | gates"
@@ -26,3 +26,6 @@ diff:
 
 gates:
 	sh scripts/wildcard_gates.sh
+
+intake:
+	python3 scripts/intake_gate.py ingest examples/adversarial/claims_malformed.jsonl --out $${TMPDIR:-/tmp}/keystone_intake_out

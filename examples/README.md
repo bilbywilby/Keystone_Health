@@ -66,6 +66,10 @@ Runs: manifest integrity, scenario validation, synthetic demo (tempdir), BillWiz
 ## 9) Advanced forensic tools (stdlib-only)
 
 ```sh
+# Intake gate (bounded sanitize + quarantine + manifest)
+python3 scripts/intake_gate.py ingest examples/adversarial/claims_malformed.jsonl --out "$TMPDIR/intake_out"
+python3 scripts/intake_gate.py replay "$TMPDIR/intake_out/quarantine.jsonl" --out "$TMPDIR/intake_replay"
+
 python3 scripts/rules_shadow_diff.py Health/resources/statute_rules.sample.json Health/resources/statute_rules.sample.json
 python3 scripts/verify_appeal_packet.py examples/appeal_packet_input.json
 python3 scripts/check_fold_drift.py . .
