@@ -50,7 +50,11 @@ section "Wildcard unit tests"
 python3 -m unittest tests.test_wildcard_10 -v 2>&1 | tail -2
 
 section "COB Loop 2430 reconciliation (zero-balance + adversarial)"
-PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests.test_cob_reconciliation tests.test_cob_reconciliation_adversarial tests.test_cob_ledger -v 2>&1 | tail -2
+if [ -d "Health/tests" ]; then
+  PYTHONDONTWRITEBYTECODE=1 python3 -m unittest Health.tests.test_cob_reconciliation Health.tests.test_cob_reconciliation_adversarial Health.tests.test_cob_ledger -v 2>&1 | tail -2
+else
+  PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests.test_cob_reconciliation tests.test_cob_reconciliation_adversarial tests.test_cob_ledger -v 2>&1 | tail -2
+fi
 PYTHONDONTWRITEBYTECODE=1 python3 scripts/cob_reconcile_check.py >/dev/null
 echo "OK"
 
