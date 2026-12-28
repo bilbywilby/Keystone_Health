@@ -43,15 +43,17 @@ def _write_json(path: Path, obj: Any) -> None:
 
 def main(argv: list[str]) -> int:
     ap = argparse.ArgumentParser(description="Build a synthetic-safe local case bundle.")
-    ap.add_argument("input_json")
+    ap.add_argument("input_json", help="Case input JSON (or synthetic example). Used as bundle input.")
     ap.add_argument("--out", default=None)
+    ap.add_argument("--packet-json", default=None, help="Appeal packet JSON to compile (default: examples/appeal_packet_input.json)")
+    ap.add_argument("--sanitize-text", default=None, help="Optional EOB/text file to sanitize into the bundle (PII risk: review output).")
     ap.add_argument("--strict", action="store_true", help="fail if any optional step fails")
     args = ap.parse_args(argv[1:])
     inp = Path(args.input_json)
     out = Path(args.out) if args.out else Path(os.environ.get("TMPDIR", "/tmp")) / "keystone_case_bundle"
     out.mkdir(parents=True, exist_ok=True)
     root = Path(__file__).resolve().parents[1]
-    report: dict[str, Any] = {"schema_version": SCHEMA_VERSION, "ok": False, "input": str(inp), "out": str(out), "steps": [], "artifacts": []}
+    report: dict[str, Any] = {"schema_version": SCHEMA_VERSION, "ok": False, "input": str(inp), "out": str(out), "steps": [], "artifacts": [], "warnings": []}
     try:
         raw = inp.read_bytes()
         if len(raw) > MAX_INPUT_BYTES:

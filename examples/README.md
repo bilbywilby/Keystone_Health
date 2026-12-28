@@ -73,6 +73,8 @@ python3 scripts/sol_interval.py 2025-01-01 2025-01-10 5 30
 python3 scripts/replay_quarantine.py examples/adversarial/ocr_homoglyph.txt
 python3 scripts/check_bilingual_lock.py examples/adversarial/clauses_en_es.json
 python3 scripts/make_case_bundle.py examples/appeal_packet_input.json --out "$TMPDIR/keystone_case_bundle"
+# Real-case mode (review output for PII before sharing):
+# python3 scripts/make_case_bundle.py case.json --packet-json examples/appeal_packet_input.json --sanitize-text eob.txt --out "$TMPDIR/case_bundle" --strict
 ```
 
 ## 10) Run all local checks
