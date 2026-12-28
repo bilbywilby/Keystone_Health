@@ -44,13 +44,23 @@ def main(argv: list[str]) -> int:
         print("No scenario JSON files found.")
         return 1
     all_errors: list[str] = []
+    seen_ids: dict[str, str] = {}
     for p in paths:
         errs = validate(p)
         if errs:
             all_errors.extend(errs)
-        else:
-            data = json.loads(p.read_text(encoding="utf-8"))
-            print(f"OK {p.name}: {data['scenario_id']} flags={len(data['expected_flags'])} actions={len(data['expected_actions'])}")
+            continue
+        data = json.loads(p.read_text(encoding="utf-8"))
+        sid = data["scenario_id"]
+        if sid in seen_ids:
+            all_errors.append(f"{p}: duplicate scenario_id {sid!r} (also {seen_ids[sid]})")
+            continue
+        seen_ids[sid] = p.name
+        expected_name = f"{sid}.json"
+        if p.name != expected_name:
+            all_errors.append(f"{p}: filename should match scenario_id ({expected_name})")
+            continue
+        print(f"OK {p.name}: {sid} flags={len(data['expected_flags'])} actions={len(data['expected_actions'])}")
     if all_errors:
         for e in all_errors:
             print(f"ERROR {e}", file=sys.stderr)
