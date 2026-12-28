@@ -26,6 +26,7 @@ from src.cob_fixtures import (  # noqa: E402
     mutate_svd_paid,
 )
 from src.cob_ledger import write_violations_jsonl  # noqa: E402
+from src.cob_disclosure import write_disclosure_packet  # noqa: E402
 from src.cob_reconcile import (  # noqa: E402
     ERR_CLAIM_BALANCE,
     ERR_LINE_BALANCE,
@@ -49,6 +50,7 @@ def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--ledger-out", default="", help="Optional path to write mutated-violation JSONL")
     ap.add_argument("--salt-file", default="", help="Optional salt file for pseudonymized claim IDs (min 16 bytes; not a symlink)")
+    ap.add_argument("--disclosure-out", default="", help="Optional path to write pseudonymized disclosure packet (requires --salt-file)")
     ap.add_argument("--tolerance-cents", type=int, default=0)
     args = ap.parse_args(argv)
 
@@ -87,6 +89,13 @@ def main(argv: list[str] | None = None) -> int:
             pass
         ledger_path = ""
 
+    disclosure_meta = None
+    if args.disclosure_out:
+        if salt is None:
+            print(json.dumps({"ok": False, "failures": ["--disclosure-out requires --salt-file"]}))
+            return 2
+        disclosure_meta = write_disclosure_packet(violations, args.disclosure_out, salt=salt)
+
     report = {
         "ok": not failures,
         "balanced_cases": ["3payer_balanced", "split_recoupment"],
@@ -95,6 +104,7 @@ def main(argv: list[str] | None = None) -> int:
         "mutated_violation_count": len(violations),
         "ledger_final_hash": final_hash,
         "ledger_out": ledger_path,
+        "disclosure": disclosure_meta,
         "failures": failures,
     }
     print(json.dumps(report, ensure_ascii=False, indent=2))
