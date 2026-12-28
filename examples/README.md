@@ -34,7 +34,13 @@ sh scripts/triage_bill_wizard_models.sh .
 KH_LAYOUT=auto sh scripts/triage_bill_wizard_models.sh .
 ```
 
-## 5) Run all local checks
+## 5) One-command synthetic demo (runs in $TMPDIR)
+
+```sh
+sh scripts/demo_examples.sh
+```
+
+## 6) Run all local checks
 
 ```sh
 ./scripts/run_all_checks.sh   # Keystone Health (space repo)
