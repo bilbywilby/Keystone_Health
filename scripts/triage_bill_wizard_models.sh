@@ -6,8 +6,13 @@ set -eu
 umask 077
 
 REPO_ROOT="${1:-$PWD}"
+# Support both repo layouts (Keystone_Health root and Keystone Health folded_sources).
 MODEL_REL="keystone-health-ui/ui/v13/BillWizardModels.kt"
 TEST_REL="keystone-health-ui/ui-tests/jvm/BillWizardModelsTest.kt"
+if [ ! -f "$REPO_ROOT/$MODEL_REL" ] && [ -f "$REPO_ROOT/folded_sources/Keystone_Health/$MODEL_REL" ]; then
+  MODEL_REL="folded_sources/Keystone_Health/$MODEL_REL"
+  TEST_REL="folded_sources/Keystone_Health/$TEST_REL"
+fi
 
 WORK_TMP="$(mktemp -d "${TMPDIR:-/tmp}/kh_triage.XXXXXX")"
 cleanup() { rm -rf "$WORK_TMP"; }
