@@ -489,6 +489,7 @@ class AdversarialFixtureTests(unittest.TestCase):
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Run Keystone Health adversarial fixtures")
     parser.add_argument("--fixtures-dir", type=Path, help="Existing fixtures directory (optional)")
+    parser.add_argument("--allow-quarantine", action="store_true", help="Exit 0 even when quarantine findings are present (report-only mode).") 
     args, remaining = parser.parse_known_args(argv)
 
     if args.fixtures_dir:
@@ -499,7 +500,9 @@ def main(argv: list[str] | None = None) -> int:
                 if item.severity == "QUARANTINE":
                     quarantined += 1
                 print(f"[{suite}] {item.claim_id} {item.severity} {item.code}: {item.detail}")
-        return 2 if quarantined > 0 else 0
+        if quarantined > 0 and not args.allow_quarantine:
+            return 2
+        return 0
 
     loader = unittest.TestLoader()
     suite = loader.loadTestsFromTestCase(AdversarialFixtureTests)

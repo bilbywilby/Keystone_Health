@@ -40,7 +40,7 @@ jobs:
           umask 077
 
           if [ -f "MANIFEST.sha256" ]; then
-            LC_ALL=C sha256sum -c MANIFEST.sha256 >/dev/null
+            python3 scripts/verify_manifest.py .
             python3 - << 'PYEOF'
           import pathlib
           import sys
