@@ -56,6 +56,7 @@ section "Adversarial ledger fixtures (fail-closed)"
 python3 scripts/check_adversarial_ledger.py --jsonl tests/fixtures/adversarial/jsonl_truncated.jsonl >/dev/null
 python3 scripts/check_adversarial_ledger.py --ncci-json tests/fixtures/adversarial/ncci_cases.json >/dev/null
 python3 scripts/check_adversarial_ledger.py --jsonl tests/fixtures/adversarial/nsa_cases.jsonl >/dev/null
+PYTHONDONTWRITEBYTECODE=1 python3 tests/run_adversarial_fixtures.py >/dev/null
 echo "OK"
 
 printf '\nWILDCARD GATES OK\n'
