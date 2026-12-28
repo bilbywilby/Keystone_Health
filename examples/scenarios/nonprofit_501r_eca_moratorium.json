@@ -1,0 +1,17 @@
+{
+  "scenario_id": "nonprofit_501r_eca_moratorium",
+  "synthetic": true,
+  "summary": "Nonprofit hospital collection activity before financial assistance/501(r) screening is documented.",
+  "inputs": {
+    "service_date": "2026-02-10",
+    "notice_date": "2026-03-01",
+    "provider_type": "nonprofit_hospital",
+    "collection_notice": true,
+    "financial_assistance_screened": false,
+    "billed_amount": "1800.00",
+    "patient_responsibility": "1800.00"
+  },
+  "expected_flags": ["501R_ECA_MORATORIUM_REVIEW", "FINANCIAL_ASSISTANCE_SCREENING_REQUIRED"],
+  "expected_actions": ["Request FAP/501(r) policy", "Pause extraordinary collection actions pending screening", "Document notice dates"],
+  "citations": ["26 CFR 1.501(r)-6", "Hospital Financial Assistance Policy (facility-specific)"]
+}

@@ -1,0 +1,17 @@
+{
+  "scenario_id": "oon_er_surprise_bill",
+  "synthetic": true,
+  "summary": "Out-of-network ER surprise bill after stabilization; patient reports no elective choice.",
+  "inputs": {
+    "service_date": "2026-08-14",
+    "notice_date": "2026-08-20",
+    "place_of_service": "emergency_department",
+    "network_status": "out_of_network",
+    "billed_amount": "4200.00",
+    "allowed_amount": "900.00",
+    "patient_responsibility": "3300.00"
+  },
+  "expected_flags": ["NSA_PROTECTION_CANDIDATE", "BALANCE_BILLING_REVIEW"],
+  "expected_actions": ["Request itemized EOB", "Cite No Surprises Act emergency protections", "Compare allowed vs billed amounts"],
+  "citations": ["45 CFR 149.110", "45 CFR 149.130"]
+}

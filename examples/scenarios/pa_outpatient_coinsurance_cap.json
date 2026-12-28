@@ -1,0 +1,17 @@
+{
+  "scenario_id": "pa_outpatient_coinsurance_cap",
+  "synthetic": true,
+  "summary": "Outpatient hospital claim where coinsurance exceeds expected cap pattern (review for PA SB 1071/plan cap).",
+  "inputs": {
+    "service_date": "2026-05-02",
+    "notice_date": "2026-05-10",
+    "place_of_service": "outpatient_hospital",
+    "network_status": "in_network",
+    "billed_amount": "2500.00",
+    "allowed_amount": "2000.00",
+    "patient_responsibility": "1200.00"
+  },
+  "expected_flags": ["OUTPATIENT_COINSURANCE_CAP_REVIEW", "COST_SHARING_VARIANCE"],
+  "expected_actions": ["Check plan/SB1071 outpatient cap terms", "Recalculate coinsurance from allowed amount", "Request written cost-sharing breakdown"],
+  "citations": ["PA SB 1071 (review applicability)", "Plan SPD cost-sharing terms"]
+}

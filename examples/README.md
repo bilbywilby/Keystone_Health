@@ -34,13 +34,22 @@ sh scripts/triage_bill_wizard_models.sh .
 KH_LAYOUT=auto sh scripts/triage_bill_wizard_models.sh .
 ```
 
-## 5) One-command synthetic demo (runs in $TMPDIR)
+## 5) Practice scenarios (synthetic red-team packets)
+
+```sh
+python3 scripts/check_scenarios.py examples/scenarios
+```
+
+Scenarios include: surprise out-of-network ER bill (No Surprises Act review),
+PA outpatient coinsurance/cap review, and nonprofit 501(r) / ECA moratorium review.
+
+## 6) One-command synthetic demo (runs in $TMPDIR)
 
 ```sh
 sh scripts/demo_examples.sh
 ```
 
-## 6) Run all local checks
+## 7) Run all local checks
 
 ```sh
 ./scripts/run_all_checks.sh   # Keystone Health (space repo)

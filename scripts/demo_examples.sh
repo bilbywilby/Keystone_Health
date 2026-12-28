@@ -23,4 +23,8 @@ echo "== compile_appeal_packet (synthetic) =="
 )
 
 echo
+echo "== practice scenarios (synthetic) =="
+python3 "$ROOT/scripts/check_scenarios.py" "$ROOT/examples/scenarios" | tail -5
+
+echo
 echo "DEMO OK (synthetic data only)"
