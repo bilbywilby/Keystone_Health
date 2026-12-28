@@ -1,2 +1,3 @@
 {"claim_id":"ADV-NSA-01","service_date":"2026-03-14","cpt":"99285","billed_cents":245000,"allowed_cents":98000,"network":"OON","emergency":true,"balance_billed_cents":147000,"pos":"23"}
 {"claim_id":"ADV-NSA-02","service_date":"2026-03-14","cpt":"97110","billed_cents":50000,"allowed_cents":20000,"network":"OON","emergency":false,"facility_participating":true,"notice_and_consent":null}
+{"claim_id": "ADV-NSA-03", "service_date": "2026-07-06", "cpt": "99285", "billed_cents": 62000, "allowed_cents": 35000, "network": "OON", "emergency": false, "is_post_stabilization": true, "balance_billed_cents": 23000, "notice_and_consent_signed": true, "notice_and_consent_verified": false}

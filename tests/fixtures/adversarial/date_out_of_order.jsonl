@@ -1,2 +1,3 @@
 {"claim_id":"ADV-DATE-01","service_date":"2026-04-02","adjudicated_date":"2026-03-01","cpt":"99214","modifiers":["59"],"ncci_pair":["99214","99213"],"ncci_indicator":"0","billed_cents":32000}
 {"claim_id":"ADV-DATE-01B","service_date":"2026-03-01","adjudicated_date":"2026-03-05","cpt":"99213","billed_cents":10000}
+{"claim_id": "ADV-RA-2026", "service_date": "2026-12-31", "rating_area": "RA3", "billed_cents": 15000, "allowed_cents": 12000, "ytd_accumulator_verified": false}

@@ -66,10 +66,14 @@ def check_dates(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
     findings = []
     for item in records:
         r = item["record"]
-        sd = r.get("service_date")
+        sd = r.get("service_date") or r.get("dos")
         ad = r.get("adjudicated_date") or r.get("paid_date")
         if isinstance(sd, str) and isinstance(ad, str) and sd > ad:
             findings.append({"code": "DOS_AFTER_ADJUDICATION", "claim_id": r.get("claim_id"), "service_date": sd, "adjudicated_date": ad})
+        ra = str(r.get("rating_area", "")).strip()
+        ytd_verified = bool(r.get("ytd_accumulator_verified", False))
+        if isinstance(sd, str) and ra in {f"RA{i}" for i in range(1, 10)} and sd in ("2026-12-31", "2027-01-01") and not ytd_verified:
+            findings.append({"code": "RA_ROLLOVER_UNVERIFIED", "claim_id": r.get("claim_id"), "severity": "POTENTIAL_AUDIT", "rating_area": ra, "dos": sd})
     return findings
 
 
@@ -81,7 +85,9 @@ def check_ncci(cases: list[dict[str, Any]]) -> list[dict[str, Any]]:
         active = bool(r.get("ncci_pair_active"))
         in_window = bool(r.get("effective_in_window", True))
         mods = {str(m).upper() for m in (r.get("modifiers") or [])}
-        if not active or not in_window or ind == "9":
+        if (not active or not in_window or ind == "9"):
+            if ind == "9" or (not active and not in_window):
+                findings.append({"code": "NCCI_CCMI_9_DELETED", "claim_id": cid, "severity": "PASS", "indicator": ind})
             continue
         if ind == "0":
             findings.append({"code": "UNBUNDLED_PTP_NON_OVERRIDABLE", "claim_id": cid, "severity": "CRITICAL", "indicator": ind, "modifiers": sorted(mods)})
@@ -105,9 +111,14 @@ def check_nsa(records: list[dict[str, Any]]) -> list[dict[str, Any]]:
             balance_n = float(balance) if balance is not None else 0.0
         except Exception:
             balance_n = 0.0
+        post_stab = bool(r.get("is_post_stabilization"))
+        consent_signed = bool(r.get("notice_and_consent") or r.get("notice_and_consent_signed"))
+        consent_verified = bool(r.get("notice_and_consent_verified"))
         if network == "OON" and emergency and balance_n > 0:
             findings.append({"code": "NSA_EMERGENCY_BALANCE_BILL_FLAG", "claim_id": cid, "severity": "HIGH", "balance_billed_cents": balance_n})
-        if network == "OON" and (not emergency) and bool(r.get("facility_participating")) and not r.get("notice_and_consent"):
+        elif network == "OON" and post_stab and balance_n > 0 and not (consent_signed and consent_verified):
+            findings.append({"code": "NSA_POST_STAB_CONSENT_UNVERIFIED", "claim_id": cid, "severity": "POTENTIAL_AUDIT", "balance_billed_cents": balance_n})
+        elif network == "OON" and (not emergency) and bool(r.get("facility_participating")) and not consent_signed:
             findings.append({"code": "NSA_CONSENT_UNVERIFIED", "claim_id": cid, "severity": "HIGH"})
     return findings
 
