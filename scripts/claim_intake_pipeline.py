@@ -26,9 +26,20 @@ def main(argv: list[str]) -> int:
     args = ap.parse_args(argv[1:])
 
     root = Path(__file__).resolve().parents[1]
+    sys.path.insert(0, str(root))
+    sys.path.insert(0, str(root / "src"))
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     report = {"schema_version": SCHEMA_VERSION, "ok": False, "input": args.input, "out": str(out), "steps": []}
+
+    # 0) OCR/Unicode canary (flags only; sanitize_eob does scrubbing)
+    try:
+        from src.ocr_canary import scan_ocr_text
+        raw_text = Path(args.input).read_text(encoding="utf-8", errors="replace")[:200000]
+        canary = scan_ocr_text(raw_text)
+        report["ocr_canary"] = {k: canary[k] for k in ("ok", "findings", "zero_width_count", "control_count", "changed")}
+    except Exception as e:
+        report["ocr_canary"] = {"ok": False, "error": str(e)}
 
     # 1) intake gate
     ingest = run([sys.executable, str(root / "scripts/intake_gate.py"), "ingest", args.input, "--out", str(out), "--format", args.format, "--max-bytes", str(args.max_bytes), "--max-lines", str(args.max_lines)], cwd=root)

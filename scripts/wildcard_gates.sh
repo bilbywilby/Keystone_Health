@@ -79,6 +79,15 @@ else
 fi
 echo "OK"
 
+section "COB golden replay (manifest-pinned)"
+if [ -d "Health/tests" ]; then
+  PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests.test_cob_golden_replay -v 2>&1 | tail -2
+else
+  PYTHONDONTWRITEBYTECODE=1 python3 -m unittest tests.test_cob_golden_replay -v 2>&1 | tail -2
+fi
+echo "OK"
+
+
 
 
 section "Snapshot extractor tests"

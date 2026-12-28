@@ -1,0 +1,17 @@
+{
+  "ok": true,
+  "balanced_cases": [
+    "3payer_balanced",
+    "split_recoupment"
+  ],
+  "mutated_seed": 20261228,
+  "mutated_violation_codes": [
+    "COB_CLAIM_BALANCE_MISMATCH",
+    "COB_LINE_BALANCE_MISMATCH"
+  ],
+  "mutated_violation_count": 2,
+  "ledger_final_hash": "9ed5582c3a04e625a4bf3d5442a7e60765aceb83f82bb4a4bb7fcf406b21b5a1",
+  "ledger_out": "",
+  "disclosure": null,
+  "failures": []
+}
