@@ -15,6 +15,7 @@ import androidx.compose.material3.Checkbox
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +23,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -57,7 +61,21 @@ fun AppealReadinessView(
                             onCheckedChange = { isChecked ->
                                 val newStatus = if (isChecked) AppealItemStatus.COMPLETED else AppealItemStatus.NOT_STARTED
                                 statusMap = statusMap + (item.id to newStatus)
-                            }
+                            },
+                            modifier = Modifier
+                                .minimumInteractiveComponentSize()
+                                .semantics {
+                                    contentDescription = localized(
+                                        "Mark ${item.name(V13Language.EN)} complete",
+                                        "Marcar ${item.name(V13Language.ES)} como completo",
+                                        language
+                                    )
+                                    stateDescription = if (checked) {
+                                        localized("Completed", "Completado", language)
+                                    } else {
+                                        localized("Not completed", "No completado", language)
+                                    }
+                                }
                         )
                         Spacer(Modifier.width(8.dp))
                         Column(modifier = Modifier.weight(1f)) {

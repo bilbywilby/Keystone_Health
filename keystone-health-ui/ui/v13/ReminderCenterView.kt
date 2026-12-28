@@ -17,6 +17,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 
 @Composable
@@ -54,7 +56,16 @@ fun ReminderCenterView(
                         Text(reminder.kind.label(language), style = MaterialTheme.typography.bodySmall)
                         Text(localized("Due: ", "Vence: ", language) + formatReminderDate(reminder.dueEpochDay), style = MaterialTheme.typography.bodySmall)
                         Text(if (reminder.isCompleted) localized("Completed", "Completado", language) else localized("Open", "Abierto", language), style = MaterialTheme.typography.labelSmall)
-                        Button(onClick = { reminders = reminders.map { if (it.id == reminder.id) toggleReminderStatus(it) else it } }) {
+                        Button(
+                            onClick = { reminders = reminders.map { if (it.id == reminder.id) toggleReminderStatus(it) else it } },
+                            modifier = Modifier.semantics {
+                                contentDescription = localized(
+                                    "Toggle reminder status for ${reminder.titleEn}",
+                                    "Cambiar estado del recordatorio ${reminder.titleEs}",
+                                    language
+                                )
+                            }
+                        ) {
                             Text(localized("Toggle status", "Cambiar estado", language))
                         }
                     }
