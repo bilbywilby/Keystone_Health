@@ -27,7 +27,7 @@ class SafDocumentWriterTest {
         val result = SafDocumentWriter.writeUtf8Bytes(
             bytes = "audit summary".toByteArray(Charsets.UTF_8),
             cacheDir = cacheDir,
-            filePrefix = "t-",
+            filePrefix = "tmp-",
             openOutput = { _ -> out },
         )
 
