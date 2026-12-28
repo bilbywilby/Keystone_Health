@@ -264,6 +264,23 @@ class ExtractSnapshotTests(unittest.TestCase):
                 self.assertNotIn("SHA-256 mismatch", res.stderr)
                 self.assertIn("git bundle verify failed", res.stderr)
 
+    def test_sidecar_binary_mode_format_accepted(self) -> None:
+        if not self.has_git:
+            self.skipTest("git not installed")
+
+        bundle = self.tmp / "repo.bundle"
+        sidecar = self.tmp / "repo.bundle.sha256"
+        dest = self.tmp / "cloned_binary_mode"
+
+        self._make_git_bundle(bundle)
+        digest = _sha256_bytes(bundle.read_bytes())
+        sidecar.write_text(f"{digest} *{bundle.name}\n", encoding="utf-8")
+
+        res = self._run_script("--bundle", str(bundle), "--sha256", str(sidecar), "--dest", str(dest))
+        self.assertEqual(res.returncode, 0, msg=res.stderr)
+        self.assertTrue((dest / "hello.txt").is_file())
+        self.assertEqual((dest / "hello.txt").read_text(encoding="utf-8"), "snapshot-ok\n")
+
     def test_tar_zst_duplicate_member_rejected_by_o_excl(self) -> None:
         if not self.has_zstd:
             self.skipTest("zstd not installed")
