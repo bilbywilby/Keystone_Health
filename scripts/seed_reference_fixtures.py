@@ -50,16 +50,28 @@ def main() -> int:
         "99212": "61.66", "99213": "98.55", "99214": "140.40", "99215": "199.19",
         "99281": "11.43", "99282": "41.92", "99283": "72.11", "99284": "122.76", "99285": "177.74",
     }
+    # RVU components from CMS RVU26A (Jan 2026 non-QPP). CF 2026 non-QP = 33.4009.
+    rvu = {
+        "99212": {"work_rvu": "0.70", "pe_rvu_nonfacility": "1.02", "pe_rvu_facility": "0.17", "mp_rvu": "0.06"},
+        "99213": {"work_rvu": "1.30", "pe_rvu_nonfacility": "1.46", "pe_rvu_facility": "0.33", "mp_rvu": "0.09"},
+        "99214": {"work_rvu": "1.92", "pe_rvu_nonfacility": "2.00", "pe_rvu_facility": "0.47", "mp_rvu": "0.14"},
+        "99215": {"work_rvu": "2.80", "pe_rvu_nonfacility": "2.75", "pe_rvu_facility": "0.75", "mp_rvu": "0.21"},
+        "99281": {"work_rvu": "0.25", "pe_rvu_nonfacility": "0.05", "pe_rvu_facility": "0.05", "mp_rvu": "0.03"},
+        "99282": {"work_rvu": "0.93", "pe_rvu_nonfacility": "0.17", "pe_rvu_facility": "0.17", "mp_rvu": "0.11"},
+        "99283": {"work_rvu": "1.60", "pe_rvu_nonfacility": "0.28", "pe_rvu_facility": "0.28", "mp_rvu": "0.20"},
+        "99284": {"work_rvu": "2.74", "pe_rvu_nonfacility": "0.45", "pe_rvu_facility": "0.45", "mp_rvu": "0.35"},
+        "99285": {"work_rvu": "4.00", "pe_rvu_nonfacility": "0.65", "pe_rvu_facility": "0.65", "mp_rvu": "0.48"},
+    }
     codes = {
-        "99212": {"description": "Office/outpatient visit est SF 10 min", "mpfs_usd": rest_pa_nonfac["99212"], "setting": "non_facility"},
-        "99213": {"description": "Office/outpatient visit est low 20 min", "mpfs_usd": rest_pa_nonfac["99213"], "setting": "non_facility"},
-        "99214": {"description": "Office/outpatient visit est mod 30 min", "mpfs_usd": rest_pa_nonfac["99214"], "setting": "non_facility"},
-        "99215": {"description": "Office/outpatient visit est high 40 min", "mpfs_usd": rest_pa_nonfac["99215"], "setting": "non_facility"},
-        "99281": {"description": "ED visit level 1 (may require physician/QHP)", "mpfs_usd": rest_pa_nonfac["99281"], "setting": "facility"},
-        "99282": {"description": "ED visit level 2 straightforward MDM", "mpfs_usd": rest_pa_nonfac["99282"], "setting": "facility"},
-        "99283": {"description": "ED visit level 3 low MDM", "mpfs_usd": rest_pa_nonfac["99283"], "setting": "facility"},
-        "99284": {"description": "ED visit level 4 moderate MDM", "mpfs_usd": rest_pa_nonfac["99284"], "setting": "facility"},
-        "99285": {"description": "ED visit level 5 high MDM", "mpfs_usd": rest_pa_nonfac["99285"], "setting": "facility"},
+        "99212": {"description": "Office/outpatient visit est SF 10 min", "mpfs_usd": rest_pa_nonfac["99212"], "setting": "non_facility", **rvu["99212"]},
+        "99213": {"description": "Office/outpatient visit est low 20 min", "mpfs_usd": rest_pa_nonfac["99213"], "setting": "non_facility", **rvu["99213"]},
+        "99214": {"description": "Office/outpatient visit est mod 30 min", "mpfs_usd": rest_pa_nonfac["99214"], "setting": "non_facility", **rvu["99214"]},
+        "99215": {"description": "Office/outpatient visit est high 40 min", "mpfs_usd": rest_pa_nonfac["99215"], "setting": "non_facility", **rvu["99215"]},
+        "99281": {"description": "ED visit level 1 (may require physician/QHP)", "mpfs_usd": rest_pa_nonfac["99281"], "setting": "facility", **rvu["99281"]},
+        "99282": {"description": "ED visit level 2 straightforward MDM", "mpfs_usd": rest_pa_nonfac["99282"], "setting": "facility", **rvu["99282"]},
+        "99283": {"description": "ED visit level 3 low MDM", "mpfs_usd": rest_pa_nonfac["99283"], "setting": "facility", **rvu["99283"]},
+        "99284": {"description": "ED visit level 4 moderate MDM", "mpfs_usd": rest_pa_nonfac["99284"], "setting": "facility", **rvu["99284"]},
+        "99285": {"description": "ED visit level 5 high MDM", "mpfs_usd": rest_pa_nonfac["99285"], "setting": "facility", **rvu["99285"]},
     }
 
     targets = [
@@ -73,6 +85,7 @@ def main() -> int:
             "source": "CMS RVU26A (2026) non-QP CF $33.4009; PA GPCI 2026 (localities 01/99)",
             "source_url": "https://www.cms.gov/medicare/payment/fee-schedules/physician/pfs-relative-value-files/rvu26a",
             "locality_note": "Base mpfs_usd is Rest of PA (locality 99, all counties except Bucks/Chester/Delaware/Montgomery/Philadelphia). RA8 uses Philadelphia locality 01.",
+            "conversion_factor_non_qp": "33.4009",
             "codes": codes,
             "rating_area_benchmarks": {
                 "2026": {

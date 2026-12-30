@@ -105,6 +105,7 @@ class ForensicAuditEngine:
                 rating_area_table=ctx.get("rating_area_table"),
                 base_mpfs_table=ctx.get("base_mpfs_table"),
                 gpci_multiplier_table=ctx.get("gpci_multiplier_table"),
+                conversion_factors=ctx.get("conversion_factors"),
             )
             if res.amount > ZERO:
                 raw_claim.mpfs_benchmark_amount = res.amount
@@ -280,6 +281,7 @@ def resolve_line_benchmark(
         rating_area_table=ctx.get("rating_area_table"),
         base_mpfs_table=ctx.get("base_mpfs_table"),
         gpci_multiplier_table=ctx.get("gpci_multiplier_table"),
+        conversion_factors=ctx.get("conversion_factors"),
     )
 
 

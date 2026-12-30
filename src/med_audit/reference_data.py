@@ -6,7 +6,7 @@ import copy
 import json
 import re
 import unicodedata
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from functools import lru_cache
 from pathlib import Path
 from dataclasses import dataclass
@@ -148,25 +148,40 @@ def load_benchmark_context() -> dict[str, Any]:
       - year-keyed: mpfs_benchmarks.by_year.{YYYY}.codes.{CPT}.mpfs_usd
       - optional: mpfs_benchmarks.rating_area_benchmarks.{YYYY}.{RA}.{CPT}
       - optional: mpfs_benchmarks.gpci.{YYYY}.{RA}.{work,pe,mp}
+      - optional: conversion_factor / conversion_factors / by_year.*.conversion_factor
     """
     ref = load_all_reference_data().get("mpfs_benchmarks", {})
     if not isinstance(ref, dict):
         ref = {}
 
     base_mpfs_table: dict[int, dict[str, object]] = {2026: {}, 2027: {}}
+    conversion_factors: dict[int, object] = {}
+
+    def _store_code(year: int, cpt: object, entry: object) -> None:
+        code = str(cpt).strip().upper()
+        if not code:
+            return
+        if isinstance(entry, dict):
+            has_components = all(k in entry for k in ("work_rvu", "mp_rvu")) and (
+                "pe_rvu" in entry or "pe_rvu_nonfacility" in entry
+            )
+            if has_components:
+                base_mpfs_table.setdefault(year, {})[code] = dict(entry)
+                return
+            val = entry.get("mpfs_usd", entry.get("amount", entry.get("non_facility_fee")))
+        else:
+            val = entry
+        if val is not None:
+            base_mpfs_table.setdefault(year, {})[code] = val
 
     legacy_codes = ref.get("codes")
     if isinstance(legacy_codes, dict):
         year = _coerce_year(ref.get("year"), 2026)
         for cpt, entry in legacy_codes.items():
-            if not isinstance(entry, dict):
-                continue
-            code = str(cpt).strip().upper()
-            if not code:
-                continue
-            val = entry.get("mpfs_usd", entry.get("amount", entry.get("non_facility_fee")))
-            if val is not None:
-                base_mpfs_table.setdefault(year, {})[code] = val
+            _store_code(year, cpt, entry)
+        cf = ref.get("conversion_factor_non_qp", ref.get("conversion_factor"))
+        if cf is not None:
+            conversion_factors[year] = cf
 
     by_year = ref.get("by_year")
     if isinstance(by_year, dict):
@@ -178,15 +193,17 @@ def load_benchmark_context() -> dict[str, Any]:
             if not isinstance(codes, dict):
                 continue
             for cpt, entry in codes.items():
-                code = str(cpt).strip().upper()
-                if not code:
-                    continue
-                if isinstance(entry, dict):
-                    val = entry.get("mpfs_usd", entry.get("amount", entry.get("non_facility_fee")))
-                else:
-                    val = entry
-                if val is not None:
-                    base_mpfs_table.setdefault(year, {})[code] = val
+                _store_code(year, cpt, entry)
+            cf = yv.get("conversion_factor_non_qp", yv.get("conversion_factor"))
+            if cf is not None:
+                conversion_factors[year] = cf
+
+    raw_cfs = ref.get("conversion_factors")
+    if isinstance(raw_cfs, dict):
+        for yk, cf in raw_cfs.items():
+            year = _coerce_year(yk, 0)
+            if year in SUPPORTED_PLAN_YEARS:
+                conversion_factors[year] = cf
 
     rating_area_table: dict[int, dict[str, dict[str, object]]] = {}
 
@@ -263,6 +280,7 @@ def load_benchmark_context() -> dict[str, Any]:
         "rating_area_table": rating_area_table,
         "base_mpfs_table": base_mpfs_table,
         "gpci_multiplier_table": gpci_multiplier_table,
+        "conversion_factors": conversion_factors,
     }
 
 
@@ -282,7 +300,11 @@ def lookup_mpfs_benchmark(cpt_code: str, plan_year: int | None = None) -> Decima
         table = base.get(y, {})
         if not isinstance(table, dict):
             return ZERO
-        return _to_benchmark_decimal(table.get(clean)) or ZERO
+        entry = table.get(clean)
+        if isinstance(entry, dict):
+            entry = entry.get("mpfs_usd", entry.get("amount", entry.get("non_facility_fee")))
+        dec = _to_benchmark_decimal(entry)
+        return dec.quantize(CENT, rounding=ROUND_HALF_UP) if dec is not None else ZERO
 
     if plan_year in SUPPORTED_PLAN_YEARS:
         # Pinned: do not silently fall back to a different plan year.
@@ -347,10 +369,11 @@ class BenchmarkResolution:
 
 
 def _to_benchmark_decimal(value: object) -> Decimal | None:
-    """Strict Decimal parser for benchmark inputs.
+    """Strict Decimal parser for benchmark/numeric inputs.
 
     Rejects None/bool/float and negative/non-finite values. Accepts Decimal or
-    decimal strings/ints and quantizes to USD cents (ROUND_HALF_UP).
+    decimal strings/ints. Does NOT quantize (preserves GPCI/RVU/CF precision);
+    callers quantize final USD amounts to CENT.
     """
     if value is None or isinstance(value, bool) or isinstance(value, float):
         return None
@@ -360,7 +383,7 @@ def _to_benchmark_decimal(value: object) -> Decimal | None:
         return None
     if not dec.is_finite() or dec < ZERO:
         return None
-    return dec.quantize(CENT, rounding=ROUND_HALF_UP)
+    return dec
 
 
 def resolve_benchmark_reference(
@@ -372,6 +395,7 @@ def resolve_benchmark_reference(
     rating_area_table: Mapping[int, Mapping[str, Mapping[str, object]]] | None = None,
     base_mpfs_table: Mapping[int, Mapping[str, object]] | None = None,
     gpci_multiplier_table: Mapping[int, Mapping[str, Mapping[str, object]]] | None = None,
+    conversion_factors: Mapping[int, object] | None = None,
 ) -> BenchmarkResolution:
     """Resolve a benchmark amount by deterministic precedence.
 
@@ -387,7 +411,7 @@ def resolve_benchmark_reference(
     explicit_dec = _to_benchmark_decimal(explicit_benchmark)
     if explicit_dec is not None:
         return BenchmarkResolution(
-            amount=explicit_dec,
+            amount=explicit_dec.quantize(CENT, rounding=ROUND_HALF_UP),
             source="explicit_override",
             plan_year=plan_year,
             rating_area=normalized_ra,
@@ -402,13 +426,37 @@ def resolve_benchmark_reference(
         ra_dec = _to_benchmark_decimal(ra_entry)
         if ra_dec is not None:
             return BenchmarkResolution(
-                amount=ra_dec,
+                amount=ra_dec.quantize(CENT, rounding=ROUND_HALF_UP),
                 source="rating_area_table",
                 plan_year=plan_year,
                 rating_area=normalized_ra,
             )
 
-    base_dec = _to_benchmark_decimal((base_mpfs_table or {}).get(plan_year, {}).get(code)) if code else None
+    base_entry = (base_mpfs_table or {}).get(plan_year, {}).get(code) if code else None
+    base_dec = _to_benchmark_decimal(base_entry)
+
+    # Component-wise real MPFS: (work_rvu*work_gpci + pe_rvu*pe_gpci + mp_rvu*mp_gpci) * CF
+    if isinstance(base_entry, Mapping) and normalized_ra:
+        gpci_row = (gpci_multiplier_table or {}).get(plan_year, {}).get(normalized_ra)
+        cf = _to_benchmark_decimal((conversion_factors or {}).get(plan_year))
+        if isinstance(gpci_row, Mapping) and cf is not None:
+            work_rvu = _to_benchmark_decimal(base_entry.get("work_rvu"))
+            pe_rvu = _to_benchmark_decimal(base_entry.get("pe_rvu_nonfacility", base_entry.get("pe_rvu")))
+            mp_rvu = _to_benchmark_decimal(base_entry.get("mp_rvu"))
+            work_g = _to_benchmark_decimal(gpci_row.get("work"))
+            pe_g = _to_benchmark_decimal(gpci_row.get("pe"))
+            mp_g = _to_benchmark_decimal(gpci_row.get("mp"))
+            if None not in (work_rvu, pe_rvu, mp_rvu, work_g, pe_g, mp_g):
+                amount = ((work_rvu * work_g) + (pe_rvu * pe_g) + (mp_rvu * mp_g)) * cf
+                amount = amount.quantize(CENT, rounding=ROUND_HALF_UP)
+                return BenchmarkResolution(
+                    amount=amount,
+                    source="gpci_mpfs_component",
+                    plan_year=plan_year,
+                    rating_area=normalized_ra,
+                )
+
+    # Legacy simplified GPCI fallback: base_amount * avg(work,pe,mp) (backward compat).
     if base_dec is not None and normalized_ra:
         gpci_row = (gpci_multiplier_table or {}).get(plan_year, {}).get(normalized_ra)
         if isinstance(gpci_row, Mapping):
@@ -428,7 +476,7 @@ def resolve_benchmark_reference(
     # Plan-year pinned base MPFS (no GPCI adjustment available/applied).
     if base_dec is not None:
         return BenchmarkResolution(
-            amount=base_dec,
+            amount=base_dec.quantize(CENT, rounding=ROUND_HALF_UP),
             source="base_mpfs_table",
             plan_year=plan_year,
             rating_area=normalized_ra,

@@ -551,6 +551,27 @@ class BenchmarkPrecedenceContractTests(unittest.TestCase):
         self.assertEqual((r26.amount, r26.source, r26.plan_year), (Decimal("120.00"), "base_mpfs_table", 2026))
         self.assertEqual((r27.amount, r27.source, r27.plan_year), (Decimal("126.00"), "base_mpfs_table", 2027))
 
+    def test_component_wise_gpci_mpfs_uses_real_cms_formula(self) -> None:
+        # Real CMS 2026: 99284 work 2.74, PE nonfac 0.45, MP 0.35, CF(non-QP) 33.4009
+        base = {2026: {"99284": {"work_rvu": "2.74", "pe_rvu_nonfacility": "0.45", "mp_rvu": "0.35"}}}
+        gpci = {
+            2026: {
+                "RA4": {"work": "1.000", "pe": "0.918", "mp": "0.945"},  # Rest of PA
+                "RA8": {"work": "1.018", "pe": "1.041", "mp": "1.193"},  # Philadelphia
+            }
+        }
+        cfs = {2026: "33.4009"}
+        rest = resolve_benchmark_reference(
+            cpt_code="99284", plan_year=2026, rating_area="RA4",
+            base_mpfs_table=base, gpci_multiplier_table=gpci, conversion_factors=cfs,
+        )
+        philly = resolve_benchmark_reference(
+            cpt_code="99284", plan_year=2026, rating_area="RA8",
+            base_mpfs_table=base, gpci_multiplier_table=gpci, conversion_factors=cfs,
+        )
+        self.assertEqual((rest.amount, rest.source), (Decimal("116.36"), "gpci_mpfs_component"))
+        self.assertEqual((philly.amount, philly.source), (Decimal("122.76"), "gpci_mpfs_component"))
+
     def test_rejects_float_and_bool_overrides_and_unsupported_year(self) -> None:
         res_bool = resolve_benchmark_reference(
             cpt_code="99213",
