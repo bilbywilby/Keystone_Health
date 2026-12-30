@@ -1,137 +1,162 @@
 #!/bin/sh
-# Re-exec under bash: /usr/bin/env may be absent (Termux, minimal proot).
-if [ -z "${BASH_VERSION:-}" ]; then exec bash "$0" "$@"; fi
-set -euo pipefail
+# keystone-release-guard pre-commit hook
+# Enforces:
+#   1. No staged symlinks
+#   2. CRLF/LF line-ending compliance per .gitattributes (and no stray CR in text files)
+#   3. Deterministic LC_ALL=C MANIFEST.sha256 verification if present
+
+set -eu
 umask 077
-export PYTHONDONTWRITEBYTECODE=1
 
 REPO_ROOT="$(git rev-parse --show-toplevel)"
 cd "$REPO_ROOT"
 
-# 1. Require attached HEAD before committing
-git symbolic-ref -q HEAD >/dev/null || {
-  echo "pre-commit blocked: detached HEAD is not allowed." >&2
-  exit 1
+fail() {
+    printf 'keystone-release-guard [BLOCKED]: %s\n' "$1" >&2
+    exit 1
 }
 
-# 2. Run bash -n on staged or repository shell/hook scripts (excluding MANIFEST.sha256)
-SCRIPT_COUNT=0
-while IFS= read -r -d '' rel_path; do
-  [ -n "$rel_path" ] || continue
-  [ -L "$rel_path" ] && {
-    echo "pre-commit blocked: refusing symlinked script $rel_path" >&2
-    exit 1
-  }
-  [ -f "$rel_path" ] || continue
-  # Folded third-party repositories keep their own tooling: skip validation.
-  folded=""
-  if [ -f ".githooks/folded_subtrees.txt" ]; then
-    while IFS= read -r prefix; do
-      case "$prefix" in ""|\#*) continue ;; esac
-      case "$rel_path" in "$prefix"/*) folded=1; break ;; esac
-    done < .githooks/folded_subtrees.txt
-  fi
-  [ -n "$folded" ] && continue
-  case "$rel_path" in
-    MANIFEST.sha256)
-      continue
-      ;;
-    *.sh|.githooks/*)
-      bash -n "$rel_path"
-      SCRIPT_COUNT=$((SCRIPT_COUNT + 1))
-      ;;
-    *)
-      first_line="$(LC_ALL=C head -n 1 "$rel_path" 2>/dev/null || true)"
-      case "$first_line" in
-        '#!'*/bash*|'#!'*/sh*)
-          bash -n "$rel_path"
-          SCRIPT_COUNT=$((SCRIPT_COUNT + 1))
-          ;;
-      esac
-      ;;
-  esac
-done < <(git diff --cached --name-only -z --diff-filter=ACMR)
+# Collect staged additions/copies/modifications (exclude deletions)
+STAGED="$(git diff --cached --name-only --diff-filter=ACM)"
 
-# 3. Verify MANIFEST.sha256 if present at repository root
-if [ -f "MANIFEST.sha256" ]; then
-  [ -L "MANIFEST.sha256" ] && {
-    echo "pre-commit blocked: refusing symlinked MANIFEST.sha256" >&2
-    exit 1
-  }
-  python3 - "$REPO_ROOT" "$SCRIPT_COUNT" <<'PYEOF'
-import hashlib
-import hmac
-import subprocess
-import os
-import re
-import sys
+if [ -n "$STAGED" ]; then
+    # 1. Refuse staged symlinks (mode 120000 in index)
+    if git diff --cached --raw --diff-filter=ACM | awk '$2 == "120000" { found=1 } END { exit !found }'; then
+        fail "Staged symlink detected (mode 120000). Refusing commit."
+    fi
 
-repo_root = sys.argv[1]
-script_count = sys.argv[2]
-manifest_path = os.path.join(repo_root, "MANIFEST.sha256")
+    # 2. Check CRLF/LF compliance on staged blobs via python3 stdlib (byte-exact)
+    printf '%s\n' "$STAGED" | python3 -c '
+import subprocess, sys
 
-with open(manifest_path, "r", encoding="utf-8") as mf:
-    raw_lines = [ln.rstrip("\n") for ln in mf if ln.strip()]
+def get_attr(path, name):
+    out = subprocess.check_output(
+        ["git", "check-attr", name, "--", path],
+        text=True,
+    ).strip()
+    return out.rsplit(": ", 1)[-1]
 
-if not raw_lines:
-    print("pre-commit blocked: MANIFEST.sha256 is empty.", file=sys.stderr)
+errors = []
+for raw in sys.stdin:
+    path = raw.rstrip("\n")
+    if not path:
+        continue
+
+    eol = get_attr(path, "eol")
+    text_attr = get_attr(path, "text")
+    if text_attr == "unset" or path.endswith(".png") or path.endswith(".jar") or path.endswith(".apk"):
+        continue
+
+    blob = subprocess.check_output(["git", "show", f":{path}"])
+    if b"\x00" in blob:
+        continue
+
+    has_crlf = b"\r\n" in blob
+    lone_cr = blob.replace(b"\r\n", b"").count(b"\r")
+    lone_lf = blob.replace(b"\r\n", b"").count(b"\n")
+
+    if lone_cr > 0:
+        errors.append(f"{path}: contains {lone_cr} stray bare CR byte(s)")
+    elif eol == "crlf":
+        # In Git index with text eol=crlf, blobs should be normalized to LF
+        if has_crlf:
+            errors.append(f"{path}: eol=crlf index blob contains raw CRLF (run: git add --renormalize -- {path})")
+    elif eol == "lf" or path.endswith((".py", ".sh", ".csv", ".md", ".json", ".jsonl", ".kt")):
+        if has_crlf:
+            errors.append(f"{path}: expected LF only, found CRLF in staged blob")
+
+if errors:
+    for e in errors:
+        print(f"keystone-release-guard [EOL]: {e}", file=sys.stderr)
     sys.exit(1)
-
-line_re = re.compile(r"^([0-9a-fA-F]{64})\s{2}(.+)$")
-seen_paths = []
-expected_map = {}
-
-for line in raw_lines:
-    m = line_re.match(line)
-    if not m:
-        print(f"pre-commit blocked: malformed MANIFEST.sha256 entry: {line}", file=sys.stderr)
-        sys.exit(1)
-    digest, rel = m.group(1).lower(), m.group(2)
-    if rel == "MANIFEST.sha256":
-        print("pre-commit blocked: MANIFEST.sha256 must not list itself.", file=sys.stderr)
-        sys.exit(1)
-    if os.path.isabs(rel) or ".." in rel.split("/"):
-        print(f"pre-commit blocked: unsafe path in MANIFEST.sha256: {rel}", file=sys.stderr)
-        sys.exit(1)
-    expected_map[rel] = digest
-    seen_paths.append(rel)
-
-if seen_paths != sorted(seen_paths):
-    print("pre-commit blocked: MANIFEST.sha256 entries are not sorted in LC_ALL=C / lexicographic order.", file=sys.stderr)
-    sys.exit(1)
-
-for rel, expected_digest in expected_map.items():
-    target = os.path.join(repo_root, rel)
-    if os.path.islink(target) or not os.path.isfile(target):
-        print(f"pre-commit blocked: manifest target missing or symlink: {rel}", file=sys.stderr)
-        sys.exit(1)
-    h = hashlib.sha256()
-    with open(target, "rb") as tf:
-        for chunk in iter(lambda: tf.read(65536), b""):
-            h.update(chunk)
-    actual_digest = h.hexdigest().lower()
-    if not hmac.compare_digest(actual_digest, expected_digest):
-        blob_digest = None
-        try:
-            proc = subprocess.run(["git", "ls-tree", "-r", "-z", "HEAD", "--", rel], check=True, stdout=subprocess.PIPE)
-            rawb = proc.stdout.split(b"\x00")[0]
-            if rawb:
-                meta, _ = rawb.split(b"\t", 1)
-                _, obj_type, obj_sha = meta.decode("ascii").split(" ")
-                if obj_type == "blob":
-                    blob = subprocess.run(["git", "cat-file", "blob", obj_sha], check=True, stdout=subprocess.PIPE).stdout
-                    blob_digest = hashlib.sha256(blob).hexdigest().lower()
-        except Exception:
-            blob_digest = None
-        if not (blob_digest and hmac.compare_digest(blob_digest, expected_digest)):
-            print(
-                f"pre-commit blocked: SHA-256 mismatch for {rel} (expected {expected_digest}, got {actual_digest})",
-                file=sys.stderr,
-            )
-            sys.exit(1)
-
-print(f"pre-commit: verified {len(expected_map)} MANIFEST.sha256 entries and {script_count} staged script(s).")
-PYEOF
-else
-  echo "pre-commit: HEAD attached; verified ${SCRIPT_COUNT} staged script(s) (no MANIFEST.sha256 present)."
+' || fail "Line-ending drift detected in staged files."
 fi
+
+# 3. Verify MANIFEST.sha256 if tracked/present in repo root
+if [ -f "MANIFEST.sha256" ]; then
+    # Verify byte-sorted order (LC_ALL=C)
+    TMP_SORT="$(mktemp "${TMPDIR:-/tmp}/ks_manifest.XXXXXX")"
+    trap 'rm -f "$TMP_SORT"' EXIT
+    LC_ALL=C sort -k2 "MANIFEST.sha256" > "$TMP_SORT"
+    if ! cmp -s "MANIFEST.sha256" "$TMP_SORT"; then
+        fail "MANIFEST.sha256 is not byte-sorted under LC_ALL=C sort -k2."
+    fi
+
+    # Verify checksums. Hash clean tracked files from HEAD blob (matches regen_manifest.py,
+    # avoids eol/smudge drift) and dirty/staged files from working tree bytes.
+    if ! python3 - << 'PYMAN'
+import hashlib, os, subprocess, sys
+try:
+    proc = subprocess.run(["git", "ls-files", "-z"], check=True, stdout=subprocess.PIPE)
+    tracked = sorted((p.decode("utf-8") for p in proc.stdout.split(b"\x00") if p))
+    dirty = set()
+    stp = subprocess.run(["git", "status", "--porcelain", "-z"], check=True, stdout=subprocess.PIPE)
+    parts = stp.stdout.split(b"\x00")
+    i = 0
+    while i < len(parts):
+        ent = parts[i]; i += 1
+        if not ent: continue
+        path = ent[3:].decode("utf-8", errors="surrogateescape") if len(ent) > 3 else ""
+        if path: dirty.add(path)
+        if len(ent) >= 2 and ent[0:1] in (b"R", b"C"):
+            if i < len(parts) and parts[i]:
+                dirty.add(parts[i].decode("utf-8", errors="surrogateescape")); i += 1
+    head = {}
+    ls = subprocess.run(["git", "ls-tree", "-r", "-z", "HEAD"], check=True, stdout=subprocess.PIPE)
+    for raw in ls.stdout.split(b"\x00"):
+        if not raw: continue
+        meta, path_bytes = raw.split(b"\t", 1)
+        _mode, obj_type, obj_sha = meta.decode("ascii").split(" ")
+        if obj_type == "blob":
+            head[path_bytes.decode("utf-8", errors="surrogateescape")] = obj_sha
+    clean_items = [(rel, head[rel]) for rel in tracked if rel != "MANIFEST.sha256" and rel not in dirty and rel in head]
+    clean_hash = {}
+    if clean_items:
+        batch_in = ("\n".join(sha for _, sha in clean_items) + "\n").encode("ascii")
+        res = subprocess.run(["git", "cat-file", "--batch"], input=batch_in, capture_output=True, check=True).stdout
+        pos = 0
+        for rel, _ in clean_items:
+            nl = res.find(b"\n", pos)
+            header = res[pos:nl].decode("ascii").strip().split(" ")
+            size = int(header[2]); start = nl + 1
+            clean_hash[rel] = hashlib.sha256(res[start:start+size]).hexdigest()
+            pos = start + size + 1
+    expected = {}
+    for line in open("MANIFEST.sha256","r",encoding="utf-8"):
+        line=line.rstrip("\n")
+        if not line: continue
+        sha, name = line.split("  ",1)
+        expected[name]=sha
+    errors=[]
+    for rel in tracked:
+        if rel == "MANIFEST.sha256": continue
+        want = expected.get(rel)
+        if want is None:
+            errors.append(f"MISSING_IN_MANIFEST: {rel}"); continue
+        if rel in clean_hash:
+            got = clean_hash[rel]
+        else:
+            h=hashlib.sha256()
+            with open(rel,"rb") as fh:
+                for chunk in iter(lambda: fh.read(65536), b""): h.update(chunk)
+            got=h.hexdigest()
+        if got != want:
+            errors.append(f"MISMATCH: {rel}")
+    for name in expected:
+        if name not in tracked:
+            errors.append(f"STALE_IN_MANIFEST: {name}")
+    if errors:
+        for e in errors: print(f"keystone-release-guard [MANIFEST]: {e}", file=sys.stderr)
+        sys.exit(1)
+except SystemExit:
+    raise
+except Exception as e:
+    print(f"keystone-release-guard [MANIFEST]: verifier error: {e}", file=sys.stderr)
+    sys.exit(1)
+PYMAN
+    then
+        fail "MANIFEST.sha256 verification failed. Regenerate and re-stage before committing."
+    fi
+fi
+
+exit 0
