@@ -61,6 +61,7 @@ class DisputeLineInput:
     units: int = 1
     ceiling_anchor: str = "NONE"
     ncci: Mapping[str, Any] | None = None
+    ncci_flags: tuple[Mapping[str, Any], ...] = ()
     statutory_hooks: tuple[str, ...] = ()
     dispute_action: str = "REVIEW"
     parser_warnings: tuple[str, ...] = ()
@@ -112,6 +113,9 @@ def compile_dispute_packet(
         if coverage_context == "UNKNOWN":
             hooks = []  # hard gate: no statutory demand citations when context unknown
 
+        ncci_obj = dict(li.ncci) if li.ncci else {}
+        if li.ncci_flags:
+            ncci_obj["ptp_flags"] = [dict(f) for f in li.ncci_flags]
         rec: dict[str, Any] = {
             "record_type": "line_dispute",
             "schema_version": SCHEMA_VERSION,
@@ -134,7 +138,7 @@ def compile_dispute_packet(
                 "overcharge_delta": _q(delta),
                 "variance_pct": _q(li.variance_pct),
             },
-            "ncci": dict(li.ncci) if li.ncci else None,
+            "ncci": ncci_obj if ncci_obj else None,
             "verdict": li.verdict,
             "statutory_hooks": hooks,
             "dispute_action": li.dispute_action,
