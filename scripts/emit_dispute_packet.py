@@ -12,14 +12,19 @@ SRC = ROOT / "src"
 if str(SRC) not in sys.path:
     sys.path.insert(0, str(SRC))
 
-from med_audit.dispute_packet import compile_from_audit_report, write_dispute_packet_jsonl  # noqa: E402
+from med_audit.dispute_packet import (  # noqa: E402
+    compile_from_audit_report,
+    write_dispute_packet_jsonl,
+    write_dispute_packet_bundle,
+)
 from med_audit.dispute_packet_validator import validate_jsonl_lines  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="Emit a validated dispute_packet.jsonl from an audit report JSON")
     p.add_argument("report_json", type=Path, help="Audit report JSON (engine output)")
-    p.add_argument("--out", type=Path, required=True, help="Output .jsonl path")
+    p.add_argument("--out", type=Path, default=None, help="Output .jsonl path")
+    p.add_argument("--bundle-dir", type=Path, default=None, help="Output bundle directory (dispute_packet.jsonl, cover_letter.md, ledger_slice.jsonl, MANIFEST.sha256)")
     p.add_argument("--coverage-context", choices=["SELF_PAY_CASH", "OUT_OF_NETWORK_NSA", "UNKNOWN"], default="SELF_PAY_CASH")
     p.add_argument("--patient-id", default="", help="Patient/account identifier to HMAC (not emitted raw)")
     p.add_argument("--claim-id", default="", help="Claim identifier to HMAC (defaults to report case_id)")
@@ -41,9 +46,18 @@ def main(argv: list[str] | None = None) -> int:
         report, created_utc=args.created_utc, salt=salt,
         patient_id=patient_id, claim_id=claim_id, coverage_context=args.coverage_context,
     )
-    write_dispute_packet_jsonl(str(args.out), records)
+    out_path = args.out
+    bundle = None
+    if args.bundle_dir:
+        bundle = write_dispute_packet_bundle(str(args.bundle_dir), records)
+        out_path = out_path or (args.bundle_dir / "dispute_packet.jsonl")
+    if out_path:
+        write_dispute_packet_jsonl(str(out_path), records)
+    if not out_path and not args.bundle_dir:
+        raise SystemExit("either --out or --bundle-dir is required")
     vr = validate_jsonl_lines([json.dumps(r, separators=(",", ":")) for r in records])
-    print(json.dumps({"ok": vr.ok, "out": str(args.out), "errors": [e.code for e in vr.errors]}, indent=2))
+    result = {"ok": vr.ok, "out": str(out_path) if out_path else None, "bundle_dir": str(args.bundle_dir) if args.bundle_dir else None, "errors": [e.code for e in vr.errors]}
+    print(json.dumps(result, indent=2))
     return 0 if vr.ok else 1
 
 

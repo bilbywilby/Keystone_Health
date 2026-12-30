@@ -17,7 +17,7 @@ from med_audit.blackbox import parse_forensic_documents, reconstruct_timeline
 from med_audit.engine import ForensicAuditEngine, format_report_markdown
 from med_audit.intake import parse_csv_claims, parse_json_claims
 from med_audit.web.server import run_server
-from med_audit.dispute_packet import compile_from_audit_report, write_dispute_packet_jsonl
+from med_audit.dispute_packet import compile_from_audit_report, write_dispute_packet_jsonl, write_dispute_packet_bundle
 
 
 def run_cli(
@@ -69,7 +69,9 @@ def run_cli(
                     claim_id=report.case_id,
                     coverage_context=coverage_context,
                 )
+                bundle_dir = out_dir / f"{report.case_id}_dispute_packet_bundle"
                 write_dispute_packet_jsonl(str(out_dir / f"{report.case_id}_dispute_packet.jsonl"), records)
+                write_dispute_packet_bundle(str(bundle_dir), records)
 
     if output_format == "markdown":
         print("\n---\n".join(markdown_blocks))

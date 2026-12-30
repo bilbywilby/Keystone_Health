@@ -10,7 +10,12 @@ SRC_DIR = ROOT_DIR / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
-from med_audit.dispute_packet import DisputeLineInput, compile_dispute_packet, render_dispute_packet_jsonl  # noqa: E402
+from med_audit.dispute_packet import (  # noqa: E402
+    DisputeLineInput,
+    compile_dispute_packet,
+    render_dispute_packet_jsonl,
+    write_dispute_packet_bundle,
+)
 from med_audit.dispute_packet_validator import validate_jsonl_lines  # noqa: E402
 
 
@@ -140,6 +145,35 @@ class DisputePacketCompilerTests(unittest.TestCase):
         self.assertEqual(line["verdict"], "CRITICAL_OVERCHARGE")
         self.assertEqual(line["pricing"]["fmv_facility_amount"], "116.36")
         self.assertEqual(line["pricing"]["ceiling_amount"], "128.00")  # 116.36*1.10 = 127.996 -> 128.00
+
+    def test_write_bundle_emits_jsonl_cover_ledger_manifest(self) -> None:
+        import hashlib, tempfile
+        records = compile_dispute_packet(
+            packet_id="pkt_bundle",
+            created_utc="2026-12-30T00:00:00Z",
+            salt=b"salt",
+            patient_id="P1",
+            claim_id="C1",
+            rating_area="RA8",
+            service_date="2026-06-15",
+            coverage_context="SELF_PAY_CASH",
+            baseline_hashes=self._baseline(),
+            lines=[DisputeLineInput(line_seq=1, cpt="99284", billed_amount="500.00", fmv_facility_amount="116.36", ceiling_amount="128.00", overcharge_delta="372.00", verdict="CRITICAL_OVERCHARGE")],
+        )
+        with tempfile.TemporaryDirectory() as td:
+            out = Path(td) / "bundle"
+            paths = write_dispute_packet_bundle(str(out), records)
+            self.assertTrue((out / "dispute_packet.jsonl").exists())
+            self.assertTrue((out / "cover_letter.md").exists())
+            self.assertTrue((out / "ledger_slice.jsonl").exists())
+            self.assertTrue((out / "MANIFEST.sha256").exists())
+            report = validate_jsonl_lines((out / "dispute_packet.jsonl").read_text().splitlines())
+            self.assertTrue(report.ok, report.errors)
+            manifest = (out / "MANIFEST.sha256").read_text().strip().splitlines()
+            for line in manifest:
+                h, name = line.split("  ", 1)
+                self.assertEqual(h, hashlib.sha256((out / name).read_bytes()).hexdigest())
+            self.assertIn("MANIFEST.sha256", paths)
 
 
 if __name__ == "__main__":

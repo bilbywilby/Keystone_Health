@@ -275,8 +275,7 @@ def compile_from_audit_report(
     )
 
 
-def write_dispute_packet_jsonl(path: str, records: Sequence[Mapping[str, Any]]) -> None:
-    """Atomically write a JSONL dispute packet."""
+def _atomic_write_text(path: str, text: str) -> None:
     import os
     import tempfile
     from pathlib import Path as _Path
@@ -286,7 +285,7 @@ def write_dispute_packet_jsonl(path: str, records: Sequence[Mapping[str, Any]]) 
     fd, tmp = tempfile.mkstemp(prefix=p.name + ".", dir=str(p.parent))
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as f:
-            f.write(render_dispute_packet_jsonl(records))
+            f.write(text)
             f.flush()
             os.fsync(f.fileno())
         os.replace(tmp, p)
@@ -296,3 +295,101 @@ def write_dispute_packet_jsonl(path: str, records: Sequence[Mapping[str, Any]]) 
         except Exception:
             pass
         raise
+
+
+def write_dispute_packet_jsonl(path: str, records: Sequence[Mapping[str, Any]]) -> None:
+    """Atomically write a JSONL dispute packet."""
+    _atomic_write_text(path, render_dispute_packet_jsonl(records))
+
+
+def render_cover_letter(records: Sequence[Mapping[str, Any]]) -> str:
+    """Render a deterministic cover letter (no PII) from packet records."""
+    header = next((r for r in records if r.get("record_type") == "packet_header"), {})
+    lines = [r for r in records if r.get("record_type") == "line_dispute"]
+    totals = header.get("totals", {}) if isinstance(header.get("totals"), dict) else {}
+    pkt = header.get("packet_id", "unknown")
+    ctx = header.get("coverage_context", "UNKNOWN")
+    ra = header.get("rating_area", "")
+    svc = header.get("service_date", "")
+    out = []
+    out.append(f"# Dispute Packet Cover Letter ({pkt})")
+    out.append("")
+    out.append("This packet was generated deterministically from available billing/audit data.")
+    out.append("No raw PII is included; identifiers are HMAC-scrubbed.")
+    out.append("")
+    out.append("## Context")
+    out.append(f"- Packet ID: {pkt}")
+    out.append(f"- Coverage context: {ctx}")
+    out.append(f"- Rating area: {ra}")
+    out.append(f"- Service date: {svc}")
+    out.append(f"- Line count: {totals.get('line_count', len(lines))}")
+    out.append(f"- Flagged lines: {totals.get('flagged_line_count', 0)}")
+    out.append("")
+    out.append("## Totals (USD)")
+    out.append(f"- Billed total: ${totals.get('billed_total', '0.00')}")
+    out.append(f"- Benchmark ceiling total: ${totals.get('benchmark_ceiling_total', '0.00')}")
+    out.append(f"- Disputed delta total: ${totals.get('disputed_delta_total', '0.00')}")
+    out.append(f"- Proposed settlement: ${totals.get('proposed_settlement', '0.00')}")
+    out.append("")
+    out.append("## Line Disputes")
+    if not lines:
+        out.append("- (none)")
+    for ln in lines:
+        p = ln.get("pricing", {}) if isinstance(ln.get("pricing"), dict) else {}
+        out.append(
+            f"- seq {ln.get('line_seq')} CPT {ln.get('cpt')} verdict={ln.get('verdict')} "
+            f"billed=${p.get('billed_amount')} ceiling=${p.get('ceiling_amount')} "
+            f"delta=${p.get('overcharge_delta')} anchor={p.get('ceiling_anchor')}"
+        )
+    out.append("")
+    out.append("## Notes")
+    out.append("- Benchmarks use CMS RVU26A/GPCI/MPFS anchors as configured; verify reference freshness before external use.")
+    out.append("- If coverage_context is UNKNOWN, statutory demand citations are withheld by design.")
+    out.append("- This is an audit artifact, not legal advice.")
+    return "\n".join(out) + "\n"
+
+
+def render_ledger_slice_jsonl(records: Sequence[Mapping[str, Any]]) -> str:
+    """Render a simple JSONL ledger slice (one line per dispute line)."""
+    header = next((r for r in records if r.get("record_type") == "packet_header"), {})
+    pkt = header.get("packet_id", "")
+    lines = [r for r in records if r.get("record_type") == "line_dispute"]
+    out = []
+    for ln in lines:
+        p = ln.get("pricing", {}) if isinstance(ln.get("pricing"), dict) else {}
+        row = {
+            "packet_id": pkt,
+            "line_seq": ln.get("line_seq"),
+            "cpt": ln.get("cpt"),
+            "verdict": ln.get("verdict"),
+            "billed_amount": p.get("billed_amount"),
+            "ceiling_amount": p.get("ceiling_amount"),
+            "overcharge_delta": p.get("overcharge_delta"),
+            "line_sha256": ln.get("line_sha256"),
+        }
+        out.append(json.dumps(row, separators=(",", ":"), sort_keys=False))
+    return ("\n".join(out) + "\n") if out else ""
+
+
+def write_dispute_packet_bundle(out_dir: str, records: Sequence[Mapping[str, Any]]) -> dict[str, str]:
+    """Write a minimal dispute packet bundle (jsonl + cover letter + ledger + manifest)."""
+    import hashlib
+    from pathlib import Path as _Path
+
+    d = _Path(out_dir)
+    d.mkdir(parents=True, exist_ok=True)
+    files = {
+        "dispute_packet.jsonl": render_dispute_packet_jsonl(records),
+        "cover_letter.md": render_cover_letter(records),
+        "ledger_slice.jsonl": render_ledger_slice_jsonl(records),
+    }
+    for name, content in files.items():
+        _atomic_write_text(str(d / name), content)
+
+    manifest_lines = []
+    for name in sorted(files.keys()):
+        h = hashlib.sha256((d / name).read_bytes()).hexdigest()
+        manifest_lines.append(f"{h}  {name}")
+    manifest = "\n".join(manifest_lines) + "\n"
+    _atomic_write_text(str(d / "MANIFEST.sha256"), manifest)
+    return {name: str(d / name) for name in [*sorted(files.keys()), "MANIFEST.sha256"]}
