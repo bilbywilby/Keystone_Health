@@ -1,0 +1,67 @@
+name: Hygiene and Dispute Packet Gate
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  dispute-packet-gate:
+    name: Verify dispute packet Makefile & manifest preservation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    env:
+      LC_ALL: C
+      PYTHONDONTWRITEBYTECODE: "1"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.13"
+
+      - name: Verify tracked MANIFEST.sha256 before gate
+        run: |
+          set -euo pipefail
+          umask 077
+          test -f MANIFEST.sha256
+          sha256sum -c --strict MANIFEST.sha256
+
+      - name: Run dispute packet shell gate
+        env:
+          KH_REPO_DIR: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          umask 077
+          chmod 0700 scripts/verify_dispute_packet_gate.sh
+          ./scripts/verify_dispute_packet_gate.sh
+
+      - name: Run dispute packet unittest suite
+        env:
+          KH_REPO_DIR: ${{ github.workspace }}
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 -B -m unittest -v tests/test_dispute_packet_makefile.py
+
+      - name: Re-verify MANIFEST.sha256 after gate
+        run: |
+          set -euo pipefail
+          umask 077
+          sha256sum -c --strict MANIFEST.sha256
