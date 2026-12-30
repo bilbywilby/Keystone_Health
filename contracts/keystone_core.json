@@ -1,0 +1,479 @@
+{
+  "county_count": 67,
+  "generated_by": "manual-canonical-seed",
+  "gpci_reference": {
+    "note": "GPCI multipliers are locality-specific and sourced from CMS MPFS; store verified values in a versioned addendum, not guessed here.",
+    "source": "CMS MPFS"
+  },
+  "notes": "Single-source contract for cross-repo parity. Verify against MANIFEST.sha256 at build/CI. Ed25519 detached signature expected as keystone_core.json.sig (base64) when signed.",
+  "pa_counties": [
+    {
+      "county": "Adams",
+      "fips": "42001",
+      "rating_area": "RA7"
+    },
+    {
+      "county": "Allegheny",
+      "fips": "42003",
+      "rating_area": "RA4"
+    },
+    {
+      "county": "Armstrong",
+      "fips": "42005",
+      "rating_area": "RA4"
+    },
+    {
+      "county": "Beaver",
+      "fips": "42007",
+      "rating_area": "RA4"
+    },
+    {
+      "county": "Bedford",
+      "fips": "42009",
+      "rating_area": "RA5"
+    },
+    {
+      "county": "Berks",
+      "fips": "42011",
+      "rating_area": "RA7"
+    },
+    {
+      "county": "Blair",
+      "fips": "42013",
+      "rating_area": "RA5"
+    },
+    {
+      "county": "Bradford",
+      "fips": "42015",
+      "rating_area": "RA3"
+    },
+    {
+      "county": "Bucks",
+      "fips": "42017",
+      "rating_area": "RA8"
+    },
+    {
+      "county": "Butler",
+      "fips": "42019",
+      "rating_area": "RA4"
+    },
+    {
+      "county": "Cambria",
+      "fips": "42021",
+      "rating_area": "RA5"
+    },
+    {
+      "county": "Cameron",
+      "fips": "42023",
+      "rating_area": "RA2"
+    },
+    {
+      "county": "Carbon",
+      "fips": "42025",
+      "rating_area": "RA3"
+    },
+    {
+      "county": "Centre",
+      "fips": "42027",
+      "rating_area": "RA6"
+    },
+    {
+      "county": "Chester",
+      "fips": "42029",
+      "rating_area": "RA8"
+    },
+    {
+      "county": "Clarion",
+      "fips": "42031",
+      "rating_area": "RA1"
+    },
+    {
+      "county": "Clearfield",
+      "fips": "42033",
+      "rating_area": "RA5"
+    },
+    {
+      "county": "Clinton",
+      "fips": "42035",
+      "rating_area": "RA3"
+    },
+    {
+      "county": "Columbia",
+      "fips": "42037",
+      "rating_area": "RA6"
+    },
+    {
+      "county": "Crawford",
+      "fips": "42039",
+      "rating_area": "RA1"
+    },
+    {
+      "county": "Cumberland",
+      "fips": "42041",
+      "rating_area": "RA9"
+    },
+    {
+      "county": "Dauphin",
+      "fips": "42043",
+      "rating_area": "RA9"
+    },
+    {
+      "county": "Delaware",
+      "fips": "42045",
+      "rating_area": "RA8"
+    },
+    {
+      "county": "Elk",
+      "fips": "42047",
+      "rating_area": "RA1"
+    },
+    {
+      "county": "Erie",
+      "fips": "42049",
+      "rating_area": "RA1"
+    },
+    {
+      "county": "Fayette",
+      "fips": "42051",
+      "rating_area": "RA4"
+    },
+    {
+      "county": "Forest",
+      "fips": "42053",
+      "rating_area": "RA1"
+    },
+    {
+      "county": "Franklin",
+      "fips": "42055",
+      "rating_area": "RA9"
+    },
+    {
+      "county": "Fulton",
+      "fips": "42057",
+      "rating_area": "RA9"
+    },
+    {
+      "county": "Greene",
+      "fips": "42059",
+      "rating_area": "RA4"
+    },
+    {
+      "county": "Huntingdon",
+      "fips": "42061",
+      "rating_area": "RA5"
+    },
+    {
+      "county": "Indiana",
+      "fips": "42063",
+      "rating_area": "RA4"
+    },
+    {
+      "county": "Jefferson",
+      "fips": "42065",
+      "rating_area": "RA5"
+    },
+    {
+      "county": "Juniata",
+      "fips": "42067",
+      "rating_area": "RA9"
+    },
+    {
+      "county": "Lackawanna",
+      "fips": "42069",
+      "rating_area": "RA3"
+    },
+    {
+      "county": "Lancaster",
+      "fips": "42071",
+      "rating_area": "RA7"
+    },
+    {
+      "county": "Lawrence",
+      "fips": "42073",
+      "rating_area": "RA4"
+    },
+    {
+      "county": "Lebanon",
+      "fips": "42075",
+      "rating_area": "RA9"
+    },
+    {
+      "county": "Lehigh",
+      "fips": "42077",
+      "rating_area": "RA6"
+    },
+    {
+      "county": "Luzerne",
+      "fips": "42079",
+      "rating_area": "RA3"
+    },
+    {
+      "county": "Lycoming",
+      "fips": "42081",
+      "rating_area": "RA3"
+    },
+    {
+      "county": "McKean",
+      "fips": "42083",
+      "rating_area": "RA1"
+    },
+    {
+      "county": "Mercer",
+      "fips": "42085",
+      "rating_area": "RA1"
+    },
+    {
+      "county": "Mifflin",
+      "fips": "42087",
+      "rating_area": "RA6"
+    },
+    {
+      "county": "Monroe",
+      "fips": "42089",
+      "rating_area": "RA3"
+    },
+    {
+      "county": "Montgomery",
+      "fips": "42091",
+      "rating_area": "RA8"
+    },
+    {
+      "county": "Montour",
+      "fips": "42093",
+      "rating_area": "RA6"
+    },
+    {
+      "county": "Northampton",
+      "fips": "42095",
+      "rating_area": "RA6"
+    },
+    {
+      "county": "Northumberland",
+      "fips": "42097",
+      "rating_area": "RA6"
+    },
+    {
+      "county": "Perry",
+      "fips": "42099",
+      "rating_area": "RA9"
+    },
+    {
+      "county": "Philadelphia",
+      "fips": "42101",
+      "rating_area": "RA8"
+    },
+    {
+      "county": "Pike",
+      "fips": "42103",
+      "rating_area": "RA3"
+    },
+    {
+      "county": "Potter",
+      "fips": "42105",
+      "rating_area": "RA2"
+    },
+    {
+      "county": "Schuylkill",
+      "fips": "42107",
+      "rating_area": "RA6"
+    },
+    {
+      "county": "Snyder",
+      "fips": "42109",
+      "rating_area": "RA6"
+    },
+    {
+      "county": "Somerset",
+      "fips": "42111",
+      "rating_area": "RA5"
+    },
+    {
+      "county": "Sullivan",
+      "fips": "42113",
+      "rating_area": "RA3"
+    },
+    {
+      "county": "Susquehanna",
+      "fips": "42115",
+      "rating_area": "RA3"
+    },
+    {
+      "county": "Tioga",
+      "fips": "42117",
+      "rating_area": "RA3"
+    },
+    {
+      "county": "Union",
+      "fips": "42119",
+      "rating_area": "RA6"
+    },
+    {
+      "county": "Venango",
+      "fips": "42121",
+      "rating_area": "RA1"
+    },
+    {
+      "county": "Warren",
+      "fips": "42123",
+      "rating_area": "RA1"
+    },
+    {
+      "county": "Washington",
+      "fips": "42125",
+      "rating_area": "RA4"
+    },
+    {
+      "county": "Wayne",
+      "fips": "42127",
+      "rating_area": "RA3"
+    },
+    {
+      "county": "Westmoreland",
+      "fips": "42129",
+      "rating_area": "RA4"
+    },
+    {
+      "county": "Wyoming",
+      "fips": "42131",
+      "rating_area": "RA3"
+    },
+    {
+      "county": "York",
+      "fips": "42133",
+      "rating_area": "RA7"
+    }
+  ],
+  "pa_rating_areas": {
+    "RA1": [
+      "Clarion",
+      "Crawford",
+      "Elk",
+      "Erie",
+      "Forest",
+      "McKean",
+      "Mercer",
+      "Venango",
+      "Warren"
+    ],
+    "RA2": [
+      "Cameron",
+      "Potter"
+    ],
+    "RA3": [
+      "Bradford",
+      "Carbon",
+      "Clinton",
+      "Lackawanna",
+      "Luzerne",
+      "Lycoming",
+      "Monroe",
+      "Pike",
+      "Sullivan",
+      "Susquehanna",
+      "Tioga",
+      "Wayne",
+      "Wyoming"
+    ],
+    "RA4": [
+      "Allegheny",
+      "Armstrong",
+      "Beaver",
+      "Butler",
+      "Fayette",
+      "Greene",
+      "Indiana",
+      "Lawrence",
+      "Washington",
+      "Westmoreland"
+    ],
+    "RA5": [
+      "Bedford",
+      "Blair",
+      "Cambria",
+      "Clearfield",
+      "Huntingdon",
+      "Jefferson",
+      "Somerset"
+    ],
+    "RA6": [
+      "Centre",
+      "Columbia",
+      "Lehigh",
+      "Mifflin",
+      "Montour",
+      "Northampton",
+      "Northumberland",
+      "Schuylkill",
+      "Snyder",
+      "Union"
+    ],
+    "RA7": [
+      "Adams",
+      "Berks",
+      "Lancaster",
+      "York"
+    ],
+    "RA8": [
+      "Bucks",
+      "Chester",
+      "Delaware",
+      "Montgomery",
+      "Philadelphia"
+    ],
+    "RA9": [
+      "Cumberland",
+      "Dauphin",
+      "Franklin",
+      "Fulton",
+      "Juniata",
+      "Lebanon",
+      "Perry"
+    ]
+  },
+  "rating_area_count": 9,
+  "schema_name": "keystone_core",
+  "schema_version": "1.0.0",
+  "sha256": "a378856f4598bd53e7fd141b2873ba0ae3e3e88fc4a0c82a2bd74812dfd276f4",
+  "status": "draft",
+  "statutory_effective_dates": [
+    {
+      "citation": "45 C.F.R. Part 149",
+      "effective_date": "2022-01-01",
+      "id": "NSA",
+      "scope": "federal"
+    },
+    {
+      "citation": "12 C.F.R. Part 1006",
+      "effective_date": "2021-11-30",
+      "id": "FDCPA_REG_F",
+      "scope": "federal"
+    },
+    {
+      "citation": "26 U.S.C. § 501(r)",
+      "effective_date": "2014-12-29",
+      "id": "IRS_501R",
+      "scope": "federal"
+    },
+    {
+      "citation": "40 P.S. § 991.2101 et seq.",
+      "effective_date": "2024-01-01",
+      "id": "PA_ACT_6_2024",
+      "note": "verify exact effective date",
+      "scope": "pa"
+    },
+    {
+      "citation": "Act 146 of 2022 (PA)",
+      "effective_date": "2022-01-01",
+      "id": "PA_ACT_146_2022",
+      "note": "verify exact effective date",
+      "scope": "pa"
+    },
+    {
+      "citation": "42 Pa.C.S. § 5525(a)",
+      "effective_date": "0001-01-01",
+      "id": "PA_42_5525_A",
+      "note": "limitations statute; verify accrual/tolling",
+      "scope": "pa"
+    }
+  ]
+}
