@@ -1,7 +1,7 @@
-.PHONY: test check health demo scenarios triage case diff eob-diff gates intake intake-pipe repro dispute-packet verify-dispute-packet help
+.PHONY: test check health demo scenarios triage case diff eob-diff gates intake intake-pipe repro dispute-packet verify-dispute-packet verify-keystone-core help
 
 help:
-	@echo "Targets: test | check | health | demo | scenarios | triage | case | diff | eob-diff | gates | intake-pipe | repro | dispute-packet | verify-dispute-packet"
+	@echo "Targets: test | check | health | demo | scenarios | triage | case | diff | eob-diff | gates | intake-pipe | repro | dispute-packet | verify-dispute-packet | verify-keystone-core"
 
 test:
 	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_*.py'
@@ -70,3 +70,6 @@ verify-dispute-packet:
 	test "$$before" = "$$after"; \
 	python3 scripts/verify_manifest.py . >/dev/null; \
 	echo "PASS: dispute-packet verified; MANIFEST.sha256 unchanged ($$after)"
+
+verify-keystone-core:
+	python3 scripts/verify_keystone_core.py --path contracts/keystone_core.json

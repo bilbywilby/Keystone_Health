@@ -60,6 +60,12 @@ jobs:
           umask 077
           python3 -B -m unittest -v tests/test_dispute_packet_makefile.py
 
+      - name: Verify keystone_core contract
+        run: |
+          set -euo pipefail
+          umask 077
+          python3 scripts/verify_keystone_core.py --path contracts/keystone_core.json
+
       - name: Re-verify MANIFEST.sha256 after gate
         run: |
           set -euo pipefail
