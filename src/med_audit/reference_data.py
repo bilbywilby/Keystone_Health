@@ -9,7 +9,8 @@ import unicodedata
 from decimal import Decimal, ROUND_HALF_UP
 from functools import lru_cache
 from pathlib import Path
-from typing import Any
+from dataclasses import dataclass
+from typing import Any, Mapping
 
 from .models import CENT, ZERO, to_decimal
 
@@ -175,3 +176,105 @@ def estimate_fpl_tier(household_size: int, annual_income_usd: Any) -> dict[str, 
         "tier": tier,
         "guidance": note,
     }
+
+
+# --- Benchmark precedence selection layer (plan-year pinned) ---
+
+SUPPORTED_PLAN_YEARS = (2026, 2027)
+
+
+@dataclass(frozen=True)
+class BenchmarkResolution:
+    amount: Decimal
+    source: str
+    plan_year: int
+    rating_area: str | None
+    reason: str | None = None
+
+
+def _to_benchmark_decimal(value: object) -> Decimal | None:
+    """Strict Decimal parser for benchmark inputs.
+
+    Rejects None/bool/float and negative/non-finite values. Accepts Decimal or
+    decimal strings/ints and quantizes to USD cents (ROUND_HALF_UP).
+    """
+    if value is None or isinstance(value, bool) or isinstance(value, float):
+        return None
+    try:
+        dec = value if isinstance(value, Decimal) else Decimal(str(value).strip())
+    except (InvalidOperation, ValueError):
+        return None
+    if not dec.is_finite() or dec < ZERO:
+        return None
+    return dec.quantize(CENT, rounding=ROUND_HALF_UP)
+
+
+def resolve_benchmark_reference(
+    *,
+    cpt_code: str,
+    plan_year: int,
+    rating_area: str | None,
+    explicit_benchmark: object = None,
+    rating_area_table: Mapping[int, Mapping[str, Mapping[str, object]]] | None = None,
+    base_mpfs_table: Mapping[int, Mapping[str, object]] | None = None,
+    gpci_multiplier_table: Mapping[int, Mapping[str, Mapping[str, object]]] | None = None,
+) -> BenchmarkResolution:
+    """Resolve a benchmark amount by deterministic precedence.
+
+    Precedence: explicit override > rating-area table > GPCI/MPFS fallback > 0.00.
+    plan_year is pinned at the lookup boundary to prevent 2026/2027 cross-year drift.
+    """
+    if isinstance(plan_year, bool) or plan_year not in SUPPORTED_PLAN_YEARS:
+        raise ValueError(f"Unsupported plan_year: {plan_year!r}")
+
+    normalized_ra = rating_area.strip().upper() if isinstance(rating_area, str) and rating_area.strip() else None
+    code = (cpt_code or "").strip().upper()
+
+    explicit_dec = _to_benchmark_decimal(explicit_benchmark)
+    if explicit_dec is not None:
+        return BenchmarkResolution(
+            amount=explicit_dec,
+            source="explicit_override",
+            plan_year=plan_year,
+            rating_area=normalized_ra,
+        )
+
+    if rating_area_table and normalized_ra and code:
+        ra_entry = (
+            rating_area_table.get(plan_year, {})
+            .get(normalized_ra, {})
+            .get(code)
+        )
+        ra_dec = _to_benchmark_decimal(ra_entry)
+        if ra_dec is not None:
+            return BenchmarkResolution(
+                amount=ra_dec,
+                source="rating_area_table",
+                plan_year=plan_year,
+                rating_area=normalized_ra,
+            )
+
+    base_dec = _to_benchmark_decimal((base_mpfs_table or {}).get(plan_year, {}).get(code)) if code else None
+    if base_dec is not None and normalized_ra:
+        gpci_row = (gpci_multiplier_table or {}).get(plan_year, {}).get(normalized_ra)
+        if isinstance(gpci_row, Mapping):
+            work = _to_benchmark_decimal(gpci_row.get("work"))
+            pe = _to_benchmark_decimal(gpci_row.get("pe"))
+            mp = _to_benchmark_decimal(gpci_row.get("mp"))
+            if work is not None and pe is not None and mp is not None:
+                composite = (work + pe + mp) / Decimal("3")
+                amount = (base_dec * composite).quantize(CENT, rounding=ROUND_HALF_UP)
+                return BenchmarkResolution(
+                    amount=amount,
+                    source="gpci_mpfs_fallback",
+                    plan_year=plan_year,
+                    rating_area=normalized_ra,
+                )
+
+    return BenchmarkResolution(
+        amount=ZERO,
+        source="missing_fallback",
+        plan_year=plan_year,
+        rating_area=normalized_ra,
+        reason="no_explicit_ra_or_gpci_match",
+    )

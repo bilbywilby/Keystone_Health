@@ -7,7 +7,7 @@ from typing import Any
 
 from .config_loader import load_audit_config
 from .models import AuditFinding, AuditReport, LetterIdentityContext, RawClaimInput, ZERO
-from .reference_data import lookup_mpfs_benchmark
+from .reference_data import BenchmarkResolution, lookup_mpfs_benchmark, resolve_benchmark_reference
 from .registry import RuleRegistry, default_registry
 from . import rules as _loaded_rules  # noqa: F401 - registers default rule handlers
 from .sanitizer import PiiSanitizer
@@ -189,3 +189,42 @@ def format_report_markdown(report: AuditReport) -> str:
         ]
     )
     return "\n".join(lines)
+
+
+def resolve_line_benchmark(
+    line: dict[str, Any],
+    context: dict[str, Any] | None = None,
+) -> BenchmarkResolution:
+    """Resolve a benchmark for a claim line dict (backward-compatible seam).
+
+    Supports existing callers that provide mpfs_benchmark_amount/benchmark_amount
+    without context. When context is absent, explicit benchmark still wins and
+    missing data falls back to 0.00 with a tagged reason.
+    """
+    ctx = context or {}
+    raw_year = line.get("plan_year", ctx.get("plan_year", 2026))
+    if isinstance(raw_year, bool):
+        raise ValueError(f"Unsupported plan_year: {raw_year!r}")
+    plan_year = int(raw_year)
+    rating_area = line.get("rating_area") or ctx.get("rating_area")
+    explicit_benchmark = line.get("mpfs_benchmark_amount")
+    if explicit_benchmark is None:
+        explicit_benchmark = line.get("benchmark_amount")
+
+    return resolve_benchmark_reference(
+        cpt_code=str(line.get("cpt_code", "")),
+        plan_year=plan_year,
+        rating_area=rating_area,
+        explicit_benchmark=explicit_benchmark,
+        rating_area_table=ctx.get("rating_area_table"),
+        base_mpfs_table=ctx.get("base_mpfs_table"),
+        gpci_multiplier_table=ctx.get("gpci_multiplier_table"),
+    )
+
+
+def compute_line_benchmark_amount(
+    line: dict[str, Any],
+    context: dict[str, Any] | None = None,
+) -> Decimal:
+    """Backward-compatible helper for callers expecting a Decimal benchmark."""
+    return resolve_line_benchmark(line, context).amount

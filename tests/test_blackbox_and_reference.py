@@ -27,7 +27,9 @@ from med_audit.reference_data import (
     load_pa_rating_areas,
     lookup_mpfs_benchmark,
     rating_area_for_county,
+    resolve_benchmark_reference,
 )
+from med_audit.engine import resolve_line_benchmark
 
 
 class TestBlackboxAndReference(unittest.TestCase):
@@ -446,6 +448,112 @@ class BlackboxCLIParityTests(unittest.TestCase):
         proc = self._run_blackbox_cli(missing)
         self.assertNotEqual(proc.returncode, 0)
         self.assertTrue(proc.stderr.strip())
+
+
+
+class BenchmarkPrecedenceContractTests(unittest.TestCase):
+    """Contract for plan-year-pinned benchmark precedence (reference_data/engine seam)."""
+
+    def setUp(self) -> None:
+        self.rating_area_table = {
+            2026: {"RA3": {"99214": "140.00"}},
+            2027: {"RA3": {"99214": "155.25"}},
+        }
+        self.base_mpfs = {
+            2026: {"99214": "120.00", "99213": "90.00"},
+            2027: {"99214": "126.00", "99213": "93.00"},
+        }
+        self.gpci = {
+            2026: {"RA3": {"work": "1.00", "pe": "1.00", "mp": "1.00"}},
+            2027: {"RA3": {"work": "1.05", "pe": "1.00", "mp": "0.90"}},
+        }
+
+    def test_explicit_beats_rating_area_and_gpci(self) -> None:
+        res = resolve_benchmark_reference(
+            cpt_code="99214",
+            plan_year=2027,
+            rating_area="RA3",
+            explicit_benchmark="210.50",
+            rating_area_table=self.rating_area_table,
+            base_mpfs_table=self.base_mpfs,
+            gpci_multiplier_table=self.gpci,
+        )
+        self.assertEqual(res.amount, Decimal("210.50"))
+        self.assertEqual(res.source, "explicit_override")
+        self.assertEqual(res.plan_year, 2027)
+
+    def test_rating_area_table_pins_plan_year(self) -> None:
+        r26 = resolve_benchmark_reference(
+            cpt_code="99214",
+            plan_year=2026,
+            rating_area="ra3",
+            rating_area_table=self.rating_area_table,
+            base_mpfs_table=self.base_mpfs,
+            gpci_multiplier_table=self.gpci,
+        )
+        r27 = resolve_benchmark_reference(
+            cpt_code="99214",
+            plan_year=2027,
+            rating_area="RA3",
+            rating_area_table=self.rating_area_table,
+            base_mpfs_table=self.base_mpfs,
+            gpci_multiplier_table=self.gpci,
+        )
+        self.assertEqual((r26.amount, r26.source, r26.rating_area), (Decimal("140.00"), "rating_area_table", "RA3"))
+        self.assertEqual((r27.amount, r27.source, r27.rating_area), (Decimal("155.25"), "rating_area_table", "RA3"))
+
+    def test_gpci_mpfs_fallback_when_ra_entry_missing(self) -> None:
+        res = resolve_benchmark_reference(
+            cpt_code="99213",
+            plan_year=2027,
+            rating_area="RA3",
+            rating_area_table=self.rating_area_table,
+            base_mpfs_table=self.base_mpfs,
+            gpci_multiplier_table=self.gpci,
+        )
+        # 126? no, 99213 base 2027 is 93.00; composite (1.05+1.00+0.90)/3 = 0.983333...
+        # 93.00 * 0.983333... = 91.45
+        self.assertEqual(res.amount, Decimal("91.45"))
+        self.assertEqual(res.source, "gpci_mpfs_fallback")
+
+    def test_rejects_float_and_bool_overrides_and_unsupported_year(self) -> None:
+        res_bool = resolve_benchmark_reference(
+            cpt_code="99213",
+            plan_year=2026,
+            rating_area="RA3",
+            explicit_benchmark=True,
+            base_mpfs_table=self.base_mpfs,
+            gpci_multiplier_table=self.gpci,
+        )
+        self.assertEqual(res_bool.source, "gpci_mpfs_fallback")
+
+        res_float = resolve_benchmark_reference(
+            cpt_code="99213",
+            plan_year=2026,
+            rating_area="RA3",
+            explicit_benchmark=90.5,
+            base_mpfs_table=self.base_mpfs,
+            gpci_multiplier_table=self.gpci,
+        )
+        self.assertEqual(res_float.source, "gpci_mpfs_fallback")
+
+        with self.assertRaises(ValueError):
+            resolve_benchmark_reference(cpt_code="99214", plan_year=2025, rating_area="RA3")
+        with self.assertRaises(ValueError):
+            resolve_benchmark_reference(cpt_code="99214", plan_year=True, rating_area="RA3")
+
+    def test_engine_seam_and_empty_tables_fallback(self) -> None:
+        res = resolve_line_benchmark(
+            {"cpt_code": "99214", "plan_year": 2026},
+            {"rating_area": "RA9"},
+        )
+        self.assertEqual((res.amount, res.source, res.reason), (Decimal("0.00"), "missing_fallback", "no_explicit_ra_or_gpci_match"))
+
+        explicit = resolve_line_benchmark(
+            {"cpt_code": "99214", "mpfs_benchmark_amount": "150.00"},
+            None,
+        )
+        self.assertEqual((explicit.amount, explicit.source), (Decimal("150.00"), "explicit_override"))
 
 
 if __name__ == "__main__":
