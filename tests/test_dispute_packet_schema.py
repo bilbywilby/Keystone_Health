@@ -57,6 +57,32 @@ class DisputePacketSchemaTest(unittest.TestCase):
             names = [l.split("  ", 1)[1] for l in manifest_lines]
             self.assertEqual(names, sorted(names))
 
+    def test_gfe_items_emit_per_provider_ppdr_detail(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="kh_pkt_gfe_") as td:
+            td = Path(td)
+            inp = td / "case.json"
+            inp.write_text(json.dumps({
+                "case_id": "CASE-GFE",
+                "created_at_utc": "2026-01-01T00:00:00Z",
+                "bill_date": "2026-01-01",
+                "as_of": "2026-04-01",
+                "gfe_items": [
+                    {"provider_id": "prov_a", "cpt_code": "99213", "estimated_cents": 10000},
+                ],
+                "line_items": [
+                    {"cpt_hcpcs": "99213", "billed_cents": 60000, "cash_cents": 10000, "npi": "1234567890", "provider_id": "prov_a"},
+                ],
+            }, sort_keys=True) + "\n", encoding="utf-8")
+            out = td / "out"
+            proc = subprocess.run([sys.executable, str(COMPILER), "--input", str(inp), "--out-dir", str(out), "--case-id", "CASE-GFE"], capture_output=True, text=True)
+            self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+            summary = json.loads((out / "dispute_summary.json").read_text())
+            self.assertTrue(summary["totals_usd"]["gfe_ppdr_eligible"])
+            detail = summary["gfe_ppdr_detail"]
+            self.assertEqual(detail["statute"], "45 CFR 149.620")
+            self.assertTrue(detail["ppdr_eligible"])
+            self.assertEqual(detail["providers"]["prov_a"]["filing_window"]["status"], "WITHIN_WINDOW")
+
 
 if __name__ == "__main__":
     unittest.main()
