@@ -67,5 +67,30 @@ class BuildDisputePacketGfeTest(unittest.TestCase):
             self.assertFalse((out / "dispute_summary.json").exists())
 
 
+    def test_malformed_gfe_elements_fail_closed(self):
+        cases = [
+            '[{"code":"99213","estimated_cents":"oops"}]',
+            '[{"bad":1}]',
+            '[{"amount_cents":1000}]',
+        ]
+        for raw in cases:
+            with self.subTest(raw=raw), tempfile.TemporaryDirectory(prefix="kh_bld_badgfe_") as td:
+                td = Path(td)
+                lines = td / "lines.json"
+                gfe = td / "gfe.json"
+                out = td / "out"
+                lines.write_text(json.dumps(_lines()), encoding="utf-8")
+                gfe.write_text(raw, encoding="utf-8")
+                proc = subprocess.run([sys.executable, str(BUILDER),
+                    "--packet-id","dsp_bad_001","--packet-dir",str(out),"--lines-json",str(lines),
+                    "--created-at-utc","2026-01-15T00:00:00Z","--ledger-prev-hash","sha256:0000",
+                    "--npi-type2","1234567890","--facility-token","hmac_sha256:demo",
+                    "--service-start","2026-01-10","--service-end","2026-01-10",
+                    "--gfe-json",str(gfe),
+                ], capture_output=True, text=True)
+                self.assertNotEqual(proc.returncode, 0, msg=(raw, proc.stdout, proc.stderr))
+                self.assertFalse((out / "packet.json").exists(), raw)
+
+
 if __name__ == "__main__":
     unittest.main()
