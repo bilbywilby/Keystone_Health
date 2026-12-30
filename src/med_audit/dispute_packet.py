@@ -859,10 +859,16 @@ def render_cover_letter(records: Sequence[Mapping[str, Any]]) -> str:
         out.append("## NCCI PTP Summary")
         out.append(f"- Enabled: {ncci_summary.get('enabled')}")
         out.append(f"- Setting: {ncci_summary.get('setting', '')}")
+        if ncci_summary.get("db_missing"):
+            out.append("- DB status: missing")
+        if ncci_summary.get("db_unreadable"):
+            out.append("- DB status: unreadable")
         out.append(f"- Bundled pairs: {ncci_summary.get('bundled_pair_count', 0)}")
         out.append(f"- Bypassed pairs: {ncci_summary.get('bypassed_pair_count', 0)}")
         out.append(f"- Unresolved bundled pairs: {ncci_summary.get('unresolved_bundled_count', 0)}")
         out.append(f"- Override modifiers present: {', '.join(ncci_summary.get('override_modifiers_present') or [])}")
+        if ncci_summary.get("dos_missing_line_count"):
+            out.append(f"- DOS-missing line count: {ncci_summary.get('dos_missing_line_count')}")
     drift = header.get("gfe_drift_summary") if isinstance(header.get("gfe_drift_summary"), dict) else None
     if drift:
         out.append("")
