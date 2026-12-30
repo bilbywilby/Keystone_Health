@@ -37,6 +37,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--service-date", "--dos", dest="service_date", default="", help="Service date (YYYY-MM-DD or YYYYMMDD)")
     p.add_argument("--ncci-db", type=Path, default=None, help="Optional SQLite CMS NCCI PTP index DB")
     p.add_argument("--ncci-setting", choices=["practitioner", "hospital"], default="practitioner", help="NCCI PTP setting")
+    p.add_argument("--sign-manifest-env", default="", help="Env var containing hex Ed25519 seed for manifest signing")
     args = p.parse_args(argv)
 
     salt_val = os.environ.get(args.salt_env, "")
@@ -141,14 +142,15 @@ def main(argv: list[str] | None = None) -> int:
     out_path = args.out
     bundle = None
     if args.bundle_dir:
-        bundle = write_dispute_packet_bundle(str(args.bundle_dir), records)
+        seed_hex = os.environ.get(args.sign_manifest_env, "").strip() if args.sign_manifest_env else None
+        bundle = write_dispute_packet_bundle(str(args.bundle_dir), records, signing_seed_hex=seed_hex or None)
         out_path = out_path or (args.bundle_dir / "dispute_packet.jsonl")
     if out_path:
         write_dispute_packet_jsonl(str(out_path), records)
     if not out_path and not args.bundle_dir:
         raise SystemExit("either --out or --bundle-dir is required")
     vr = validate_jsonl_lines([json.dumps(r, separators=(",", ":")) for r in records])
-    result = {"ok": vr.ok, "out": str(out_path) if out_path else None, "bundle_dir": str(args.bundle_dir) if args.bundle_dir else None, "errors": [e.code for e in vr.errors]}
+    result = {"ok": vr.ok, "out": str(out_path) if out_path else None, "bundle_dir": str(args.bundle_dir) if args.bundle_dir else None, "manifest_signed": bool(os.environ.get(args.sign_manifest_env, "").strip()) if args.sign_manifest_env else False, "errors": [e.code for e in vr.errors]}
     print(json.dumps(result, indent=2))
     return 0 if vr.ok else 1
 

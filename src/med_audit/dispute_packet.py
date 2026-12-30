@@ -821,6 +821,16 @@ def render_cover_letter(records: Sequence[Mapping[str, Any]]) -> str:
             f"billed=${p.get('billed_amount')} ceiling=${p.get('ceiling_amount')} "
             f"delta=${p.get('overcharge_delta')} anchor={p.get('ceiling_anchor')}{suffix}"
         )
+    ncci_summary = header.get("ncci_summary") if isinstance(header.get("ncci_summary"), dict) else None
+    if ncci_summary:
+        out.append("")
+        out.append("## NCCI PTP Summary")
+        out.append(f"- Enabled: {ncci_summary.get('enabled')}")
+        out.append(f"- Setting: {ncci_summary.get('setting', '')}")
+        out.append(f"- Bundled pairs: {ncci_summary.get('bundled_pair_count', 0)}")
+        out.append(f"- Bypassed pairs: {ncci_summary.get('bypassed_pair_count', 0)}")
+        out.append(f"- Unresolved bundled pairs: {ncci_summary.get('unresolved_bundled_count', 0)}")
+        out.append(f"- Override modifiers present: {', '.join(ncci_summary.get('override_modifiers_present') or [])}")
     out.append("")
     out.append("## Notes")
     out.append("- Benchmarks use CMS RVU26A/GPCI/MPFS anchors as configured; verify reference freshness before external use.")
@@ -839,6 +849,8 @@ def render_ledger_slice_jsonl(records: Sequence[Mapping[str, Any]]) -> str:
         p = ln.get("pricing", {}) if isinstance(ln.get("pricing"), dict) else {}
         cas = ln.get("cas_checklist") if isinstance(ln.get("cas_checklist"), dict) else None
         gfe = ln.get("gfe_variance") if isinstance(ln.get("gfe_variance"), dict) else None
+        ncci = ln.get("ncci") if isinstance(ln.get("ncci"), dict) else None
+        ptp_flags = ncci.get("ptp_flags") if isinstance(ncci, dict) else None
         row = {
             "packet_id": pkt,
             "line_seq": ln.get("line_seq"),
@@ -850,14 +862,23 @@ def render_ledger_slice_jsonl(records: Sequence[Mapping[str, Any]]) -> str:
             "cas_route": (cas.get("route") if cas else None),
             "ppdr_eligible": (bool(gfe.get("ppdr_eligible")) if gfe else None),
             "gfe_variance_amount": (gfe.get("variance_amount") if gfe else None),
+            "ncci_ptp_flag_count": (len(ptp_flags) if isinstance(ptp_flags, list) else 0),
             "line_sha256": ln.get("line_sha256"),
         }
         out.append(json.dumps(row, separators=(",", ":"), sort_keys=False))
     return ("\n".join(out) + "\n") if out else ""
 
 
-def write_dispute_packet_bundle(out_dir: str, records: Sequence[Mapping[str, Any]]) -> dict[str, str]:
-    """Write a minimal dispute packet bundle (jsonl + cover letter + ledger + manifest)."""
+def write_dispute_packet_bundle(
+    out_dir: str,
+    records: Sequence[Mapping[str, Any]],
+    *,
+    signing_seed_hex: str | None = None,
+) -> dict[str, str]:
+    """Write a minimal dispute packet bundle (jsonl + cover letter + ledger + manifest).
+
+    If signing_seed_hex is provided, also writes MANIFEST.sha256.ed25519.json.
+    """
     import hashlib
     from pathlib import Path as _Path
 
@@ -877,4 +898,11 @@ def write_dispute_packet_bundle(out_dir: str, records: Sequence[Mapping[str, Any
         manifest_lines.append(f"{h}  {name}")
     manifest = "\n".join(manifest_lines) + "\n"
     _atomic_write_text(str(d / "MANIFEST.sha256"), manifest)
-    return {name: str(d / name) for name in [*sorted(files.keys()), "MANIFEST.sha256"]}
+    out = {name: str(d / name) for name in [*sorted(files.keys()), "MANIFEST.sha256"]}
+
+    if signing_seed_hex:
+        from .ed25519_attestation import sign_manifest
+        sig_path = d / "MANIFEST.sha256.ed25519.json"
+        sign_manifest(d / "MANIFEST.sha256", bytes.fromhex(signing_seed_hex.strip()), sig_path)
+        out["MANIFEST.sha256.ed25519.json"] = str(sig_path)
+    return out
