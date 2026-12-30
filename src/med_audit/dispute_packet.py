@@ -520,24 +520,75 @@ def compile_from_audit_report(
         hooks = ("PA_ACT_252_2023_DISCLOSURE", "NSA_45CFR149_CHECK")
 
     cpt = str(report.get("cpt_code") or fs.get("cpt_code") or "")
-    line = DisputeLineInput(
-        line_seq=1,
-        cpt=cpt,
-        billed_amount=billed,
-        posted_cash_price=cash if cash > 0 else None,
-        fmv_facility_amount=fmv if fmv > 0 else None,
-        ceiling_amount=ceiling if ceiling > 0 else None,
-        overcharge_delta=over,
-        variance_pct=variance,
-        verdict=verdict,
-        pos=str(report.get("pos_code") or fs.get("pos_code") or ""),
-        is_facility=bool(report.get("is_facility") or fs.get("is_facility")),
-        units=int(report.get("units") or fs.get("units") or 1),
-        ceiling_anchor=ceiling_anchor,
-        statutory_hooks=hooks,
-        dispute_action=("REQUEST_ITEMIZED_REVIEW" if verdict != "PASS" else "NO_ACTION"),
-        parser_warnings=(() if fmv > 0 else ("MISSING_FMV_BASELINE",)),
-    )
+    report_lines = report.get("line_disputes") or report.get("lines") or []
+    line_inputs: list[DisputeLineInput] = []
+    if isinstance(report_lines, list) and report_lines:
+        for i, rl in enumerate(report_lines, start=1):
+            if not isinstance(rl, Mapping):
+                continue
+            rbilled = _dec_or_zero(rl.get("billed_amount") or rl.get("billed") or billed)
+            rfmv = _dec_or_zero(rl.get("fmv_facility_amount") or rl.get("expected_amount") or fmv)
+            rcash = _dec_or_zero(rl.get("posted_cash_price") or cash)
+            rfmv_c = (rfmv * Decimal("1.10")).quantize(CENT, rounding=ROUND_HALF_UP) if rfmv > 0 else Decimal("0.00")
+            rcash_c = (rcash * Decimal("1.10")).quantize(CENT, rounding=ROUND_HALF_UP) if rcash > 0 else Decimal("0.00")
+            if rfmv_c > 0 and rcash_c > 0:
+                rceil, ranchor = (rfmv_c, "MAX_FMV_OR_CASH_PLUS_10") if rfmv_c >= rcash_c else (rcash_c, "MAX_FMV_OR_CASH_PLUS_10")
+            elif rfmv_c > 0:
+                rceil, ranchor = rfmv_c, "FMV_PLUS_10"
+            elif rcash_c > 0:
+                rceil, ranchor = rcash_c, "CASH_PLUS_10"
+            else:
+                rceil, ranchor = Decimal("0.00"), "NONE"
+            rover = (rbilled - rceil).quantize(CENT, rounding=ROUND_HALF_UP) if rceil > 0 else Decimal("0.00")
+            if rover < Decimal("0.00"):
+                rover = Decimal("0.00")
+            rvar = ((rbilled - rceil) / rceil * Decimal("100")).quantize(CENT, rounding=ROUND_HALF_UP) if rceil > 0 and rbilled > 0 else Decimal("0.00")
+            rverdict = str(rl.get("verdict") or ("REJECTED_INPUT" if rceil <= 0 else ("CRITICAL_OVERCHARGE" if rover > 0 and rvar >= Decimal("25.00") else "POTENTIAL_AUDIT" if rover > 0 else "PASS")))
+            gfe = rl.get("gfe_variance") if isinstance(rl.get("gfe_variance"), Mapping) else None
+            cas = rl.get("cas_adjustments") if isinstance(rl.get("cas_adjustments"), (list, tuple)) else None
+            ncci = rl.get("ncci") if isinstance(rl.get("ncci"), Mapping) else None
+            line_inputs.append(DisputeLineInput(
+                line_seq=int(rl.get("line_seq") or i),
+                cpt=str(rl.get("cpt") or rl.get("cpt_hcpcs") or cpt or ""),
+                billed_amount=rbilled,
+                posted_cash_price=rcash if rcash > 0 else None,
+                fmv_facility_amount=rfmv if rfmv > 0 else None,
+                ceiling_amount=rceil if rceil > 0 else None,
+                overcharge_delta=rover,
+                variance_pct=rvar,
+                verdict=rverdict,
+                pos=str(rl.get("pos") or report.get("pos_code") or fs.get("pos_code") or ""),
+                is_facility=bool(rl.get("is_facility") or report.get("is_facility") or fs.get("is_facility")),
+                units=int(rl.get("units") or report.get("units") or fs.get("units") or 1),
+                ceiling_anchor=ranchor,
+                ncci=ncci,
+                gfe_variance=gfe,
+                cas_adjustments=tuple(cas) if cas else None,
+                statutory_hooks=hooks,
+                dispute_action=str(rl.get("dispute_action") or ("REQUEST_ITEMIZED_REVIEW" if rverdict != "PASS" else "NO_ACTION")),
+                parser_warnings=tuple(rl.get("parser_warnings") or (() if rfmv > 0 else ("MISSING_FMV_BASELINE",))),
+            ))
+    if not line_inputs:
+        line_inputs = [DisputeLineInput(
+            line_seq=1,
+            cpt=cpt,
+            billed_amount=billed,
+            posted_cash_price=cash if cash > 0 else None,
+            fmv_facility_amount=fmv if fmv > 0 else None,
+            ceiling_amount=ceiling if ceiling > 0 else None,
+            overcharge_delta=over,
+            variance_pct=variance,
+            verdict=verdict,
+            pos=str(report.get("pos_code") or fs.get("pos_code") or ""),
+            is_facility=bool(report.get("is_facility") or fs.get("is_facility")),
+            units=int(report.get("units") or fs.get("units") or 1),
+            ceiling_anchor=ceiling_anchor,
+            gfe_variance=report.get("gfe_variance") if isinstance(report.get("gfe_variance"), Mapping) else None,
+            cas_adjustments=tuple(report.get("cas_adjustments")) if isinstance(report.get("cas_adjustments"), (list, tuple)) else None,
+            statutory_hooks=hooks,
+            dispute_action=("REQUEST_ITEMIZED_REVIEW" if verdict != "PASS" else "NO_ACTION"),
+            parser_warnings=(() if fmv > 0 else ("MISSING_FMV_BASELINE",)),
+        )]
     return compile_dispute_packet(
         packet_id=pid,
         created_utc=created_utc,
@@ -548,7 +599,7 @@ def compile_from_audit_report(
         service_date=svc,
         coverage_context=coverage_context,
         baseline_hashes=hashes,
-        lines=[line],
+        lines=line_inputs,
         status="DRAFTED",
     )
 
