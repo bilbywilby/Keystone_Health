@@ -34,7 +34,9 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--gfe-csv", type=Path, default=None, help="GFE CSV (estimate lines)")
     p.add_argument("--835-file", type=Path, default=None, help="X12 835 EDI file (claim/CAS lines)")
     p.add_argument("--rating-area", default="RA1", help="Rating area for GFE/835 mode (default RA1)")
-    p.add_argument("--service-date", default="", help="Service date for GFE/835 mode")
+    p.add_argument("--service-date", "--dos", dest="service_date", default="", help="Service date (YYYY-MM-DD or YYYYMMDD)")
+    p.add_argument("--ncci-db", type=Path, default=None, help="Optional SQLite CMS NCCI PTP index DB")
+    p.add_argument("--ncci-setting", choices=["practitioner", "hospital"], default="practitioner", help="NCCI PTP setting")
     args = p.parse_args(argv)
 
     salt_val = os.environ.get(args.salt_env, "")
@@ -84,6 +86,27 @@ def main(argv: list[str] | None = None) -> int:
             pass
         patient_id = args.patient_id or "unknown-patient"
         claim_id = args.claim_id or "835-gfe-packet"
+        ncci_summary = None
+        if args.ncci_db:
+            from med_audit.dispute_packet import evaluate_line_ncci_bundles
+            eval_lines = [{"cpt": li.cpt, "modifiers": list(li.modifiers), "dos": args.service_date} for li in line_inputs]
+            annotated, ncci_summary = evaluate_line_ncci_bundles(eval_lines, args.ncci_db, setting=args.ncci_setting, default_dos=args.service_date)
+            rebuilt = []
+            for li, ann in zip(line_inputs, annotated):
+                flags = tuple(ann.get("ncci_bundles") or ())
+                rebuilt.append(DisputeLineInput(
+                    line_seq=li.line_seq, cpt=li.cpt, billed_amount=li.billed_amount,
+                    posted_cash_price=li.posted_cash_price, fmv_facility_amount=li.fmv_facility_amount,
+                    ceiling_amount=li.ceiling_amount, overcharge_delta=li.overcharge_delta,
+                    variance_pct=li.variance_pct, verdict=li.verdict, pos=li.pos,
+                    is_facility=li.is_facility, units=li.units, modifiers=li.modifiers,
+                    ceiling_anchor=li.ceiling_anchor, ncci=li.ncci, ncci_flags=flags,
+                    gfe_variance=li.gfe_variance, cas_adjustments=li.cas_adjustments,
+                    statutory_hooks=li.statutory_hooks, dispute_action=li.dispute_action,
+                    parser_warnings=li.parser_warnings,
+                ))
+            line_inputs = rebuilt
+
         records = compile_dispute_packet(
             packet_id=f"pkt_{claim_id}",
             created_utc=args.created_utc,
@@ -96,6 +119,8 @@ def main(argv: list[str] | None = None) -> int:
             baseline_hashes={"pfs_sha256":"sha256:"+"0"*64,"ncci_sha256":"sha256:"+"0"*64,"cash_table_sha256":"sha256:"+"0"*64},
             lines=line_inputs,
         )
+        if ncci_summary is not None and records:
+            records[0]["ncci_summary"] = ncci_summary
     else:
         if args.report_json is None:
             raise SystemExit("report_json is required unless --gfe-csv/--835-file is provided")
@@ -109,6 +134,9 @@ def main(argv: list[str] | None = None) -> int:
         records = compile_from_audit_report(
             report, created_utc=args.created_utc, salt=salt,
             patient_id=patient_id, claim_id=claim_id, coverage_context=args.coverage_context,
+            service_date=args.service_date,
+            ncci_db_path=args.ncci_db,
+            ncci_setting=args.ncci_setting,
         )
     out_path = args.out
     bundle = None

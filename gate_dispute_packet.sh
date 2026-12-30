@@ -80,7 +80,7 @@ print("AST_CHECK: OK")
 PY
 
 # 2. Run unittest suite
-python3 -m unittest tests.test_dispute_packet_validator tests.test_dispute_packet_compiler tests.test_dispute_packet_gfe tests.test_dispute_packet_pii_guard tests.test_dispute_packet_cas_checklist tests.test_dispute_packet_cas_integration tests.test_end_to_end_gfe_835_packet tests.test_dispute_packet_from_audit_gfe tests.test_dispute_packet_multiline_bundle tests.test_emit_dispute_packet_cli tests.test_emit_dispute_packet_edge_cases tests.test_seed_fixture_parity tests.test_verify_rvu26a_gpci tests.test_gfe_variance tests.test_gfe_adapters tests.test_gfe_835_cas tests.test_ncci_ptp tests.test_backlog_four_pillars -v
+python3 -m unittest tests.test_dispute_packet_validator tests.test_dispute_packet_compiler tests.test_dispute_packet_gfe tests.test_dispute_packet_pii_guard tests.test_dispute_packet_cas_checklist tests.test_dispute_packet_cas_integration tests.test_end_to_end_gfe_835_packet tests.test_dispute_packet_from_audit_gfe tests.test_dispute_packet_multiline_bundle tests.test_emit_dispute_packet_cli tests.test_emit_dispute_packet_edge_cases tests.test_compile_ncci_wiring tests.test_emit_dispute_packet_ncci_cli tests.test_seed_fixture_parity tests.test_verify_rvu26a_gpci tests.test_gfe_variance tests.test_gfe_adapters tests.test_gfe_835_cas tests.test_ncci_ptp tests.test_backlog_four_pillars -v
 
 # 3. Generate or verify MANIFEST.sha256
 [ -L "$MANIFEST_NAME" ] && { echo "ERROR: refusing symlink manifest: $MANIFEST_NAME" >&2; exit 1; }

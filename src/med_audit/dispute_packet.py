@@ -11,6 +11,7 @@ import hashlib
 import json
 from dataclasses import dataclass
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
+from pathlib import Path
 from typing import Any, Mapping, Sequence
 
 from .dispute_packet_validator import (
@@ -143,6 +144,113 @@ def build_line_gfe_metadata(report: Mapping[str, Any], line_variance: Mapping[st
 _NCCI_FORBIDDEN_KEYS = _FORBIDDEN_GFE_KEYS | {
     "patient", "name", "first_name", "last_name", "street", "city", "zip", "postal_code",
 }
+
+NCCI_OVERRIDE_MODIFIERS = frozenset({"59", "XE", "XS", "XP", "XU"})
+
+
+def _normalize_modifiers_any(raw_mods: Any) -> list[str]:
+    if raw_mods is None:
+        return []
+    if isinstance(raw_mods, str):
+        parts = [p.strip().upper() for p in raw_mods.replace(";", ",").split(",")]
+        return [p for p in parts if p]
+    if isinstance(raw_mods, (list, tuple, set)):
+        return [str(p).strip().upper() for p in raw_mods if str(p).strip()]
+    return []
+
+
+def _normalize_dos_yyyymmdd(raw_dos: Any) -> str:
+    digits = "".join(ch for ch in str(raw_dos or "") if ch.isdigit())
+    return digits if len(digits) == 8 else ""
+
+
+def evaluate_line_ncci_bundles(
+    lines: list[dict[str, Any]],
+    ncci_db_path: str | Path | None,
+    *,
+    setting: str = "practitioner",
+    default_dos: str = "",
+) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    """Evaluate pairwise NCCI PTP bundling across claim lines for a single encounter."""
+    if not ncci_db_path:
+        return lines, {
+            "enabled": False, "bundled_pair_count": 0, "bypassed_pair_count": 0,
+            "unresolved_bundled_count": 0, "override_modifiers_present": [],
+        }
+    db_path = Path(str(ncci_db_path))
+    if not db_path.exists():
+        return lines, {
+            "enabled": True, "db_missing": True, "bundled_pair_count": 0, "bypassed_pair_count": 0,
+            "unresolved_bundled_count": 0, "override_modifiers_present": [],
+        }
+    try:
+        from .ncci_ptp_index import check_pair
+    except Exception:
+        from med_audit.ncci_ptp_index import check_pair  # type: ignore
+
+    line_entries: list[dict[str, Any]] = []
+    for idx, line in enumerate(lines):
+        code = str(line.get("cpt") or line.get("cpt_code") or line.get("code") or "").strip().upper()
+        mods = _normalize_modifiers_any(line.get("modifiers"))
+        dos = _normalize_dos_yyyymmdd(line.get("dos") or line.get("service_date")) or _normalize_dos_yyyymmdd(default_dos)
+        line_entries.append({"index": idx, "code": code, "modifiers": mods,
+                             "override_modifiers": sorted(set(mods) & NCCI_OVERRIDE_MODIFIERS),
+                             "dos": dos, "findings": []})
+
+    bundled_pair_count = bypassed_pair_count = unresolved_bundled_count = 0
+    all_overrides: set[str] = set()
+    for i in range(len(line_entries)):
+        a = line_entries[i]
+        all_overrides.update(a["override_modifiers"])
+        if not a["code"] or not a["dos"]:
+            continue
+        for j in range(i + 1, len(line_entries)):
+            b = line_entries[j]
+            if not b["code"] or b["dos"] != a["dos"]:
+                continue
+            combined_mods = set(a["modifiers"]) | set(b["modifiers"])
+            result = check_pair(db_path=db_path, code_a=a["code"], code_b=b["code"],
+                                dos_yyyymmdd=a["dos"], setting=setting, modifiers=combined_mods)
+            if not result.get("bundled"):
+                continue
+            for match in result.get("matches", []):
+                bypassed = bool(match.get("modifier_bypassed"))
+                active_overrides = sorted(combined_mods & NCCI_OVERRIDE_MODIFIERS)
+                finding = {
+                    "peer_index": j, "peer_code": b["code"], "col1": match["col1"], "col2": match["col2"],
+                    "effective_date": match["effective_date"], "deletion_date": match["deletion_date"],
+                    "modifier_ind": match["modifier_ind"], "version": match["version"],
+                    "override_modifiers_present": active_overrides,
+                    "modifier_bypassed": bypassed,
+                    "status": "BYPASSED_BY_MODIFIER" if bypassed else "BUNDLED_UNRESOLVED",
+                }
+                a["findings"].append(finding)
+                peer_finding = dict(finding)
+                peer_finding["peer_index"] = i
+                peer_finding["peer_code"] = a["code"]
+                b["findings"].append(peer_finding)
+                bundled_pair_count += 1
+                if bypassed:
+                    bypassed_pair_count += 1
+                else:
+                    unresolved_bundled_count += 1
+
+    annotated: list[dict[str, Any]] = []
+    for line, entry in zip(lines, line_entries):
+        updated = dict(line)
+        updated["ncci_override_modifiers"] = entry["override_modifiers"]
+        updated["ncci_bundles"] = entry["findings"]
+        updated["ncci_bundled"] = bool(entry["findings"])
+        updated["ncci_bypassed"] = bool(entry["findings"]) and all(f["modifier_bypassed"] for f in entry["findings"])
+        annotated.append(updated)
+    summary = {
+        "enabled": True, "setting": setting,
+        "bundled_pair_count": bundled_pair_count,
+        "bypassed_pair_count": bypassed_pair_count,
+        "unresolved_bundled_count": unresolved_bundled_count,
+        "override_modifiers_present": sorted(all_overrides),
+    }
+    return annotated, summary
 
 
 def _sanitize_ncci_obj(obj: Any) -> Any:
@@ -466,6 +574,8 @@ def compile_from_audit_report(
     coverage_context: str = "SELF_PAY_CASH",
     baseline_hashes: Mapping[str, str] | None = None,
     service_date: str = "",
+    ncci_db_path: str | Path | None = None,
+    ncci_setting: str = "practitioner",
 ) -> list[dict[str, Any]]:
     """Compile a dispute packet from an engine audit report dict.
 
@@ -547,6 +657,9 @@ def compile_from_audit_report(
             gfe = rl.get("gfe_variance") if isinstance(rl.get("gfe_variance"), Mapping) else None
             cas = rl.get("cas_adjustments") if isinstance(rl.get("cas_adjustments"), (list, tuple)) else None
             ncci = rl.get("ncci") if isinstance(rl.get("ncci"), Mapping) else None
+            mods_raw = rl.get("modifiers") or rl.get("modifier") or ()
+            if isinstance(mods_raw, str):
+                mods_raw = [m.strip() for m in mods_raw.replace(";",",").split(",") if m.strip()]
             line_inputs.append(DisputeLineInput(
                 line_seq=int(rl.get("line_seq") or i),
                 cpt=str(rl.get("cpt") or rl.get("cpt_hcpcs") or cpt or ""),
@@ -560,6 +673,7 @@ def compile_from_audit_report(
                 pos=str(rl.get("pos") or report.get("pos_code") or fs.get("pos_code") or ""),
                 is_facility=bool(rl.get("is_facility") or report.get("is_facility") or fs.get("is_facility")),
                 units=int(rl.get("units") or report.get("units") or fs.get("units") or 1),
+                modifiers=tuple(str(m).upper() for m in mods_raw) if mods_raw else (),
                 ceiling_anchor=ranchor,
                 ncci=ncci,
                 gfe_variance=gfe,
@@ -589,7 +703,33 @@ def compile_from_audit_report(
             dispute_action=("REQUEST_ITEMIZED_REVIEW" if verdict != "PASS" else "NO_ACTION"),
             parser_warnings=(() if fmv > 0 else ("MISSING_FMV_BASELINE",)),
         )]
-    return compile_dispute_packet(
+
+    ncci_summary: dict[str, Any] | None = None
+    resolved_ncci_db = ncci_db_path or report.get("ncci_db_path")
+    if resolved_ncci_db:
+        eval_lines = [{"cpt": li.cpt, "modifiers": list(li.modifiers), "dos": svc} for li in line_inputs]
+        annotated, ncci_summary = evaluate_line_ncci_bundles(
+            eval_lines, resolved_ncci_db,
+            setting=str(report.get("ncci_setting") or ncci_setting),
+            default_dos=_normalize_dos_yyyymmdd(svc),
+        )
+        rebuilt: list[DisputeLineInput] = []
+        for li, ann in zip(line_inputs, annotated):
+            flags = tuple(ann.get("ncci_bundles") or ())
+            rebuilt.append(DisputeLineInput(
+                line_seq=li.line_seq, cpt=li.cpt, billed_amount=li.billed_amount,
+                posted_cash_price=li.posted_cash_price, fmv_facility_amount=li.fmv_facility_amount,
+                ceiling_amount=li.ceiling_amount, overcharge_delta=li.overcharge_delta,
+                variance_pct=li.variance_pct, verdict=li.verdict, pos=li.pos,
+                is_facility=li.is_facility, units=li.units, modifiers=li.modifiers,
+                ceiling_anchor=li.ceiling_anchor, ncci=li.ncci, ncci_flags=flags,
+                gfe_variance=li.gfe_variance, cas_adjustments=li.cas_adjustments,
+                statutory_hooks=li.statutory_hooks, dispute_action=li.dispute_action,
+                parser_warnings=li.parser_warnings,
+            ))
+        line_inputs = rebuilt
+
+    records = compile_dispute_packet(
         packet_id=pid,
         created_utc=created_utc,
         salt=salt,
@@ -602,6 +742,9 @@ def compile_from_audit_report(
         lines=line_inputs,
         status="DRAFTED",
     )
+    if ncci_summary is not None and records:
+        records[0]["ncci_summary"] = ncci_summary
+    return records
 
 
 def _atomic_write_text(path: str, text: str) -> None:
