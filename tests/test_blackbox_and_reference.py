@@ -2,20 +2,29 @@
 
 from __future__ import annotations
 
+import json
+import subprocess
 import sys
+import tempfile
 import unittest
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
 
-SRC_DIR = Path(__file__).resolve().parents[1] / "src"
+ROOT_DIR = Path(__file__).resolve().parents[1]
+SRC_DIR = ROOT_DIR / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from med_audit.blackbox import parse_forensic_documents, reconstruct_timeline
 from med_audit.engine import ForensicAuditEngine
 from med_audit.models import RawClaimInput
-from med_audit.reference_data import load_all_reference_data, lookup_mpfs_benchmark
+from med_audit.reference_data import (
+    load_all_reference_data,
+    load_pa_rating_areas,
+    lookup_mpfs_benchmark,
+    rating_area_for_county,
+)
 
 
 class TestBlackboxAndReference(unittest.TestCase):
@@ -89,6 +98,79 @@ class TestBlackboxAndReference(unittest.TestCase):
         self.assertIn("not legal determinations", report.guardrail)
         self.assertGreaterEqual(report.confidence_score, 0.10)
         self.assertLessEqual(report.confidence_score, 0.99)
+
+    def test_county_lookup_fallback_and_benchmark_precedence(self) -> None:
+        areas = load_pa_rating_areas()
+        self.assertEqual(len(areas), 9)
+
+        known = rating_area_for_county("  allegheny ")
+        self.assertTrue(known["found"])
+        self.assertEqual(known["rating_area"], "RA4")
+        self.assertTrue(len(known["major_systems"]) >= 1)
+
+        unknown = rating_area_for_county("UnknownCounty")
+        self.assertFalse(unknown["found"])
+        self.assertEqual(unknown["rating_area"], "UNKNOWN")
+        self.assertEqual(unknown["major_systems"], [])
+        # Mutating returned fallback does not mutate cached dataset
+        unknown["major_systems"].append({"name": "Injected"})
+        self.assertEqual(rating_area_for_county("UnknownCounty")["major_systems"], [])
+
+        engine = ForensicAuditEngine()
+        # Explicit caller benchmark preserved without overwrite
+        explicit_report, _ = engine.audit(
+            RawClaimInput(
+                case_id="MPFS-EXPLICIT",
+                audit_date=date(2026, 12, 30),
+                cpt_code="99284",
+                mpfs_benchmark_amount=Decimal("250.00"),
+                billed_amount=Decimal("300.00"),
+                demanded_amount=Decimal("300.00"),
+            )
+        )
+        self.assertEqual(explicit_report.financial_summary["mpfs_benchmark_amount"], "250.00")
+
+        # Unknown CPT leaves benchmark at 0.00 cleanly
+        unknown_cpt_report, _ = engine.audit(
+            RawClaimInput(
+                case_id="MPFS-UNK",
+                audit_date=date(2026, 12, 30),
+                cpt_code="99999",
+                billed_amount=Decimal("300.00"),
+                demanded_amount=Decimal("300.00"),
+            )
+        )
+        self.assertEqual(unknown_cpt_report.financial_summary["mpfs_benchmark_amount"], "0.00")
+
+    def test_blackbox_eca_fap_missing_and_cli_parity(self) -> None:
+        payload = {
+            "case_id": "CLI-BB-1",
+            "documents": [
+                {"doc_id": "D1", "doc_type": "bill", "event_date": "2026-10-01", "stated_balance": "400.00"},
+                {"doc_id": "D2", "doc_type": "eca_notice", "event_date": "2026-10-20", "stated_balance": "550.00"},
+            ],
+        }
+        direct = reconstruct_timeline("CLI-BB-1", parse_forensic_documents(payload["documents"])).to_dict()
+        self.assertEqual(direct["contradictions"][0]["finding_type"], "balance_inflation")
+        self.assertIn(
+            "fap_summary_or_application",
+            {m["missing_doc_type"] for m in direct["missing_records"]},
+        )
+
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as tf:
+            json.dump(payload, tf)
+            tmp_path = Path(tf.name)
+        try:
+            proc = subprocess.run(
+                [sys.executable, str(ROOT_DIR / "run_app.py"), "--blackbox", str(tmp_path)],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            cli_out = json.loads(proc.stdout)
+            self.assertEqual(cli_out, direct)
+        finally:
+            tmp_path.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
