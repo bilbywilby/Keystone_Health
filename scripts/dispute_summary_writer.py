@@ -157,6 +157,19 @@ def write_dispute_summary_json(
     if gfe_ppdr_detail is not None:
         summary_doc["gfe_ppdr_detail"] = gfe_ppdr_detail
 
+    next_steps = []
+    if gfe_ppdr_eligible:
+        next_steps.append("GFE PPDR threshold appears met; confirm 45 CFR 149.620 eligibility and file within the 120-day window with GFE/itemized bill evidence.")
+    if int(line_summary.get("flagged_line_count", 0)) > 0:
+        next_steps.append("Review flagged lines and send a written dispute with itemized bill, MRF/GFE references, and a requested correction/counter-offer.")
+    if int(line_summary.get("quarantined_rows", 0)) > 0:
+        next_steps.append("Quarantined rows present; refresh/verify provenance before citing those rates.")
+    if bool(fap_501r_check_required):
+        next_steps.append("If provider is a 501(c)(3) hospital, request FAP/AGB screening before payment or extraordinary collection actions.")
+    if not next_steps:
+        next_steps.append("No dispute flags triggered from provided inputs; retain GFE/itemized bill/MRF evidence for records.")
+    summary_doc["next_steps"] = next_steps
+
     payload = (json.dumps(summary_doc, indent=2, sort_keys=True) + "\n").encode("utf-8")
     _atomic_write_bytes(output_path, payload, mode=0o600)
     return summary_doc
