@@ -1,0 +1,62 @@
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[1]
+COMPILER = REPO_ROOT / "scripts" / "compile_dispute_packet.py"
+
+
+class DisputePacketSchemaTest(unittest.TestCase):
+    def test_emits_deterministic_packet_with_manifest_root(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="kh_pkt_") as td:
+            td = Path(td)
+            inp = td / "case.json"
+            inp.write_text(json.dumps({
+                "case_id": "CASE-1",
+                "created_at_utc": "2026-01-01T00:00:00Z",
+                "npi": "1234567890",
+                "gfe_total_cents": 95000,  # $950.00
+                "line_items": [
+                    {"cpt_hcpcs": "74177", "modifiers": ["26"], "billed_cents": 240000, "cash_cents": 115000, "npi": "1234567890"},
+                    {"cpt_hcpcs": "99213", "billed_cents": 30000, "cash_cents": 10000, "npi": "1234567890"},
+                ],
+            }, sort_keys=True) + "\n", encoding="utf-8")
+            out1 = td / "out1"
+            out2 = td / "out2"
+            for out in (out1, out2):
+                proc = subprocess.run([sys.executable, str(COMPILER), "--input", str(inp), "--out-dir", str(out), "--case-id", "CASE-1"], capture_output=True, text=True)
+                self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+            # deterministic
+            for name in ["packet.json", "dispute_summary.json", "line_items.jsonl", "packet_manifest.json", "MANIFEST.sha256"]:
+                self.assertEqual((out1 / name).read_bytes(), (out2 / name).read_bytes(), name)
+
+            summary = json.loads((out1 / "dispute_summary.json").read_text())
+            self.assertEqual(summary["schema_version"], "keystone.dispute.v1")
+            self.assertEqual(summary["totals_usd"]["billed_total"], "2700.00")
+            self.assertTrue(summary["totals_usd"]["gfe_ppdr_eligible"])  # 2700-950 = 1750 >= 400
+            self.assertEqual(summary["flags"]["flagged_line_count"], 2)
+
+            lines = [json.loads(l) for l in (out1 / "line_items.jsonl").read_text().splitlines() if l.strip()]
+            self.assertEqual(len(lines), 2)
+            self.assertTrue(all(l["schema_version"] == "keystone.dispute.line.v1" for l in lines))
+            self.assertTrue(lines[0]["variance"]["flagged_plus_10_pct"])
+
+            manifest = json.loads((out1 / "packet_manifest.json").read_text())
+            self.assertEqual(manifest["schema_version"], "keystone.exhibit_manifest.v1")
+            self.assertTrue(manifest["packet_root_sha256"].startswith("sha256:"))
+            paths = [e["path"] for e in manifest["exhibits"]]
+            self.assertIn("line_items.jsonl", paths)
+            self.assertNotIn("packet_manifest.json", paths)
+            self.assertNotIn("MANIFEST.sha256", paths)
+
+            # verify MANIFEST covers files
+            manifest_lines = (out1 / "MANIFEST.sha256").read_text().strip().splitlines()
+            names = [l.split("  ", 1)[1] for l in manifest_lines]
+            self.assertEqual(names, sorted(names))
+
+
+if __name__ == "__main__":
+    unittest.main()
