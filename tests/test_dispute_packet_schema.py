@@ -85,6 +85,31 @@ class DisputePacketSchemaTest(unittest.TestCase):
             packet = json.loads((out / "packet.json").read_text())
             self.assertEqual(packet["gfe_ppdr_detail"]["statute"], "45 CFR 149.620")
 
+    def test_gfe_items_absent_is_deterministic_and_no_detail_key(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="kh_pkt_nogfe_") as td:
+            td = Path(td)
+            inp = td / "case.json"
+            inp.write_text(json.dumps({
+                "case_id": "CASE-NO-GFE",
+                "created_at_utc": "2026-01-01T00:00:00Z",
+                "line_items": [
+                    {"cpt_hcpcs": "99213", "billed_cents": 30000, "cash_cents": 10000, "npi": "1234567890"},
+                ],
+            }, sort_keys=True) + "\n", encoding="utf-8")
+            out1 = td / "out1"
+            out2 = td / "out2"
+            for out in (out1, out2):
+                proc = subprocess.run([sys.executable, str(COMPILER), "--input", str(inp), "--out-dir", str(out), "--case-id", "CASE-NO-GFE"], capture_output=True, text=True)
+                self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+            s1 = json.loads((out1 / "dispute_summary.json").read_text())
+            s2 = json.loads((out2 / "dispute_summary.json").read_text())
+            p1 = json.loads((out1 / "packet.json").read_text())
+            p2 = json.loads((out2 / "packet.json").read_text())
+            self.assertEqual(s1, s2)
+            self.assertEqual(p1, p2)
+            self.assertNotIn("gfe_ppdr_detail", s1)
+            self.assertNotIn("gfe_ppdr_detail", p1)
+
 
 if __name__ == "__main__":
     unittest.main()
