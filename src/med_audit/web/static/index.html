@@ -34,6 +34,7 @@
       <button class="tab-btn" data-tab="letters" type="button">4. Dispute Letters (A-1..D)</button>
       <button class="tab-btn" data-tab="config" type="button">5. Rules &amp; YAML Config</button>
       <button class="tab-btn" data-tab="reference" type="button">6. PA Resources &amp; Reference</button>
+      <button class="tab-btn" data-tab="blackbox" type="button">7. Project BLACKBOX</button>
     </nav>
 
     <!-- TAB 1: INTAKE FORM -->
@@ -400,6 +401,33 @@
     <section id="tab-reference" class="tab-panel">
       <div class="card-grid">
         <div class="card">
+          <h2>PA County / FIPS Lookup (RA1–RA9 &amp; 501(c)(3) Systems)</h2>
+          <div class="batch-controls">
+            <label style="flex:1;">County Name or 5-Digit FIPS
+              <input id="countyLookupInput" placeholder="e.g., Lancaster, Allegheny, or 42071">
+            </label>
+            <button type="button" id="countyLookupBtn" class="btn btn-primary">Lookup County</button>
+          </div>
+          <div id="countyLookupResult" class="hint">Enter any of the 67 PA counties or a 42xxx FIPS code.</div>
+        </div>
+        <div class="card">
+          <h2>2026 IRS § 501(r) / FPL Eligibility Screener</h2>
+          <div class="form-grid">
+            <label>Household Size
+              <input type="number" id="fplHouseholdInput" value="1" min="1">
+            </label>
+            <label>Annual Household Income ($)
+              <input id="fplIncomeInput" value="30000.00" inputmode="decimal">
+            </label>
+          </div>
+          <div class="form-actions">
+            <button type="button" id="fplCalcBtn" class="btn btn-primary">Check 501(r) / Medicaid Tier</button>
+          </div>
+          <div id="fplCalcResult" class="hint mt-sm">Calculates 2026 HHS Federal Poverty Level percentage.</div>
+        </div>
+      </div>
+      <div class="card-grid">
+        <div class="card">
           <h2>PA &amp; Federal Advocacy Portals</h2>
           <div id="resourcesList" class="findings-list"></div>
         </div>
@@ -414,6 +442,34 @@
         <div class="card">
           <h2>Common MPFS Reference Benchmarks (USD)</h2>
           <div id="mpfsRefList" class="findings-list"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 7: PROJECT BLACKBOX -->
+    <section id="tab-blackbox" class="tab-panel">
+      <div class="card">
+        <h2>Project BLACKBOX — Chronological Forensic Reconstruction</h2>
+        <p class="hint">Reconstructs fragmented bills, EOBs, payments, ECA notices, and collection letters into a chronological timeline, surfacing contradictory balances and missing records.</p>
+        <div class="batch-controls">
+          <button type="button" id="loadSampleBlackboxBtn" class="btn btn-secondary">Load Sample Timeline</button>
+          <button type="button" id="runBlackboxBtn" class="btn btn-primary">Run BLACKBOX Reconstruction</button>
+        </div>
+        <textarea id="blackboxInput" rows="12" placeholder='{"case_id": "PA-BLACKBOX-01", "documents": [...]}'></textarea>
+      </div>
+      <div id="blackboxResults" class="card hidden">
+        <h2>Reconstruction Findings (<span id="bbConfidence">0.00</span> Confidence)</h2>
+        <div id="bbGuardrail" class="hint"></div>
+        <div id="bbContradictions" class="findings-list mt-sm"></div>
+        <div id="bbMissing" class="findings-list mt-sm"></div>
+        <h3 style="margin-top:14px;font-size:0.95rem;color:var(--accent);">Chronological Timeline</h3>
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr><th>Date</th><th>Doc ID</th><th>Type</th><th>Balance</th><th>Payment</th><th>CARC</th><th>Citation</th></tr>
+            </thead>
+            <tbody id="bbTimelineBody"></tbody>
+          </table>
         </div>
       </div>
     </section>

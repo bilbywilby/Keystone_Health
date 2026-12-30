@@ -21,6 +21,7 @@ from med_audit.blackbox import parse_forensic_documents, reconstruct_timeline
 from med_audit.engine import ForensicAuditEngine
 from med_audit.models import RawClaimInput
 from med_audit.reference_data import (
+    estimate_fpl_tier,
     load_all_reference_data,
     load_pa_rating_areas,
     lookup_mpfs_benchmark,
@@ -213,6 +214,20 @@ class TestBlackboxAndReference(unittest.TestCase):
             self.assertEqual(cli_out, direct)
         finally:
             tmp_path.unlink(missing_ok=True)
+
+    def test_fpl_2026_screening_and_sample_blackbox_fixture(self) -> None:
+        medicaid = estimate_fpl_tier(1, "20000.00")
+        self.assertEqual(medicaid["fpl_100_pct_usd"], "15960.00")
+        self.assertEqual(medicaid["tier"], "PA_MEDICAID_AND_FREE_CARE_LIKELY")
+
+        agb = estimate_fpl_tier(3, "80000.00")
+        self.assertEqual(agb["fpl_100_pct_usd"], "27320.00")
+        self.assertEqual(agb["tier"], "FAP_AGB_DISCOUNT_LIKELY")
+
+        bb_raw = json.loads((ROOT_DIR / "data" / "sample_blackbox_timeline.json").read_text(encoding="utf-8"))
+        bb_res = reconstruct_timeline(bb_raw["case_id"], parse_forensic_documents(bb_raw["documents"]))
+        self.assertEqual(len(bb_res.timeline), 4)
+        self.assertEqual({c.finding_type for c in bb_res.contradictions}, {"balance_inflation", "uncredited_payment"})
 
 
 if __name__ == "__main__":

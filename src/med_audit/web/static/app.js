@@ -2,6 +2,7 @@
   const state = {
     samples: [],
     sampleCsv: "",
+    sampleBlackbox: null,
     currentClaim: null,
     currentReport: null,
     currentLetters: {},
@@ -432,6 +433,81 @@
       runSingleAudit(sample);
     });
 
+    $("#countyLookupBtn").addEventListener("click", async () => {
+      const q = $("#countyLookupInput").value.trim();
+      try {
+        const res = await fetch(`/api/lookup/county?q=${encodeURIComponent(q)}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Lookup failed");
+        const box = $("#countyLookupResult");
+        if (!data.found) {
+          box.innerHTML = `<span class="badge badge-MEDIUM">${escapeHtml(data.rating_area)}</span> ${escapeHtml(data.label)}`;
+        } else {
+          const systems = (data.major_systems || [])
+            .map((s) => `${escapeHtml(s.name)} (${s.tax_exempt_501c3 ? "501(c)(3)" : "For-Profit"})`)
+            .join("; ");
+          box.innerHTML = `<span class="badge badge-LOW">${escapeHtml(data.rating_area)}</span> <strong>${escapeHtml(data.county)}</strong> (FIPS ${escapeHtml(data.county_fips)}) — ${escapeHtml(data.label)}<div style="margin-top:4px;">Systems: ${systems}</div>`;
+        }
+      } catch (err) {
+        showToast(`County lookup error: ${err.message}`);
+      }
+    });
+
+    $("#fplCalcBtn").addEventListener("click", async () => {
+      const hh = $("#fplHouseholdInput").value || "1";
+      const inc = $("#fplIncomeInput").value || "0";
+      try {
+        const res = await fetch(`/api/lookup/fpl?household_size=${encodeURIComponent(hh)}&annual_income_usd=${encodeURIComponent(inc)}`);
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "FPL lookup failed");
+        $("#fplCalcResult").innerHTML = `<strong>${escapeHtml(data.pct_of_fpl)}% FPL</strong> (100% FPL for ${data.household_size}: $${escapeHtml(data.fpl_100_pct_usd)}) · <span class="badge badge-LOW">${escapeHtml(data.tier)}</span><div style="margin-top:4px;">${escapeHtml(data.guidance)}</div>`;
+      } catch (err) {
+        showToast(`FPL lookup error: ${err.message}`);
+      }
+    });
+
+    $("#loadSampleBlackboxBtn").addEventListener("click", () => {
+      if (!state.sampleBlackbox) {
+        showToast("No sample BLACKBOX timeline loaded.");
+        return;
+      }
+      $("#blackboxInput").value = JSON.stringify(state.sampleBlackbox, null, 2);
+      showToast("Loaded sample fragmented timeline.");
+    });
+
+    $("#runBlackboxBtn").addEventListener("click", async () => {
+      const raw = $("#blackboxInput").value.trim();
+      if (!raw) {
+        showToast("Paste a BLACKBOX JSON payload or load the sample timeline.");
+        return;
+      }
+      try {
+        const parsed = JSON.parse(raw);
+        const res = await fetch("/api/blackbox", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(parsed),
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "BLACKBOX reconstruction failed");
+        $("#blackboxResults").classList.remove("hidden");
+        $("#bbConfidence").textContent = String(data.confidence_score);
+        $("#bbGuardrail").textContent = data.guardrail || "";
+        $("#bbContradictions").innerHTML = (data.contradictions || []).map(
+          (c) => `<div class="finding-item sev-high"><div class="finding-head"><strong>${escapeHtml(c.finding_type)}</strong><span class="citation">${escapeHtml(c.citation)}</span></div><div>${escapeHtml(c.description)}</div></div>`
+        ).join("");
+        $("#bbMissing").innerHTML = (data.missing_records || []).map(
+          (m) => `<div class="finding-item sev-medium"><div class="finding-head"><strong>Missing: ${escapeHtml(m.missing_doc_type)}</strong><span class="citation">${escapeHtml(m.citation)}</span></div><div>${escapeHtml(m.reason)}</div></div>`
+        ).join("");
+        $("#bbTimelineBody").innerHTML = (data.timeline || []).map(
+          (t) => `<tr><td>${escapeHtml(t.event_date)}</td><td><code>${escapeHtml(t.doc_id)}</code></td><td>${escapeHtml(t.doc_type)}</td><td>${t.stated_balance ? "$" + escapeHtml(t.stated_balance) : "—"}</td><td>$${escapeHtml(t.payment_amount)}</td><td>${escapeHtml(t.carc_code || "—")}</td><td>${escapeHtml(t.citation)}</td></tr>`
+        ).join("");
+        showToast(`Reconstructed ${data.timeline.length} timeline events.`);
+      } catch (err) {
+        showToast(`BLACKBOX error: ${err.message}`);
+      }
+    });
+
     // Fetch samples, config & reference datasets
     try {
       const [samplesRes, cfgRes, refRes] = await Promise.all([
@@ -508,6 +584,7 @@
         const sData = await samplesRes.json();
         state.samples = sData.cases || [];
         state.sampleCsv = sData.csv || "";
+        state.sampleBlackbox = sData.blackbox || null;
         const sel = $("#sampleSelector");
         state.samples.forEach((c, idx) => {
           const opt = document.createElement("option");

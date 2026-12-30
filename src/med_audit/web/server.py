@@ -8,12 +8,16 @@ from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any
-from urllib.parse import urlparse
+from urllib.parse import parse_qs, urlparse
 
 from ..blackbox import parse_forensic_documents, reconstruct_timeline
 from ..engine import ForensicAuditEngine
 from ..intake import claim_from_mapping, parse_csv_claims, parse_json_claims
-from ..reference_data import load_all_reference_data
+from ..reference_data import (
+    estimate_fpl_tier,
+    load_all_reference_data,
+    rating_area_for_county,
+)
 from ..telemetry import TelemetryStore
 from ..templates import TEMPLATE_CATALOG, render_letter
 
@@ -120,6 +124,7 @@ def make_handler(app: AuditWebApp) -> type[BaseHTTPRequestHandler]:
             if path == "/api/samples":
                 cases_file = DATA_DIR / "sample_cases.json"
                 csv_file = DATA_DIR / "sample_claims.csv"
+                bb_file = DATA_DIR / "sample_blackbox_timeline.json"
                 samples_json = (
                     json.loads(cases_file.read_text(encoding="utf-8"))
                     if cases_file.exists()
@@ -130,9 +135,14 @@ def make_handler(app: AuditWebApp) -> type[BaseHTTPRequestHandler]:
                     if csv_file.exists()
                     else ""
                 )
+                samples_bb = (
+                    json.loads(bb_file.read_text(encoding="utf-8"))
+                    if bb_file.exists()
+                    else {}
+                )
                 self._send_json(
                     HTTPStatus.OK,
-                    {"cases": samples_json, "csv": samples_csv},
+                    {"cases": samples_json, "csv": samples_csv, "blackbox": samples_bb},
                 )
                 return
 
@@ -142,6 +152,22 @@ def make_handler(app: AuditWebApp) -> type[BaseHTTPRequestHandler]:
 
             if path == "/api/reference":
                 self._send_json(HTTPStatus.OK, load_all_reference_data())
+                return
+
+            if path == "/api/lookup/county":
+                qs = parse_qs(parsed_url.query)
+                query = (qs.get("q") or [""])[0]
+                self._send_json(HTTPStatus.OK, rating_area_for_county(query))
+                return
+
+            if path == "/api/lookup/fpl":
+                qs = parse_qs(parsed_url.query)
+                try:
+                    hh = int((qs.get("household_size") or ["1"])[0])
+                    inc = (qs.get("annual_income_usd") or ["0"])[0]
+                    self._send_json(HTTPStatus.OK, estimate_fpl_tier(hh, inc))
+                except Exception as exc:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
                 return
 
             # Static asset serving

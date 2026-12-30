@@ -5,12 +5,12 @@ from __future__ import annotations
 import copy
 import json
 import unicodedata
-from decimal import Decimal
+from decimal import Decimal, ROUND_HALF_UP
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
-from .models import ZERO, to_decimal
+from .models import CENT, ZERO, to_decimal
 
 
 REF_DIR = Path(__file__).resolve().parents[2] / "data" / "reference"
@@ -24,6 +24,7 @@ def load_all_reference_data() -> dict[str, Any]:
         "mpfs_benchmarks": REF_DIR / "mpfs_2026_common_cpt_benchmarks.json",
         "carc_rarc": REF_DIR / "carc_rarc_reference.json",
         "regulatory_resources": REF_DIR / "pa_regulatory_resources.json",
+        "fpl_guidelines": REF_DIR / "fpl_2026_guidelines.json",
     }
     out: dict[str, Any] = {}
     for key, path in files.items():
@@ -94,3 +95,40 @@ def lookup_mpfs_benchmark(cpt_code: str) -> Decimal:
     if not isinstance(entry, dict):
         return ZERO
     return to_decimal(entry.get("mpfs_usd"), ZERO)
+
+
+def estimate_fpl_tier(household_size: int, annual_income_usd: Any) -> dict[str, Any]:
+    """Compute exact-Decimal 2026 FPL percentage and PA 501(r)/Medicaid screening tier."""
+    if household_size < 1:
+        raise ValueError("household_size must be >= 1")
+    income = to_decimal(annual_income_usd, ZERO)
+    if income < ZERO:
+        raise ValueError("annual_income_usd must be non-negative")
+
+    fpl_cfg = load_all_reference_data().get("fpl_guidelines", {})
+    base = to_decimal(fpl_cfg.get("base_household_1_usd", "15960.00"))
+    per_extra = to_decimal(fpl_cfg.get("per_additional_person_usd", "5680.00"))
+    fpl_usd = (base + per_extra * Decimal(household_size - 1)).quantize(CENT, rounding=ROUND_HALF_UP)
+    pct_fpl = ((income / fpl_usd) * Decimal("100")).quantize(CENT, rounding=ROUND_HALF_UP)
+
+    if pct_fpl <= Decimal("138.00"):
+        tier = "PA_MEDICAID_AND_FREE_CARE_LIKELY"
+        note = "<= 138% FPL: Likely eligible for PA Medicaid / CHIP and 501(r) hospital free care."
+    elif pct_fpl <= Decimal("200.00"):
+        tier = "FAP_FREE_CARE_LIKELY"
+        note = "<= 200% FPL: Likely eligible for 501(r) nonprofit hospital free-care / 100% write-off."
+    elif pct_fpl <= Decimal("400.00"):
+        tier = "FAP_AGB_DISCOUNT_LIKELY"
+        note = "200%-400% FPL: Likely eligible for 501(r) sliding-scale / AGB-capped discount."
+    else:
+        tier = "STANDARD_HARDSHIP_REVIEW"
+        note = "> 400% FPL: Check hospital catastrophic / medical-hardship FAP cap and AGB."
+
+    return {
+        "household_size": household_size,
+        "annual_income_usd": str(income),
+        "fpl_100_pct_usd": str(fpl_usd),
+        "pct_of_fpl": str(pct_fpl),
+        "tier": tier,
+        "guidance": note,
+    }

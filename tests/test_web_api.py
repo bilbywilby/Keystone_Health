@@ -162,6 +162,19 @@ class TestWebApi(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(bb_res["contradictions"][0]["finding_type"], "balance_inflation")
 
+        # County FIPS & FPL lookup endpoints
+        status, _, c_raw = self._get("/api/lookup/county?q=42071")
+        self.assertEqual(status, 200)
+        c_data = json.loads(c_raw)
+        self.assertTrue(c_data["found"])
+        self.assertEqual(c_data["county"], "Lancaster")
+
+        status, _, f_raw = self._get("/api/lookup/fpl?household_size=2&annual_income_usd=35000")
+        self.assertEqual(status, 200)
+        f_data = json.loads(f_raw)
+        self.assertEqual(f_data["fpl_100_pct_usd"], "21640.00")
+        self.assertEqual(f_data["tier"], "FAP_FREE_CARE_LIKELY")
+
     def test_not_found_and_bad_request(self) -> None:
         with self.assertRaises(HTTPError) as ctx:
             self._get("/api/does-not-exist")
