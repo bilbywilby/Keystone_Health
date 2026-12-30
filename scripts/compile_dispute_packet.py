@@ -190,6 +190,31 @@ def build_packet(inp: Path, out: Path, case_id_arg: str = "") -> Dict[str, Any]:
     gfe_variance = billed_total - gfe_total if raw.get("gfe_total_usd") is not None or raw.get("gfe_total_cents") is not None else Decimal("0")
     ppdr_eligible = gfe_variance >= Decimal("400.00")
 
+    gfe_ppdr_detail = None
+    gfe_items = raw.get("gfe_items")
+    if isinstance(gfe_items, list) and gfe_items:
+        try:
+            import importlib.util, sys as _sys
+            _mod_path = Path(__file__).resolve().parent / "gfe_ppdr_threshold.py"
+            _spec = importlib.util.spec_from_file_location("gfe_ppdr_threshold", _mod_path)
+            _mod = importlib.util.module_from_spec(_spec)
+            assert _spec and _spec.loader
+            _sys.modules.setdefault(_spec.name, _mod)
+            _spec.loader.exec_module(_mod)
+            gfe_ppdr_detail = _mod.evaluate_gfe_ppdr_threshold(
+                claim_lines=list(raw.get("line_items") or raw.get("billed_lines") or []),
+                gfe_items=gfe_items,
+                initial_bill_date=raw.get("bill_date") or raw.get("initial_bill_date"),
+                evaluation_date=raw.get("as_of") or raw.get("evaluation_date"),
+            )
+            # prefer per-provider eligibility when detail is available
+            ppdr_eligible = bool(gfe_ppdr_detail.get("ppdr_eligible"))
+            if gfe_ppdr_detail.get("gfe_expected_cents") is not None:
+                gfe_total = Decimal(int(gfe_ppdr_detail["gfe_expected_cents"])) / Decimal("100")
+                gfe_variance = Decimal(int(gfe_ppdr_detail["delta_cents"])) / Decimal("100")
+        except Exception:
+            gfe_ppdr_detail = {"error": "gfe_ppdr_evaluation_failed"}
+
     summary = {
         "schema_version": "keystone.dispute.v1",
         "packet_id": packet_id,
@@ -232,6 +257,8 @@ def build_packet(inp: Path, out: Path, case_id_arg: str = "") -> Dict[str, Any]:
         "source_sha256": sha256_bytes(inp.read_bytes()),
         "disclaimer": "Informational only, not legal or medical advice. Verify all facts and citations before submission.",
     }
+    if gfe_ppdr_detail is not None:
+        summary["gfe_ppdr_detail"] = gfe_ppdr_detail
 
     packet = {
         "schema": "keystone_dispute_packet_v1",

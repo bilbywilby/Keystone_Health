@@ -56,7 +56,7 @@ def evaluate_gfe_ppdr_threshold(
     provider_bill_days: Dict[str, date] = {}
     for item in gfe_items:
         provider = str(item.get("provider_id") or item.get("npi") or "default_provider").strip() or "default_provider"
-        cpt = str(item.get("cpt_code") or item.get("code") or "").strip().upper()
+        cpt = str(item.get("cpt_code") or item.get("code") or item.get("cpt") or item.get("hcpcs") or item.get("cpt_hcpcs") or "").strip().upper()
         cents = _cents(item.get("estimated_cents", item.get("estimated_amount", 0)), "gfe.estimated")
         gfe_totals[provider] = gfe_totals.get(provider, 0) + cents
         gfe_cpts.setdefault(provider, set()).add(cpt)
@@ -68,7 +68,7 @@ def evaluate_gfe_ppdr_threshold(
     billed_totals: Dict[str, int] = {}
     for line in claim_lines:
         provider = str(line.get("provider_id") or line.get("npi") or "default_provider").strip() or "default_provider"
-        cpt = str(line.get("cpt_code") or line.get("code") or "").strip().upper()
+        cpt = str(line.get("cpt_code") or line.get("code") or line.get("cpt") or line.get("hcpcs") or line.get("cpt_hcpcs") or "").strip().upper()
         if line.get("initial_bill_date"):
             bill_day = _parse_iso_date(line["initial_bill_date"], "initial_bill_date")
             prev = provider_bill_days.get(provider)
