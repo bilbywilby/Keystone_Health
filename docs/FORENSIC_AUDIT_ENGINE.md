@@ -47,3 +47,14 @@ python3 -m unittest discover -s tests -v
 > **Note:** Set `MED_AUDIT_HMAC_SALT` in your environment for persistent deterministic PII tokens across restarts. If unset, a secure random 32-byte salt is generated per process.
 
 *Disclaimer: This tool provides forensic billing audit automation and informational dispute letter templates. It is not legal advice; consult a licensed attorney for legal representation.*
+
+## Real-World Reference Data, Project BLACKBOX & Android Bridge
+
+- **Reference Datasets (`data/reference/`)**:
+  - `pa_rating_areas_and_counties.json`: All 67 Pennsylvania counties mapped to `RA1`–`RA9` with major regional hospital systems and 501(c)(3) status.
+  - `mpfs_2026_common_cpt_benchmarks.json`: Auto-populated by `ForensicAuditEngine.audit()` when `cpt_code` is provided and `mpfs_benchmark_amount == 0.00`.
+  - `carc_rarc_reference.json` & `pa_regulatory_resources.json`: X12 835 CARC/RARC strategic-denial reference and PA/Federal filing portals (`GET /api/reference` and Tab 6 in the Web UI).
+- **Project BLACKBOX (`src/med_audit/blackbox.py`)**:
+  - Reconstructs chronological document timelines, detects `balance_inflation` and `uncredited_payment` contradictions, flags missing EOB/FAP/ABN/QPA records, and scores confidence under an explicit non-legal-determination guardrail (`POST /api/blackbox` or `python3 run_app.py --blackbox <file.json>`).
+- **Android Kotlin Layer (`keystone-health-ui/ui/audit/`)**:
+  - `PaAuditBridgeRepository.kt`, `AuditViewModel.kt` (`StateFlow<AuditUiState>`), `SynchronizedClaimAuditDetailSheet`, and `AuditViewModelTest.kt`.

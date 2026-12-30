@@ -33,6 +33,7 @@
       <button class="tab-btn" data-tab="report" type="button">3. Audit Report &amp; PII Log</button>
       <button class="tab-btn" data-tab="letters" type="button">4. Dispute Letters (A-1..D)</button>
       <button class="tab-btn" data-tab="config" type="button">5. Rules &amp; YAML Config</button>
+      <button class="tab-btn" data-tab="reference" type="button">6. PA Resources &amp; Reference</button>
     </nav>
 
     <!-- TAB 1: INTAKE FORM -->
@@ -391,6 +392,28 @@
         <div class="card">
           <h2>Active YAML Configuration (audit_rules.yaml)</h2>
           <pre id="yamlConfigView" class="code-block"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 6: PA RESOURCES & REFERENCE -->
+    <section id="tab-reference" class="tab-panel">
+      <div class="card-grid">
+        <div class="card">
+          <h2>PA &amp; Federal Advocacy Portals</h2>
+          <div id="resourcesList" class="findings-list"></div>
+        </div>
+        <div class="card">
+          <h2>PA ACA Rating Areas (All 67 Counties)</h2>
+          <div id="ratingAreasList" class="findings-list"></div>
+        </div>
+        <div class="card">
+          <h2>CARC / RARC Strategic Denial Reference</h2>
+          <div id="carcRefList" class="findings-list"></div>
+        </div>
+        <div class="card">
+          <h2>Common MPFS Reference Benchmarks (USD)</h2>
+          <div id="mpfsRefList" class="findings-list"></div>
         </div>
       </div>
     </section>

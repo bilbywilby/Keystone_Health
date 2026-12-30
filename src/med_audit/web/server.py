@@ -10,8 +10,10 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import urlparse
 
+from ..blackbox import parse_forensic_documents, reconstruct_timeline
 from ..engine import ForensicAuditEngine
 from ..intake import claim_from_mapping, parse_csv_claims, parse_json_claims
+from ..reference_data import load_all_reference_data
 from ..telemetry import TelemetryStore
 from ..templates import TEMPLATE_CATALOG, render_letter
 
@@ -138,6 +140,10 @@ def make_handler(app: AuditWebApp) -> type[BaseHTTPRequestHandler]:
                 self._send_json(HTTPStatus.OK, app.telemetry.query_aggregated())
                 return
 
+            if path == "/api/reference":
+                self._send_json(HTTPStatus.OK, load_all_reference_data())
+                return
+
             # Static asset serving
             rel = "index.html" if path in ("", "/") else path.lstrip("/")
             candidate = (STATIC_DIR / rel).resolve()
@@ -241,6 +247,19 @@ def make_handler(app: AuditWebApp) -> type[BaseHTTPRequestHandler]:
                         HTTPStatus.OK,
                         {"recorded": asdict(event), "summary": app.telemetry.query_aggregated()},
                     )
+                except Exception as exc:
+                    self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
+                return
+
+            if path == "/api/blackbox":
+                try:
+                    case_id = str(body.get("case_id") or "BLACKBOX-CASE").strip()
+                    raw_docs = body.get("documents", [])
+                    if not isinstance(raw_docs, list):
+                        raise ValueError("documents must be a list")
+                    docs = parse_forensic_documents(raw_docs)
+                    bb_report = reconstruct_timeline(case_id=case_id, documents=docs)
+                    self._send_json(HTTPStatus.OK, bb_report.to_dict())
                 except Exception as exc:
                     self._send_json(HTTPStatus.BAD_REQUEST, {"error": str(exc)})
                 return

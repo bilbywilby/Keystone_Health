@@ -142,6 +142,26 @@ class TestWebApi(unittest.TestCase):
         self.assertEqual(status, 200)
         self.assertEqual(json.loads(sum_raw)["total_events"], 1)
 
+        # Reference data & Project BLACKBOX endpoint
+        status, _, ref_raw = self._get("/api/reference")
+        self.assertEqual(status, 200)
+        ref_data = json.loads(ref_raw)
+        self.assertIn("pa_rating_areas", ref_data)
+        self.assertIn("mpfs_benchmarks", ref_data)
+
+        status, bb_res = self._post_json(
+            "/api/blackbox",
+            {
+                "case_id": "API-BB-1",
+                "documents": [
+                    {"doc_id": "B1", "doc_type": "bill", "event_date": "2026-10-01", "stated_balance": "500.00"},
+                    {"doc_id": "B2", "doc_type": "collection_notice", "event_date": "2026-10-15", "stated_balance": "650.00"},
+                ],
+            },
+        )
+        self.assertEqual(status, 200)
+        self.assertEqual(bb_res["contradictions"][0]["finding_type"], "balance_inflation")
+
     def test_not_found_and_bad_request(self) -> None:
         with self.assertRaises(HTTPError) as ctx:
             self._get("/api/does-not-exist")

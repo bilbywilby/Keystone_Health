@@ -432,12 +432,78 @@
       runSingleAudit(sample);
     });
 
-    // Fetch samples & config
+    // Fetch samples, config & reference datasets
     try {
-      const [samplesRes, cfgRes] = await Promise.all([
+      const [samplesRes, cfgRes, refRes] = await Promise.all([
         fetch("/api/samples"),
         fetch("/api/config"),
+        fetch("/api/reference"),
       ]);
+      if (refRes.ok) {
+        const refData = await refRes.json();
+        const resObj = refData.regulatory_resources || {};
+        const allRes = [...(resObj.pennsylvania_resources || []), ...(resObj.federal_resources || [])];
+        $("#resourcesList").innerHTML = allRes
+          .map(
+            (r) => `
+              <div class="finding-item sev-low">
+                <div class="finding-head">
+                  <strong>${escapeHtml(r.name)}</strong>
+                  <span class="citation">${escapeHtml(r.statute || "")}</span>
+                </div>
+                <p style="margin:4px 0;">${escapeHtml(r.purpose || "")}</p>
+                <a href="${escapeHtml(r.url)}" target="_blank" rel="noopener noreferrer" style="color:var(--accent);font-size:0.84rem;">${escapeHtml(r.url)}</a>
+              </div>
+            `
+          )
+          .join("");
+
+        const areas = (refData.pa_rating_areas && refData.pa_rating_areas.rating_areas) || {};
+        $("#ratingAreasList").innerHTML = Object.entries(areas)
+          .map(
+            ([ra, info]) => `
+              <div class="finding-item sev-low">
+                <div class="finding-head">
+                  <strong>${escapeHtml(ra)}: ${escapeHtml(info.label)}</strong>
+                  <span class="citation">${(info.counties || []).length} counties</span>
+                </div>
+                <div class="hint" style="margin:4px 0;">${(info.counties || []).map(escapeHtml).join(", ")}</div>
+              </div>
+            `
+          )
+          .join("");
+
+        const carcs = (refData.carc_rarc && refData.carc_rarc.carc_codes) || {};
+        $("#carcRefList").innerHTML = Object.entries(carcs)
+          .map(
+            ([code, info]) => `
+              <div class="finding-item sev-medium">
+                <div class="finding-head">
+                  <strong>${escapeHtml(code)}</strong>
+                  <span class="citation">${escapeHtml(info.strategic_risk || "")}</span>
+                </div>
+                <div>${escapeHtml(info.label || "")}</div>
+                <div class="hint" style="margin:4px 0 0;">${escapeHtml(info.guidance || "")}</div>
+              </div>
+            `
+          )
+          .join("");
+
+        const mpfs = (refData.mpfs_benchmarks && refData.mpfs_benchmarks.codes) || {};
+        $("#mpfsRefList").innerHTML = Object.entries(mpfs)
+          .map(
+            ([cpt, info]) => `
+              <div class="finding-item sev-low">
+                <div class="finding-head">
+                  <strong>CPT ${escapeHtml(cpt)}</strong>
+                  <span class="citation">$${escapeHtml(info.mpfs_usd)}</span>
+                </div>
+                <div class="hint" style="margin:0;">${escapeHtml(info.description || "")} (${escapeHtml(info.category || "")})</div>
+              </div>
+            `
+          )
+          .join("");
+      }
       if (samplesRes.ok) {
         const sData = await samplesRes.json();
         state.samples = sData.cases || [];

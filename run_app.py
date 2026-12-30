@@ -13,6 +13,7 @@ SRC_DIR = ROOT_DIR / "src"
 if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
+from med_audit.blackbox import parse_forensic_documents, reconstruct_timeline
 from med_audit.engine import ForensicAuditEngine, format_report_markdown
 from med_audit.intake import parse_csv_claims, parse_json_claims
 from med_audit.web.server import run_server
@@ -85,7 +86,21 @@ def main() -> int:
         default="json",
         help="CLI output format (default: json)",
     )
+    parser.add_argument(
+        "--blackbox",
+        type=Path,
+        default=None,
+        help="Run Project BLACKBOX timeline/contradiction reconstruction on a JSON document list",
+    )
     args = parser.parse_args()
+
+    if args.blackbox is not None:
+        raw = json.loads(args.blackbox.read_text(encoding="utf-8"))
+        case_id = str(raw.get("case_id", args.blackbox.stem)) if isinstance(raw, dict) else args.blackbox.stem
+        doc_list = raw.get("documents", []) if isinstance(raw, dict) else raw
+        report = reconstruct_timeline(case_id, parse_forensic_documents(doc_list))
+        print(json.dumps(report.to_dict(), indent=2))
+        return 0
 
     if args.cli is not None:
         return run_cli(args.cli, args.out_dir, output_format=args.format)
