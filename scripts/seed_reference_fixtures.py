@@ -62,17 +62,31 @@ def main() -> int:
         "99284": {"work_rvu": "2.74", "pe_rvu_nonfacility": "0.45", "pe_rvu_facility": "0.45", "mp_rvu": "0.35"},
         "99285": {"work_rvu": "4.00", "pe_rvu_nonfacility": "0.65", "pe_rvu_facility": "0.65", "mp_rvu": "0.48"},
     }
-    codes = {
-        "99212": {"description": "Office/outpatient visit est SF 10 min", "mpfs_usd": rest_pa_nonfac["99212"], "setting": "non_facility", **rvu["99212"]},
-        "99213": {"description": "Office/outpatient visit est low 20 min", "mpfs_usd": rest_pa_nonfac["99213"], "setting": "non_facility", **rvu["99213"]},
-        "99214": {"description": "Office/outpatient visit est mod 30 min", "mpfs_usd": rest_pa_nonfac["99214"], "setting": "non_facility", **rvu["99214"]},
-        "99215": {"description": "Office/outpatient visit est high 40 min", "mpfs_usd": rest_pa_nonfac["99215"], "setting": "non_facility", **rvu["99215"]},
-        "99281": {"description": "ED visit level 1 (may require physician/QHP)", "mpfs_usd": rest_pa_nonfac["99281"], "setting": "facility", **rvu["99281"]},
-        "99282": {"description": "ED visit level 2 straightforward MDM", "mpfs_usd": rest_pa_nonfac["99282"], "setting": "facility", **rvu["99282"]},
-        "99283": {"description": "ED visit level 3 low MDM", "mpfs_usd": rest_pa_nonfac["99283"], "setting": "facility", **rvu["99283"]},
-        "99284": {"description": "ED visit level 4 moderate MDM", "mpfs_usd": rest_pa_nonfac["99284"], "setting": "facility", **rvu["99284"]},
-        "99285": {"description": "ED visit level 5 high MDM", "mpfs_usd": rest_pa_nonfac["99285"], "setting": "facility", **rvu["99285"]},
+    codes = {}
+    desc = {
+        "99212": ("Office/outpatient visit est SF 10 min", "non_facility"),
+        "99213": ("Office/outpatient visit est low 20 min", "non_facility"),
+        "99214": ("Office/outpatient visit est mod 30 min", "non_facility"),
+        "99215": ("Office/outpatient visit est high 40 min", "non_facility"),
+        "99281": ("ED visit level 1 (may require physician/QHP)", "facility"),
+        "99282": ("ED visit level 2 straightforward MDM", "facility"),
+        "99283": ("ED visit level 3 low MDM", "facility"),
+        "99284": ("ED visit level 4 moderate MDM", "facility"),
+        "99285": ("ED visit level 5 high MDM", "facility"),
     }
+    for cpt in ["99212","99213","99214","99215","99281","99282","99283","99284","99285"]:
+        d, setting = desc[cpt]
+        e = dict(rvu[cpt])
+        # backward/forward-compatible PE aliases
+        e["pe_rvu"] = e["pe_rvu_nonfacility"]
+        e["non_facility_pe_rvu"] = e["pe_rvu_nonfacility"]
+        e["facility_pe_rvu"] = e["pe_rvu_facility"]
+        codes[cpt] = {
+            "description": d,
+            "mpfs_usd": rest_pa_nonfac[cpt],
+            "setting": setting,
+            **e,
+        }
 
     targets = [
         (REF / "pa_rating_areas_and_counties.json", {
