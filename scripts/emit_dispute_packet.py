@@ -38,6 +38,7 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--ncci-db", type=Path, default=None, help="Optional SQLite CMS NCCI PTP index DB")
     p.add_argument("--ncci-setting", choices=["practitioner", "hospital"], default="practitioner", help="NCCI PTP setting")
     p.add_argument("--sign-manifest-env", default="", help="Env var containing hex Ed25519 seed for manifest signing")
+    p.add_argument("--signing-key-id", default="", help="Optional key_id metadata written into manifest signature sidecar")
     args = p.parse_args(argv)
 
     salt_val = os.environ.get(args.salt_env, "")
@@ -108,6 +109,21 @@ def main(argv: list[str] | None = None) -> int:
                 ))
             line_inputs = rebuilt
 
+        gfe_drift_summary = None
+        if estimates or claim_lines:
+            from med_audit.gfe_drift_audit import compute_gfe_drift
+            gfe_lines = [(x.code, int((x.expected_amount * 100).to_integral_value())) for x in estimates]
+            billed_lines = [(x.code, int((x.billed_amount * 100).to_integral_value())) for x in claim_lines]
+            drifts = compute_gfe_drift(gfe_lines, billed_lines)
+            gfe_drift_summary = {
+                "line_count": len(drifts),
+                "over_gfe_count": sum(1 for d in drifts if d.status == "OVER_GFE"),
+                "under_gfe_count": sum(1 for d in drifts if d.status == "UNDER_GFE"),
+                "unestimated_count": sum(1 for d in drifts if d.status == "UNESTIMATED"),
+                "unbilled_count": sum(1 for d in drifts if d.status == "UNBILLED"),
+                "total_delta_cents": sum(d.delta_cents for d in drifts),
+            }
+
         records = compile_dispute_packet(
             packet_id=f"pkt_{claim_id}",
             created_utc=args.created_utc,
@@ -120,6 +136,7 @@ def main(argv: list[str] | None = None) -> int:
             baseline_hashes={"pfs_sha256":"sha256:"+"0"*64,"ncci_sha256":"sha256:"+"0"*64,"cash_table_sha256":"sha256:"+"0"*64},
             lines=line_inputs,
             ncci_summary=ncci_summary,
+            gfe_drift_summary=gfe_drift_summary,
         )
     else:
         if args.report_json is None:
@@ -153,7 +170,7 @@ def main(argv: list[str] | None = None) -> int:
                 raise SystemExit(str(exc))
             if not seed_hex:
                 raise SystemExit("signing seed env var is missing or empty")
-        bundle = write_dispute_packet_bundle(str(args.bundle_dir), records, signing_seed_hex=seed_hex)
+        bundle = write_dispute_packet_bundle(str(args.bundle_dir), records, signing_seed_hex=seed_hex, signing_key_id=(args.signing_key_id or None))
         out_path = out_path or (args.bundle_dir / "dispute_packet.jsonl")
     if out_path:
         write_dispute_packet_jsonl(str(out_path), records)

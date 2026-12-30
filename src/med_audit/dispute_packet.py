@@ -187,6 +187,17 @@ def evaluate_line_ncci_bundles(
         from .ncci_ptp_index import check_pair
     except Exception:
         from med_audit.ncci_ptp_index import check_pair  # type: ignore
+    # quick readability probe
+    try:
+        import sqlite3 as _sqlite3
+        _conn = _sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
+        _conn.execute("SELECT name FROM sqlite_master LIMIT 1").fetchone()
+        _conn.close()
+    except Exception:
+        return lines, {
+            "enabled": True, "db_unreadable": True, "bundled_pair_count": 0, "bypassed_pair_count": 0,
+            "unresolved_bundled_count": 0, "override_modifiers_present": [],
+        }
 
     line_entries: list[dict[str, Any]] = []
     for idx, line in enumerate(lines):
@@ -199,41 +210,51 @@ def evaluate_line_ncci_bundles(
 
     bundled_pair_count = bypassed_pair_count = unresolved_bundled_count = 0
     all_overrides: set[str] = set()
-    for i in range(len(line_entries)):
-        a = line_entries[i]
-        all_overrides.update(a["override_modifiers"])
-        if not a["code"] or not a["dos"]:
-            continue
-        for j in range(i + 1, len(line_entries)):
-            b = line_entries[j]
-            if not b["code"] or b["dos"] != a["dos"]:
+    dos_missing_line_count = 0
+    for entry in line_entries:
+        if entry["code"] and not entry["dos"]:
+            dos_missing_line_count += 1
+    try:
+        for i in range(len(line_entries)):
+            a = line_entries[i]
+            all_overrides.update(a["override_modifiers"])
+            if not a["code"] or not a["dos"]:
                 continue
-            combined_mods = set(a["modifiers"]) | set(b["modifiers"])
-            result = check_pair(db_path=db_path, code_a=a["code"], code_b=b["code"],
-                                dos_yyyymmdd=a["dos"], setting=setting, modifiers=combined_mods)
-            if not result.get("bundled"):
-                continue
-            for match in result.get("matches", []):
-                bypassed = bool(match.get("modifier_bypassed"))
-                active_overrides = sorted(combined_mods & NCCI_OVERRIDE_MODIFIERS)
-                finding = {
-                    "peer_index": j, "peer_code": b["code"], "col1": match["col1"], "col2": match["col2"],
-                    "effective_date": match["effective_date"], "deletion_date": match["deletion_date"],
-                    "modifier_ind": match["modifier_ind"], "version": match["version"],
-                    "override_modifiers_present": active_overrides,
-                    "modifier_bypassed": bypassed,
-                    "status": "BYPASSED_BY_MODIFIER" if bypassed else "BUNDLED_UNRESOLVED",
-                }
-                a["findings"].append(finding)
-                peer_finding = dict(finding)
-                peer_finding["peer_index"] = i
-                peer_finding["peer_code"] = a["code"]
-                b["findings"].append(peer_finding)
-                bundled_pair_count += 1
-                if bypassed:
-                    bypassed_pair_count += 1
-                else:
-                    unresolved_bundled_count += 1
+            for j in range(i + 1, len(line_entries)):
+                b = line_entries[j]
+                if not b["code"] or b["dos"] != a["dos"]:
+                    continue
+                combined_mods = set(a["modifiers"]) | set(b["modifiers"])
+                result = check_pair(db_path=db_path, code_a=a["code"], code_b=b["code"],
+                                    dos_yyyymmdd=a["dos"], setting=setting, modifiers=combined_mods)
+                if not result.get("bundled"):
+                    continue
+                for match in result.get("matches", []):
+                    bypassed = bool(match.get("modifier_bypassed"))
+                    active_overrides = sorted(combined_mods & NCCI_OVERRIDE_MODIFIERS)
+                    finding = {
+                        "peer_index": j, "peer_code": b["code"], "col1": match["col1"], "col2": match["col2"],
+                        "effective_date": match["effective_date"], "deletion_date": match["deletion_date"],
+                        "modifier_ind": match["modifier_ind"], "version": match["version"],
+                        "override_modifiers_present": active_overrides,
+                        "modifier_bypassed": bypassed,
+                        "status": "BYPASSED_BY_MODIFIER" if bypassed else "BUNDLED_UNRESOLVED",
+                    }
+                    a["findings"].append(finding)
+                    peer_finding = dict(finding)
+                    peer_finding["peer_index"] = i
+                    peer_finding["peer_code"] = a["code"]
+                    b["findings"].append(peer_finding)
+                    bundled_pair_count += 1
+                    if bypassed:
+                        bypassed_pair_count += 1
+                    else:
+                        unresolved_bundled_count += 1
+    except Exception:
+        return lines, {
+            "enabled": True, "db_unreadable": True, "bundled_pair_count": 0, "bypassed_pair_count": 0,
+            "unresolved_bundled_count": 0, "override_modifiers_present": sorted(all_overrides),
+        }
 
     annotated: list[dict[str, Any]] = []
     for line, entry in zip(lines, line_entries):
@@ -249,6 +270,7 @@ def evaluate_line_ncci_bundles(
         "bypassed_pair_count": bypassed_pair_count,
         "unresolved_bundled_count": unresolved_bundled_count,
         "override_modifiers_present": sorted(all_overrides),
+        "dos_missing_line_count": dos_missing_line_count,
     }
     return annotated, summary
 
@@ -442,6 +464,7 @@ def compile_dispute_packet(
     lines: Sequence[DisputeLineInput],
     status: str = "DRAFTED",
     ncci_summary: Mapping[str, Any] | None = None,
+    gfe_drift_summary: Mapping[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """Compile a deterministic, HMAC-scrubbed dispute packet (header + lines)."""
     if rating_area not in VALID_RATING_AREAS:
@@ -545,6 +568,8 @@ def compile_dispute_packet(
     }
     if ncci_summary is not None:
         header["ncci_summary"] = dict(ncci_summary)
+    if gfe_drift_summary is not None:
+        header["gfe_drift_summary"] = dict(gfe_drift_summary)
 
     return [header, *line_records]
 
@@ -735,6 +760,7 @@ def compile_from_audit_report(
             ))
         line_inputs = rebuilt
 
+    gfe_drift_summary = report.get("gfe_drift_summary") if isinstance(report.get("gfe_drift_summary"), Mapping) else None
     records = compile_dispute_packet(
         packet_id=pid,
         created_utc=created_utc,
@@ -748,6 +774,7 @@ def compile_from_audit_report(
         lines=line_inputs,
         status="DRAFTED",
         ncci_summary=ncci_summary,
+        gfe_drift_summary=gfe_drift_summary,
     )
     return records
 
@@ -836,6 +863,15 @@ def render_cover_letter(records: Sequence[Mapping[str, Any]]) -> str:
         out.append(f"- Bypassed pairs: {ncci_summary.get('bypassed_pair_count', 0)}")
         out.append(f"- Unresolved bundled pairs: {ncci_summary.get('unresolved_bundled_count', 0)}")
         out.append(f"- Override modifiers present: {', '.join(ncci_summary.get('override_modifiers_present') or [])}")
+    drift = header.get("gfe_drift_summary") if isinstance(header.get("gfe_drift_summary"), dict) else None
+    if drift:
+        out.append("")
+        out.append("## GFE Drift Summary")
+        out.append(f"- Line count: {drift.get('line_count', 0)}")
+        out.append(f"- Over-GFE count: {drift.get('over_gfe_count', 0)}")
+        out.append(f"- Unestimated count: {drift.get('unestimated_count', 0)}")
+        out.append(f"- Unbilled count: {drift.get('unbilled_count', 0)}")
+        out.append(f"- Total delta cents: {drift.get('total_delta_cents', 0)}")
     out.append("")
     out.append("## Notes")
     out.append("- Benchmarks use CMS RVU26A/GPCI/MPFS anchors as configured; verify reference freshness before external use.")
