@@ -203,7 +203,11 @@ def load_benchmark_context() -> dict[str, Any]:
                 ra_norm = str(ra).strip().upper()
                 for cpt, val in codes.items():
                     code = str(cpt).strip().upper()
-                    if code:
+                    if not code:
+                        continue
+                    if isinstance(val, dict):
+                        val = val.get("mpfs_usd", val.get("amount", val.get("non_facility_fee")))
+                    if val is not None:
                         rating_area_table.setdefault(inferred, {}).setdefault(ra_norm, {})[code] = val
             return
         for yk, areas in raw.items():
@@ -216,7 +220,11 @@ def load_benchmark_context() -> dict[str, Any]:
                 ra_norm = str(ra).strip().upper()
                 for cpt, val in codes.items():
                     code = str(cpt).strip().upper()
-                    if code:
+                    if not code:
+                        continue
+                    if isinstance(val, dict):
+                        val = val.get("mpfs_usd", val.get("amount", val.get("non_facility_fee")))
+                    if val is not None:
                         rating_area_table.setdefault(year, {}).setdefault(ra_norm, {})[code] = val
 
     _ingest_rating_area_table(ref.get("rating_area_benchmarks"))

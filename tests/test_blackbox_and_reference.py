@@ -67,7 +67,7 @@ class TestBlackboxAndReference(unittest.TestCase):
         self.assertEqual(len(set(counties)), 67)
 
     def test_mpfs_auto_lookup_in_engine(self) -> None:
-        self.assertEqual(lookup_mpfs_benchmark("99284"), Decimal("124.50"))
+        self.assertEqual(lookup_mpfs_benchmark("99284"), Decimal("116.36"))
         engine = ForensicAuditEngine()
         raw = RawClaimInput(
             case_id="MPFS-AUTO-1",
@@ -78,7 +78,7 @@ class TestBlackboxAndReference(unittest.TestCase):
             demanded_amount=Decimal("600.00"),
         )
         report, _ = engine.audit(raw)
-        self.assertEqual(report.financial_summary["mpfs_benchmark_amount"], "124.50")
+        self.assertEqual(report.financial_summary["mpfs_benchmark_amount"], "116.36")
         ids = {f.rule_id for f in report.findings}
         self.assertIn("variance_mpfs_critical_overcharge", ids)
         self.assertIn("variance_mpfs_markup_outlier", ids)
