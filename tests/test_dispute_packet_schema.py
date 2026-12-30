@@ -195,5 +195,34 @@ class DisputePacketSchemaTest(unittest.TestCase):
                     self.assertFalse((out / "packet.json").exists())
 
 
+    def test_mrf_json_adds_provenance(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="kh_pkt_mrf_") as td:
+            td = Path(td)
+            inp = td / "case.json"
+            mrf = td / "mrf.json"
+            inp.write_text(json.dumps({
+                "case_id": "CASE-MRF",
+                "created_at_utc": "2026-01-01T00:00:00Z",
+                "npi": "1234567890",
+                "gfe_total_cents": 95000,
+                "line_items": [
+                    {"cpt_hcpcs": "99213", "billed_cents": 30000, "cash_cents": 10000, "npi": "1234567890"},
+                ],
+            }, sort_keys=True) + "\n", encoding="utf-8")
+            mrf.write_text(json.dumps([{"code":"99213","cash_cents":10000}]) + "\n", encoding="utf-8")
+            out = td / "out"
+            proc = subprocess.run([sys.executable, str(COMPILER), "--input", str(inp), "--out-dir", str(out), "--case-id", "CASE-MRF", "--mrf-json", str(mrf)], capture_output=True, text=True)
+            self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+            summary = json.loads((out / "dispute_summary.json").read_text())
+            packet = json.loads((out / "packet.json").read_text())
+            self.assertIn("mrf_provenance", summary)
+            self.assertEqual(summary["mrf_provenance"]["row_count"], 1)
+            self.assertEqual(len(summary["mrf_provenance"]["snapshot_sha256"]), 64)
+            self.assertEqual(packet["mrf_provenance"]["snapshot_sha256"], summary["mrf_provenance"]["snapshot_sha256"])
+            names = [l.split("  ", 1)[1] for l in (out / "MANIFEST.sha256").read_text().strip().splitlines()]
+            self.assertEqual(names, sorted(names))
+            self.assertIn("dispute_summary.json", names)
+
+
 if __name__ == "__main__":
     unittest.main()
