@@ -14,6 +14,8 @@ GFE_PPDR_FILING_WINDOW_DAYS = 120  # 45 CFR 149.620(b)(1)(i)
 
 
 def _cents(v: Any, field: str) -> int:
+    if isinstance(v, bool):
+        raise ValueError(f"{field} must not be boolean")
     if isinstance(v, int):
         return v
     if isinstance(v, str) and v.strip():
@@ -43,8 +45,12 @@ def evaluate_gfe_ppdr_threshold(
     evaluation_date: str | date | None = None,
     filing_window_days: int = GFE_PPDR_FILING_WINDOW_DAYS,
 ) -> Dict[str, Any]:
+    if isinstance(threshold_cents, bool) or not isinstance(threshold_cents, int):
+        raise ValueError("threshold_cents must be an integer")
     if threshold_cents < 0:
         raise ValueError("threshold_cents must be non-negative")
+    if isinstance(filing_window_days, bool) or not isinstance(filing_window_days, int):
+        raise ValueError("filing_window_days must be an integer")
     if filing_window_days < 0:
         raise ValueError("filing_window_days must be non-negative")
 
@@ -73,7 +79,9 @@ def evaluate_gfe_ppdr_threshold(
             provider_bill_days[provider] = bill_day if prev is None else min(prev, bill_day)
 
     billed_totals: Dict[str, int] = {}
-    for line in claim_lines:
+    for idx, line in enumerate(claim_lines):
+        if not isinstance(line, dict):
+            raise ValueError(f"claim_lines[{idx}] must be an object")
         provider = str(line.get("provider_id") or line.get("npi") or "default_provider").strip() or "default_provider"
         cpt = str(line.get("cpt_code") or line.get("code") or line.get("cpt") or line.get("hcpcs") or line.get("cpt_hcpcs") or "").strip().upper()
         if line.get("initial_bill_date"):
