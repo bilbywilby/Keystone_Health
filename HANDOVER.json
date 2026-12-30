@@ -103,15 +103,15 @@
   "forensic_audit_engine": {
     "schema_version": "1.0.0",
     "release_tag": "v0.1.0-beta",
-    "generated_at": "2026-12-25T17:51:40-05:00",
+    "generated_at": "2026-12-30T05:50:08-05:00",
     "repository": {
       "name": "Keystone_Health",
       "visibility": "PUBLIC",
       "remote_url": "https://github.com/bilbywilby/Keystone_Health.git",
       "local_path": "/data/user/0/ai.antigem/files/home/.gemini/antigravity-cli/scratch/Keystone_Health",
-      "branch": "feat/forensic-audit-engine",
-      "base_commit": "ff5a74d59125d4d7d1f14e6a209035351f695bc9",
-      "working_tree_status": "clean_pushed_beta"
+      "branch": "main",
+      "base_commit": "0144859",
+      "working_tree_status": "clean_on_main"
     },
     "runtime": {
       "python_version": "3.14.10",
@@ -131,7 +131,9 @@
         "src/med_audit/engine.py",
         "src/med_audit/templates.py",
         "src/med_audit/text_security.py",
-        "src/med_audit/telemetry.py"
+        "src/med_audit/telemetry.py",
+        "src/med_audit/reference_data.py",
+        "src/med_audit/blackbox.py"
       ],
       "registered_rule_handlers": [
         "fdcpa_compliance",
@@ -162,7 +164,23 @@
       "cli_entrypoint": "run_app.py",
       "sample_data": [
         "data/sample_cases.json",
-        "data/sample_claims.csv"
+        "data/sample_claims.csv",
+        "data/sample_blackbox_timeline.json",
+        "data/reference/pa_rating_areas_and_counties.json",
+        "data/reference/mpfs_2026_common_cpt_benchmarks.json",
+        "data/reference/carc_rarc_reference.json",
+        "data/reference/pa_regulatory_resources.json",
+        "data/reference/fpl_2026_guidelines.json"
+      ],
+      "scripts_and_ci": [
+        "scripts/antigravity_expand.sh",
+        ".github/workflows/forensic-audit-ci.yml"
+      ],
+      "android_bridge_layer": [
+        "keystone-health-ui/ui/audit/PaAuditBridgeRepository.kt",
+        "keystone-health-ui/ui/audit/AuditViewModel.kt",
+        "keystone-health-ui/ui/audit/ClaimAuditDetailSheet.kt",
+        "keystone-health-ui/app/src/test/kotlin/com/keystone/health/ui/audit/AuditViewModelTest.kt"
       ],
       "documentation": [
         "docs/FORENSIC_AUDIT_ENGINE.md"
@@ -183,10 +201,13 @@
     },
     "verification": {
       "test_command": "PYTHONPATH=src python3 -m unittest discover -s tests -v",
-      "tests_passed": 30,
+      "manifest_command": "python3 scripts/verify_manifest.py .",
+      "manifest_verified_files": 4419,
+      "full_suite_tests_passed": 309,
+      "med_audit_tests_passed": 36,
       "tests_failed": 0,
-      "last_run_seconds": 0.665,
       "test_files": [
+        "tests/test_blackbox_and_reference.py",
         "tests/test_config_and_intake.py",
         "tests/test_engine_and_templates.py",
         "tests/test_rules.py",
@@ -196,11 +217,6 @@
         "tests/test_web_api.py"
       ]
     },
-    "open_backlog": [
-      {
-        "id": "blackbox_forensic_reconstruction",
-        "description": "Optional Project BLACKBOX chronological timeline/contradiction reconstruction module"
-      }
-    ]
+    "open_backlog": []
   }
 }

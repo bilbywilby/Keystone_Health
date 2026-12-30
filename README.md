@@ -86,14 +86,28 @@ This repository folds several Keystone projects (each keeps its own history/buil
 | Area | Path | What it is |
 | --- | --- | --- |
 | Domain contract | `core/domain/`, `core/data/` | Pure-JVM PA Medicaid/region/denial types & rules |
-| Audit engine (Python) | `src/`, `tests/`, `fixtures/` | PII-safe schema, multi-statute audit engine, fixtures |
-| Android app | `keystone-health-ui/` | Material 3 audit UI (Compose) |
+| Audit engine (Python) | `src/med_audit/`, `tests/`, `config/` | Zero-dependency forensic audit engine, HMAC-SHA256 PII sanitizer, 9 rule handlers, Project BLACKBOX, and Husky Web App |
+| Android app | `keystone-health-ui/` | Material 3 audit UI (Compose) + `PaAuditBridgeRepository` / `AuditViewModel` |
 | Mini apps | `keystone-mini-apps/` | Signed AntiGem patient-workflow mini apps |
-| Data / references | `data/`, `Keystone_Health_downloadable_files/` | Reference data and downloadable materials |
+| Data / references | `data/reference/`, `data/sample_*` | 67 PA counties (RA1–RA9 + FIPS), MPFS CPT benchmarks, CARC/RARC codes, 2026 FPL thresholds, PA/Federal portals |
 | Folded sources | `keystone_health_beta/`, `Pennsylvania_Health_Insurance_*`, etc. | Folded source repos (see tree) |
-| Scripts | `scripts/` | Verify, download/unpack, release helpers |
+| Scripts | `scripts/` | `antigravity_expand.sh`, `verify_manifest.py`, `regen_manifest.py`, download/unpack, release helpers |
 
-More: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/INDEX.md`](docs/INDEX.md)
+More: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) · [`docs/INDEX.md`](docs/INDEX.md) · [`docs/FORENSIC_AUDIT_ENGINE.md`](docs/FORENSIC_AUDIT_ENGINE.md)
+
+## Quick Start (Forensic Audit Engine & Web App)
+
+```bash
+# One-stop verification, capability map, and live demos
+sh scripts/antigravity_expand.sh .
+
+# Launch the interactive Web App (http://127.0.0.1:8765)
+python3 run_app.py --port 8765
+
+# Run headless Markdown audit or Project BLACKBOX reconstruction
+python3 run_app.py --cli data/sample_cases.json --format markdown
+python3 run_app.py --blackbox data/sample_blackbox_timeline.json
+```
 
 ## Documentation
 
