@@ -274,6 +274,8 @@ def build_packet(inp: Path, out: Path, case_id_arg: str = "", *, gfe_items: List
         "disclaimer": summary["disclaimer"],
         "payload_redacted": redacted,
     }
+    if gfe_ppdr_detail is not None:
+        packet["gfe_ppdr_detail"] = gfe_ppdr_detail
 
     out.mkdir(parents=True, exist_ok=True)
     atomic_write_bytes(out / "packet.json", json_bytes(packet))

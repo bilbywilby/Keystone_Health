@@ -82,6 +82,8 @@ class DisputePacketSchemaTest(unittest.TestCase):
             self.assertEqual(detail["statute"], "45 CFR 149.620")
             self.assertTrue(detail["ppdr_eligible"])
             self.assertEqual(detail["providers"]["prov_a"]["filing_window"]["status"], "WITHIN_WINDOW")
+            packet = json.loads((out / "packet.json").read_text())
+            self.assertEqual(packet["gfe_ppdr_detail"]["statute"], "45 CFR 149.620")
 
 
 if __name__ == "__main__":
