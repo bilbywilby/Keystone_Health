@@ -204,6 +204,9 @@ class RawClaimInput:
     sol_tolling_days: int = 0
     post_default_payment_or_ack: bool = False
     notes: str = ""
+    # Benchmark context (optional; enables plan-year/RA precedence resolver)
+    plan_year: int = 0
+    rating_area: str = ""
 
 
 @dataclass
@@ -277,6 +280,9 @@ class SanitizedClaim:
     sol_tolling_days: int = 0
     post_default_payment_or_ack: bool = False
     notes: str = ""
+    # Benchmark context (optional; enables plan-year/RA precedence resolver)
+    plan_year: int = 0
+    rating_area: str = ""
 
 
 @dataclass

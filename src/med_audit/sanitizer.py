@@ -143,6 +143,8 @@ class PiiSanitizer:
             sol_tolling_days=raw.sol_tolling_days,
             post_default_payment_or_ack=raw.post_default_payment_or_ack,
             notes=raw.notes,
+            plan_year=raw.plan_year,
+            rating_area=raw.rating_area,
         )
 
         identity = LetterIdentityContext(

@@ -68,9 +68,24 @@ class ForensicAuditEngine:
     ) -> tuple[AuditReport, LetterIdentityContext]:
         """Sanitize PII, execute registered rules, and compute risk & overcharge report."""
         if raw_claim.mpfs_benchmark_amount == ZERO and raw_claim.cpt_code:
-            looked_up = lookup_mpfs_benchmark(raw_claim.cpt_code)
-            if looked_up > ZERO:
-                raw_claim.mpfs_benchmark_amount = looked_up
+            # Backward-compatible auto-lookup: preserve existing flat MPFS behavior.
+            # Plan-year/RA-aware precedence is available via resolve_line_benchmark()
+            # when rating_area/GPCI tables are supplied.
+            plan_year = raw_claim.plan_year if raw_claim.plan_year in (2026, 2027) else 0
+            rating_area = (raw_claim.rating_area or "").strip() or None
+            if plan_year and rating_area:
+                res = resolve_benchmark_reference(
+                    cpt_code=raw_claim.cpt_code,
+                    plan_year=plan_year,
+                    rating_area=rating_area,
+                    explicit_benchmark=None,
+                )
+                if res.amount > ZERO:
+                    raw_claim.mpfs_benchmark_amount = res.amount
+            if raw_claim.mpfs_benchmark_amount == ZERO:
+                looked_up = lookup_mpfs_benchmark(raw_claim.cpt_code)
+                if looked_up > ZERO:
+                    raw_claim.mpfs_benchmark_amount = looked_up
 
         sanitized_result = self.sanitizer.sanitize(raw_claim)
         s_claim = sanitized_result.sanitized_claim
