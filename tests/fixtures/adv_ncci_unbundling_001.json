@@ -1,0 +1,13 @@
+{
+  "claim_id": "ADV-NCCI-001",
+  "rating_area": "RA3",
+  "coverage_context": "SELF_PAY_CASH",
+  "service_date": "2026-06-15",
+  "pos": "22",
+  "is_facility": true,
+  "lines": [
+    {"line_id": 1, "cpt": "45380", "modifiers": [], "units": 1, "billed_amount": "3200.00", "posted_cash_price": "2100.00"},
+    {"line_id": 2, "cpt": "45385", "modifiers": ["59"], "units": 1, "billed_amount": "2850.00", "posted_cash_price": "1900.00"},
+    {"line_id": 3, "cpt": "99285", "modifiers": ["25", "59"], "units": 1, "billed_amount": "1650.00", "posted_cash_price": "950.00"}
+  ]
+}

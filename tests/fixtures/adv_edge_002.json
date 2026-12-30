@@ -1,0 +1,13 @@
+{
+  "claim_id": "ADV-EDGE-002",
+  "rating_area": "RA9",
+  "coverage_context": "UNKNOWN",
+  "service_date": "2026-09-01",
+  "pos": "23",
+  "is_facility": true,
+  "lines": [
+    {"line_id": 1, "cpt": "70553", "modifiers": [], "units": -1, "billed_amount": "-4100.00", "posted_cash_price": "1200.00"},
+    {"line_id": 2, "cpt": "70553", "modifiers": ["26"], "units": 1, "billed_amount": "1800.00", "posted_cash_price": "420.00"},
+    {"line_id": 3, "cpt": "99999", "modifiers": [], "units": 1, "billed_amount": "950.00", "posted_cash_price": null}
+  ]
+}

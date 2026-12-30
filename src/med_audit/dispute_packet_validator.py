@@ -223,3 +223,25 @@ def validate_jsonl_lines(lines: list[str], *, verify_hashes: bool = True) -> Val
 def validate_packet_file(path: Path, *, verify_hashes: bool = True) -> ValidationReport:
     lines = path.read_text(encoding="utf-8").splitlines()
     return validate_jsonl_lines(lines, verify_hashes=verify_hashes)
+
+
+def main(argv: list[str] | None = None) -> int:
+    import argparse
+
+    p = argparse.ArgumentParser(description="Validate a dispute_packet.jsonl file")
+    p.add_argument("path", type=Path, help="Path to dispute_packet.jsonl")
+    p.add_argument("--no-verify-hashes", action="store_true", help="Skip line_sha256 verification")
+    args = p.parse_args(argv)
+    report = validate_packet_file(args.path, verify_hashes=not args.no_verify_hashes)
+    out = {
+        "ok": report.ok,
+        "header_count": report.header_count,
+        "line_dispute_count": report.line_dispute_count,
+        "errors": [{"line_no": e.line_no, "code": e.code, "message": e.message} for e in report.errors],
+    }
+    print(json.dumps(out, indent=2))
+    return 0 if report.ok else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

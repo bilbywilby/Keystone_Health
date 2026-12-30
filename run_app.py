@@ -17,12 +17,16 @@ from med_audit.blackbox import parse_forensic_documents, reconstruct_timeline
 from med_audit.engine import ForensicAuditEngine, format_report_markdown
 from med_audit.intake import parse_csv_claims, parse_json_claims
 from med_audit.web.server import run_server
+from med_audit.dispute_packet import compile_from_audit_report, write_dispute_packet_jsonl
 
 
 def run_cli(
     input_path: Path,
     out_dir: Path | None = None,
     output_format: str = "json",
+    emit_dispute_packet: bool = False,
+    coverage_context: str = "SELF_PAY_CASH",
+    packet_salt: bytes | None = None,
 ) -> int:
     """Run forensic audit on a JSON or CSV claim file from the command line."""
     content = input_path.read_text(encoding="utf-8")
@@ -36,12 +40,13 @@ def run_cli(
     markdown_blocks = []
     for raw in claims:
         report, letters = engine.generate_letters(raw)
-        summary.append(report.to_dict())
+        report_dict = report.to_dict()
+        summary.append(report_dict)
         markdown_blocks.append(format_report_markdown(report))
         if out_dir is not None:
             out_dir.mkdir(parents=True, exist_ok=True)
             (out_dir / f"{report.case_id}_report.json").write_text(
-                json.dumps(report.to_dict(), indent=2),
+                json.dumps(report_dict, indent=2),
                 encoding="utf-8",
             )
             (out_dir / f"{report.case_id}_summary.md").write_text(
@@ -54,6 +59,17 @@ def run_cli(
                     letter["markdown"],
                     encoding="utf-8",
                 )
+            if emit_dispute_packet:
+                salt = packet_salt or b"keystone-local-default-salt"
+                records = compile_from_audit_report(
+                    report_dict,
+                    created_utc=str(report.audit_date) + "T00:00:00Z",
+                    salt=salt,
+                    patient_id=report.case_id,
+                    claim_id=report.case_id,
+                    coverage_context=coverage_context,
+                )
+                write_dispute_packet_jsonl(str(out_dir / f"{report.case_id}_dispute_packet.jsonl"), records)
 
     if output_format == "markdown":
         print("\n---\n".join(markdown_blocks))
@@ -92,6 +108,22 @@ def main() -> int:
         default=None,
         help="Run Project BLACKBOX timeline/contradiction reconstruction on a JSON document list",
     )
+    parser.add_argument(
+        "--emit-dispute-packet",
+        action="store_true",
+        help="When used with --cli, also emit a HMAC-scrubbed dispute_packet.jsonl per case to --out-dir",
+    )
+    parser.add_argument(
+        "--coverage-context",
+        choices=["SELF_PAY_CASH", "OUT_OF_NETWORK_NSA", "UNKNOWN"],
+        default="SELF_PAY_CASH",
+        help="Coverage context for dispute packet generation (default: SELF_PAY_CASH)",
+    )
+    parser.add_argument(
+        "--packet-salt-env",
+        default="",
+        help="Environment variable name holding dispute-packet HMAC salt (optional; local default used if unset)",
+    )
     args = parser.parse_args()
 
     if args.blackbox is not None:
@@ -103,7 +135,20 @@ def main() -> int:
         return 0
 
     if args.cli is not None:
-        return run_cli(args.cli, args.out_dir, output_format=args.format)
+        import os
+        salt = None
+        if args.packet_salt_env:
+            v = os.environ.get(args.packet_salt_env)
+            if v:
+                salt = v.encode("utf-8")
+        return run_cli(
+            args.cli,
+            args.out_dir,
+            output_format=args.format,
+            emit_dispute_packet=args.emit_dispute_packet,
+            coverage_context=args.coverage_context,
+            packet_salt=salt,
+        )
 
     run_server(host=args.host, port=args.port)
     return 0
