@@ -80,7 +80,7 @@ print("AST_CHECK: OK")
 PY
 
 # 2. Run unittest suite
-python3 -m unittest tests.test_dispute_packet_validator tests.test_dispute_packet_compiler tests.test_seed_fixture_parity tests.test_verify_rvu26a_gpci tests.test_gfe_variance tests.test_gfe_adapters tests.test_ncci_ptp -v
+python3 -m unittest tests.test_dispute_packet_validator tests.test_dispute_packet_compiler tests.test_dispute_packet_gfe tests.test_seed_fixture_parity tests.test_verify_rvu26a_gpci tests.test_gfe_variance tests.test_gfe_adapters tests.test_ncci_ptp -v
 
 # 3. Generate or verify MANIFEST.sha256
 [ -L "$MANIFEST_NAME" ] && { echo "ERROR: refusing symlink manifest: $MANIFEST_NAME" >&2; exit 1; }

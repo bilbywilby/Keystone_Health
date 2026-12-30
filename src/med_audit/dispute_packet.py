@@ -10,7 +10,7 @@ from __future__ import annotations
 import hashlib
 import json
 from dataclasses import dataclass
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from typing import Any, Mapping, Sequence
 
 from .dispute_packet_validator import (
@@ -43,6 +43,103 @@ def salt_key_id(salt: bytes) -> str:
     return "salt_" + hashlib.sha256(salt).hexdigest()[:12]
 
 
+_FORBIDDEN_GFE_KEYS = frozenset({
+    "patient_name", "member_id", "subscriber_id", "ssn", "dob", "date_of_birth",
+    "address", "phone", "email", "mrn", "account_number", "claim_number",
+    "provider_npi", "npi", "line_id", "tax_id", "ein",
+})
+_ALLOWED_GFE_SCALAR_KEYS = frozenset({
+    "status", "gfe_amount", "billed_amount", "variance_amount", "variance_pct",
+    "gfe_units", "billed_units", "ppdr_threshold", "ppdr_eligible",
+    "provider_variance_total", "provider_variance_pct",
+    "unexpected_line_count", "omitted_line_count",
+})
+_DECIMAL_GFE_KEYS = frozenset({
+    "gfe_amount", "billed_amount", "variance_amount", "variance_pct",
+    "gfe_units", "billed_units", "ppdr_threshold",
+    "provider_variance_total", "provider_variance_pct",
+})
+
+
+def _format_decimal_half_up(value: Any, *, field_name: str) -> str:
+    if isinstance(value, bool) or isinstance(value, float):
+        raise TypeError(f"{field_name} must be Decimal, int, or str; got {type(value).__name__}")
+    if isinstance(value, Decimal):
+        if not value.is_finite():
+            raise ValueError(f"{field_name} must be finite")
+        dec = value
+    elif isinstance(value, int):
+        dec = Decimal(value)
+    elif isinstance(value, str):
+        raw = value.strip()
+        if not raw:
+            raise ValueError(f"{field_name} cannot be blank")
+        try:
+            dec = Decimal(raw)
+        except InvalidOperation as exc:
+            raise ValueError(f"Invalid Decimal for {field_name}: {value!r}") from exc
+        if not dec.is_finite():
+            raise ValueError(f"{field_name} must be finite")
+    else:
+        raise TypeError(f"{field_name} must be Decimal, int, or str; got {type(value).__name__}")
+    return f"{dec.quantize(CENT, rounding=ROUND_HALF_UP):.2f}"
+
+
+def sanitize_gfe_variance_metadata(gfe_variance: Mapping[str, Any] | None) -> dict[str, Any] | None:
+    """Return a PII-free, normalized copy of GFE variance metadata, or None."""
+    if not gfe_variance:
+        return None
+    sanitized: dict[str, Any] = {}
+    for raw_key, raw_val in gfe_variance.items():
+        key = str(raw_key).strip().lower()
+        if key in _FORBIDDEN_GFE_KEYS or key not in _ALLOWED_GFE_SCALAR_KEYS:
+            continue
+        if raw_val is None:
+            sanitized[key] = None
+        elif key in _DECIMAL_GFE_KEYS:
+            sanitized[key] = _format_decimal_half_up(raw_val, field_name=f"gfe_variance.{key}")
+        elif key == "ppdr_eligible":
+            if not isinstance(raw_val, bool):
+                raise TypeError("gfe_variance.ppdr_eligible must be bool")
+            sanitized[key] = raw_val
+        elif key in {"unexpected_line_count", "omitted_line_count"}:
+            if isinstance(raw_val, bool) or not isinstance(raw_val, int):
+                raise TypeError(f"gfe_variance.{key} must be int")
+            sanitized[key] = raw_val
+        elif key == "status":
+            sanitized[key] = str(raw_val).strip().upper()
+    return sanitized or None
+
+
+def build_line_gfe_metadata(report: Mapping[str, Any], line_variance: Mapping[str, Any]) -> dict[str, Any]:
+    """Extract per-line and provider-level GFE metadata without NPI or line_id."""
+    provider_npi = str(line_variance.get("provider_npi", "")).strip()
+    by_provider = report.get("by_provider") if isinstance(report, Mapping) else None
+    provider_summary = by_provider.get(provider_npi, {}) if isinstance(by_provider, Mapping) else {}
+    eligible_providers = set(report.get("ppdr_eligible_providers") or ())
+    payload: dict[str, Any] = {
+        "status": line_variance.get("status"),
+        "gfe_amount": line_variance.get("gfe_amount"),
+        "billed_amount": line_variance.get("billed_amount"),
+        "variance_amount": line_variance.get("variance_amount"),
+        "variance_pct": line_variance.get("variance_pct"),
+        "gfe_units": line_variance.get("gfe_units"),
+        "billed_units": line_variance.get("billed_units"),
+        "ppdr_threshold": report.get("ppdr_threshold"),
+        "ppdr_eligible": bool(provider_npi and provider_npi in eligible_providers),
+    }
+    if isinstance(provider_summary, Mapping):
+        if "variance_total" in provider_summary:
+            payload["provider_variance_total"] = provider_summary["variance_total"]
+        if "variance_pct" in provider_summary:
+            payload["provider_variance_pct"] = provider_summary["variance_pct"]
+        if "unexpected_line_count" in provider_summary:
+            payload["unexpected_line_count"] = provider_summary["unexpected_line_count"]
+        if "omitted_line_count" in provider_summary:
+            payload["omitted_line_count"] = provider_summary["omitted_line_count"]
+    return payload
+
+
 @dataclass(frozen=True)
 class DisputeLineInput:
     line_seq: int
@@ -62,6 +159,7 @@ class DisputeLineInput:
     ceiling_anchor: str = "NONE"
     ncci: Mapping[str, Any] | None = None
     ncci_flags: tuple[Mapping[str, Any], ...] = ()
+    gfe_variance: Mapping[str, Any] | None = None
     statutory_hooks: tuple[str, ...] = ()
     dispute_action: str = "REVIEW"
     parser_warnings: tuple[str, ...] = ()
@@ -139,6 +237,7 @@ def compile_dispute_packet(
                 "variance_pct": _q(li.variance_pct),
             },
             "ncci": ncci_obj if ncci_obj else None,
+            "gfe_variance": sanitize_gfe_variance_metadata(li.gfe_variance),
             "verdict": li.verdict,
             "statutory_hooks": hooks,
             "dispute_action": li.dispute_action,
