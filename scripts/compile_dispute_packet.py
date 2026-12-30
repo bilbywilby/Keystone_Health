@@ -163,8 +163,14 @@ def _norm_line(raw: Dict[str, Any], packet_id: str, seq: int) -> Dict[str, Any]:
     }
 
 
-def build_packet(inp: Path, out: Path, case_id_arg: str = "") -> Dict[str, Any]:
+def build_packet(inp: Path, out: Path, case_id_arg: str = "", *, gfe_items: List[Dict[str, Any]] | None = None, bill_date: str = "", as_of: str = "") -> Dict[str, Any]:
     raw = json.loads(inp.read_text(encoding="utf-8"))
+    if gfe_items is not None:
+        raw["gfe_items"] = gfe_items
+    if bill_date:
+        raw["bill_date"] = bill_date
+    if as_of:
+        raw["as_of"] = as_of
     redacted = _redact(raw)
     case_id = case_id_arg or str(raw.get("case_id") or raw.get("claim_id") or "CASE")
     packet_id = str(raw.get("packet_id") or f"dsp_{case_id}")
@@ -353,10 +359,18 @@ def main(argv: List[str] | None = None) -> int:
     ap.add_argument("--input", required=True)
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--case-id", default="")
+    ap.add_argument("--gfe-json", default="", help="Optional path to GFE items JSON array (overrides input.gfe_items)")
+    ap.add_argument("--bill-date", default="", help="Optional initial bill date YYYY-MM-DD (overrides input)")
+    ap.add_argument("--as-of", default="", help="Optional evaluation/as-of date YYYY-MM-DD (overrides input)")
     args = ap.parse_args(argv)
 
     os.umask(0o077)
-    result = build_packet(Path(args.input), Path(args.out_dir), case_id_arg=args.case_id)
+    gfe = None
+    if args.gfe_json:
+        gfe = json.loads(Path(args.gfe_json).read_text(encoding="utf-8"))
+        if not isinstance(gfe, list):
+            raise ValueError("--gfe-json must contain a JSON array")
+    result = build_packet(Path(args.input), Path(args.out_dir), case_id_arg=args.case_id, gfe_items=gfe, bill_date=args.bill_date, as_of=args.as_of)
     print(json.dumps(result, sort_keys=True))
     return 0
 
