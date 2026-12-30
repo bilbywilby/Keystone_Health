@@ -7,6 +7,7 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 BUILDER = REPO_ROOT / "scripts" / "build_dispute_packet.py"
+WRAPPER = REPO_ROOT / "scripts" / "run_build_dispute_packet.py"
 
 
 def _lines():
@@ -113,6 +114,26 @@ class BuildDisputePacketGfeTest(unittest.TestCase):
             self.assertEqual(len(result["mrf_provenance"]["snapshot_sha256"]), 64)
             summary = json.loads((out / "dispute_summary.json").read_text())
             self.assertEqual(summary["mrf_provenance"]["row_count"], 1)
+
+    def test_wrapper_mrf_json_forwards_and_promotes(self):
+        with tempfile.TemporaryDirectory(prefix="kh_bld_wrap_mrf_") as td:
+            td = Path(td)
+            lines = td / "lines.json"
+            mrf = td / "mrf.json"
+            out = td / "out"
+            lines.write_text(json.dumps(_lines()), encoding="utf-8")
+            mrf.write_text(json.dumps({"rows":[{"npi":"1234567890","code":"99213","cash_cents":10000}]}), encoding="utf-8")
+            proc = subprocess.run([sys.executable, str(WRAPPER),
+                "--packet-id","dsp_mrf_002","--packet-dir",str(out),"--lines-json",str(lines),
+                "--created-at-utc","2026-01-15T00:00:00Z","--ledger-prev-hash","sha256:0000",
+                "--npi-type2","1234567890","--facility-token","hmac_sha256:demo",
+                "--service-start","2026-01-10","--service-end","2026-01-10",
+                "--mrf-json",str(mrf),
+            ], capture_output=True, text=True)
+            self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+            summary = json.loads((out / "dispute_summary.json").read_text())
+            self.assertEqual(summary["mrf_provenance"]["row_count"], 1)
+            self.assertTrue((out / "MANIFEST.sha256").is_file())
 
 
 if __name__ == "__main__":
