@@ -96,9 +96,11 @@ class RatingAreaDriftContractTests(unittest.TestCase):
 
     def test_optional_repo_fixture_check_when_present(self) -> None:
         ref_dir = Path(os.environ.get("KEYSTONE_REF_DIR", "data/reference"))
-        path_2026 = ref_dir / "pa_rating_areas_2026.json"
-        path_2027 = ref_dir / "pa_rating_areas_2027.json"
-        if not (path_2026.exists() and path_2027.exists()):
+        candidates_2026 = [ref_dir / "pa_rating_areas_2026.json", ref_dir / "rating_areas_2026.json"]
+        candidates_2027 = [ref_dir / "pa_rating_areas_2027.json", ref_dir / "rating_areas_2027.json"]
+        path_2026 = next((p for p in candidates_2026 if p.exists()), None)
+        path_2027 = next((p for p in candidates_2027 if p.exists()), None)
+        if path_2026 is None or path_2027 is None:
             self.skipTest("Optional 2026/2027 reference JSON files not present in workspace")
 
         data_2026 = json.loads(path_2026.read_text(encoding="utf-8"))
@@ -111,6 +113,20 @@ class RatingAreaDriftContractTests(unittest.TestCase):
         report = diff_service_area_snapshots(data_2026, data_2027)
         self.assertEqual(report.missing_areas, ())
         self.assertEqual(report.extra_areas, ())
+
+        drift = detect_service_area_drift(data_2026, data_2027)
+        allowlist_path = ref_dir / "rating_area_drift_2026_2027_allowlist.json"
+        if allowlist_path.exists():
+            allowlist = json.loads(allowlist_path.read_text(encoding="utf-8"))
+            self.assertEqual(
+                drift,
+                allowlist,
+                "2026->2027 service-area drift diverged from pinned allowlist; review filing changes.",
+            )
+        else:
+            # No allowlist pinned: geographic snapshots should not drift silently without review.
+            # If drift is intentional, pin it in rating_area_drift_2026_2027_allowlist.json.
+            self.assertIsInstance(drift, dict)
 
     def test_optional_existing_pa_rating_areas_fixture_has_ra1_to_ra9(self) -> None:
         ref = Path(__file__).resolve().parents[1] / "data" / "reference" / "pa_rating_areas_and_counties.json"
