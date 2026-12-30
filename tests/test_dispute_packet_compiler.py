@@ -115,5 +115,32 @@ class DisputePacketCompilerTests(unittest.TestCase):
         self.assertEqual(records[0]["patient_hmac_id"], records2[0]["patient_hmac_id"])
 
 
+    def test_compile_from_audit_report_dict_interop(self) -> None:
+        from med_audit.dispute_packet import compile_from_audit_report
+        report = {
+            "case_id": "CASE-99",
+            "audit_date": "2026-12-30",
+            "financial_summary": {
+                "billed_amount": "500.00",
+                "mpfs_benchmark_amount": "116.36",
+                "benchmark_rating_area": "RA8",
+            },
+            "pos_code": "23",
+        }
+        records = compile_from_audit_report(
+            report,
+            created_utc="2026-12-30T00:00:00Z",
+            salt=b"salt",
+            patient_id="PAT-1",
+            coverage_context="SELF_PAY_CASH",
+        )
+        report_out = validate_jsonl_lines(render_dispute_packet_jsonl(records).splitlines())
+        self.assertTrue(report_out.ok, report_out.errors)
+        line = records[1]
+        self.assertEqual(line["verdict"], "CRITICAL_OVERCHARGE")
+        self.assertEqual(line["pricing"]["fmv_facility_amount"], "116.36")
+        self.assertEqual(line["pricing"]["ceiling_amount"], "128.00")  # 116.36*1.10 = 127.996 -> 128.00
+
+
 if __name__ == "__main__":
     unittest.main()
