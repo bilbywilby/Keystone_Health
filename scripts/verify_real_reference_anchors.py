@@ -19,6 +19,7 @@ REF = ROOT / "data" / "reference"
 EXPECTED = {
     "fpl_2026": {"base_person_1": "15960", "increment_per_person": "5680"},
     "cf_2026_non_qp": "33.4009",
+    "cf_2026_qp": "33.5675",
     "gpci_2026": {
         "RA8": {"work": "1.018", "pe": "1.041", "mp": "1.193"},  # locality 01 Philadelphia
         "RA4_rest_pa_proxy": {"work": "1.000", "pe": "0.918", "mp": "0.945"},  # locality 99 Rest of PA
@@ -26,6 +27,13 @@ EXPECTED = {
     "ra8_counties": {"Bucks", "Chester", "Delaware", "Montgomery", "Philadelphia"},
     "mpfs_2026_99284_rest_pa_nonfac": "116.36",
     "mpfs_2026_99284_philly_nonfac": "122.76",
+    "rvu26a_release": {
+        "file_name": "RVU26A",
+        "description": "Physician Fee Schedule - January 2026 release",
+        "updated": "2025-12-29",
+        "zip": "rvu26a-updated-12-29-2025.zip",
+        "url": "https://www.cms.gov/medicare/payment/fee-schedules/physician/pfs-relative-value-files/rvu26a",
+    },
 }
 
 
@@ -82,10 +90,16 @@ def main() -> int:
     out = {
         "ok": not errors,
         "confirmed_sources": {
-            "rvu26a": "https://www.cms.gov/medicare/payment/fee-schedules/physician/pfs-relative-value-files/rvu26a",
+            "rvu26a": EXPECTED["rvu26a_release"]["url"],
             "pa_gra": "https://www.cms.gov/cciio/programs-and-initiatives/health-insurance-market-reforms/pa-gra",
             "hhs_fpl_2026": "https://aspe.hhs.gov/topics/poverty-economic-mobility/poverty-guidelines",
         },
+        "rvu26a_release": EXPECTED["rvu26a_release"],
+        "notes": [
+            "CF 33.4009 is non-QP; QP CF 33.5675 (CY 2026).",
+            "GPCI locality triplets verified against seeded fixture; authoritative raw source is RVU26A zip/CSV package.",
+            "CMS PA-GRA is primary rating-area anchor; state DOI URLs may 404.",
+        ],
         "checks": {
             "fpl_2026_base": EXPECTED["fpl_2026"]["base_person_1"],
             "fpl_2026_increment": EXPECTED["fpl_2026"]["increment_per_person"],
