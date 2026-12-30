@@ -110,6 +110,44 @@ class DisputePacketSchemaTest(unittest.TestCase):
             self.assertNotIn("gfe_ppdr_detail", s1)
             self.assertNotIn("gfe_ppdr_detail", p1)
 
+    def test_empty_gfe_items_list_behaves_like_absent(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="kh_pkt_emptygfe_") as td:
+            td = Path(td)
+            inp = td / "case.json"
+            inp.write_text(json.dumps({
+                "case_id": "CASE-EMPTY-GFE",
+                "created_at_utc": "2026-01-01T00:00:00Z",
+                "gfe_items": [],
+                "line_items": [
+                    {"cpt_hcpcs": "99213", "billed_cents": 30000, "cash_cents": 10000, "npi": "1234567890"},
+                ],
+            }, sort_keys=True) + "\n", encoding="utf-8")
+            out = td / "out"
+            proc = subprocess.run([sys.executable, str(COMPILER), "--input", str(inp), "--out-dir", str(out), "--case-id", "CASE-EMPTY-GFE"], capture_output=True, text=True)
+            self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+            summary = json.loads((out / "dispute_summary.json").read_text())
+            packet = json.loads((out / "packet.json").read_text())
+            self.assertNotIn("gfe_ppdr_detail", summary)
+            self.assertNotIn("gfe_ppdr_detail", packet)
+
+    def test_malformed_gfe_json_fails_closed_no_partial_output(self) -> None:
+        with tempfile.TemporaryDirectory(prefix="kh_pkt_badgfe_") as td:
+            td = Path(td)
+            inp = td / "case.json"
+            bad_gfe = td / "gfe.json"
+            inp.write_text(json.dumps({
+                "case_id": "CASE-BAD-GFE",
+                "created_at_utc": "2026-01-01T00:00:00Z",
+                "line_items": [
+                    {"cpt_hcpcs": "99213", "billed_cents": 30000, "cash_cents": 10000, "npi": "1234567890"},
+                ],
+            }, sort_keys=True) + "\n", encoding="utf-8")
+            bad_gfe.write_text('{"not":"an array"}\n', encoding="utf-8")
+            out = td / "out"
+            proc = subprocess.run([sys.executable, str(COMPILER), "--input", str(inp), "--out-dir", str(out), "--case-id", "CASE-BAD-GFE", "--gfe-json", str(bad_gfe)], capture_output=True, text=True)
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertFalse((out / "packet.json").exists())
+
 
 if __name__ == "__main__":
     unittest.main()
