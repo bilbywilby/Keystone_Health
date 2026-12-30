@@ -35,7 +35,9 @@ command -v sha256sum >/dev/null 2>&1 || { echo "ERROR: sha256sum not found" >&2;
 
 TARGETS=(
   "src/med_audit/dispute_packet_validator.py"
+  "src/med_audit/dispute_packet.py"
   "tests/test_dispute_packet_validator.py"
+  "tests/test_dispute_packet_compiler.py"
 )
 
 for f in "${TARGETS[@]}"; do
@@ -56,7 +58,7 @@ allowed_extra = frozenset({
     "med_audit.dispute_packet_validator",
 })
 
-for path in ("src/med_audit/dispute_packet_validator.py", "tests/test_dispute_packet_validator.py"):
+for path in ("src/med_audit/dispute_packet_validator.py", "src/med_audit/dispute_packet.py", "tests/test_dispute_packet_validator.py", "tests/test_dispute_packet_compiler.py"):
     with open(path, "r", encoding="utf-8") as fh:
         source = fh.read()
     tree = ast.parse(source, filename=path)
@@ -78,7 +80,7 @@ print("AST_CHECK: OK")
 PY
 
 # 2. Run unittest suite
-python3 -m unittest discover -s "$REPO_ROOT/tests" -p "test_dispute_packet_validator.py" -v
+python3 -m unittest tests.test_dispute_packet_validator tests.test_dispute_packet_compiler tests.test_seed_fixture_parity -v
 
 # 3. Generate or verify MANIFEST.sha256
 [ -L "$MANIFEST_NAME" ] && { echo "ERROR: refusing symlink manifest: $MANIFEST_NAME" >&2; exit 1; }
