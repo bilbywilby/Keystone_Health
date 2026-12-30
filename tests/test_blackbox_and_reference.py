@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import subprocess
 import sys
@@ -29,12 +30,34 @@ from med_audit.reference_data import (
 
 class TestBlackboxAndReference(unittest.TestCase):
     def test_all_67_pa_counties_mapped_without_duplicates(self) -> None:
+        expected_by_ra = {
+            "RA1": {"Clarion", "Crawford", "Erie", "Forest", "McKean", "Mercer", "Venango", "Warren"},
+            "RA2": {"Cameron", "Elk", "Potter"},
+            "RA3": {
+                "Bradford", "Carbon", "Clinton", "Lackawanna", "Luzerne", "Lycoming",
+                "Monroe", "Pike", "Sullivan", "Susquehanna", "Tioga", "Wayne", "Wyoming",
+            },
+            "RA4": {
+                "Allegheny", "Armstrong", "Beaver", "Butler", "Fayette", "Greene",
+                "Indiana", "Lawrence", "Washington", "Westmoreland",
+            },
+            "RA5": {"Bedford", "Blair", "Cambria", "Clearfield", "Huntingdon", "Jefferson", "Somerset"},
+            "RA6": {
+                "Centre", "Columbia", "Lehigh", "Mifflin", "Montour", "Northampton",
+                "Northumberland", "Schuylkill", "Snyder", "Union",
+            },
+            "RA7": {"Adams", "Berks", "Lancaster", "York"},
+            "RA8": {"Bucks", "Chester", "Delaware", "Montgomery", "Philadelphia"},
+            "RA9": {"Cumberland", "Dauphin", "Franklin", "Fulton", "Juniata", "Lebanon", "Perry"},
+        }
         ref = load_all_reference_data()
         areas = ref["pa_rating_areas"]["rating_areas"]
         self.assertEqual(len(areas), 9)
         counties: list[str] = []
-        for ra_data in areas.values():
-            counties.extend(ra_data["counties"])
+        for ra_code, ra_data in areas.items():
+            ra_counties = ra_data["counties"]
+            self.assertEqual(set(ra_counties), expected_by_ra[ra_code], f"Mismatch in {ra_code}")
+            counties.extend(ra_counties)
         self.assertEqual(len(counties), 67)
         self.assertEqual(len(set(counties)), 67)
 
@@ -84,8 +107,10 @@ class TestBlackboxAndReference(unittest.TestCase):
                 "citation": "Col Notice 1",
             },
         ]
+        snapshot = copy.deepcopy(raw_docs)
         docs = parse_forensic_documents(raw_docs)
         report = reconstruct_timeline("BB-CASE-1", docs)
+        self.assertEqual(raw_docs, snapshot)
 
         self.assertEqual([t["doc_id"] for t in report.timeline], ["D-1", "D-2", "D-3"])
         c_types = {c.finding_type for c in report.contradictions}
