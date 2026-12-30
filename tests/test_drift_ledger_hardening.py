@@ -42,7 +42,7 @@ class DriftLedgerHardeningTests(unittest.TestCase):
             self.assertEqual(header["gfe_drift_summary"]["total_delta_cents"], 5000)
             cover = (out/"cover_letter.md").read_text()
             self.assertIn("GFE Drift Summary", cover)
-            self.assertIn("Total delta cents: 5000", cover)
+            self.assertIn("Total delta (cents): 5000 ($50.00)", cover)
 
     def test_escalation_ledger_cli_append_verify_consolidate(self) -> None:
         with tempfile.TemporaryDirectory() as td:

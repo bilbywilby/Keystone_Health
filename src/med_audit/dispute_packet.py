@@ -815,7 +815,7 @@ def render_cover_letter(records: Sequence[Mapping[str, Any]]) -> str:
     ctx = header.get("coverage_context", "UNKNOWN")
     ra = header.get("rating_area", "")
     svc = header.get("service_date", "")
-    out = []
+    out: list[str] = []
     out.append(f"# Dispute Packet Cover Letter ({pkt})")
     out.append("")
     out.append("This packet was generated deterministically from available billing/audit data.")
@@ -824,10 +824,10 @@ def render_cover_letter(records: Sequence[Mapping[str, Any]]) -> str:
     out.append("## Context")
     out.append(f"- Packet ID: {pkt}")
     out.append(f"- Coverage context: {ctx}")
-    out.append(f"- Rating area: {ra}")
-    out.append(f"- Service date: {svc}")
+    out.append(f"- Rating area: {ra or '(not provided)'}")
+    out.append(f"- Service date: {svc or '(not provided)'}")
     out.append(f"- Line count: {totals.get('line_count', len(lines))}")
-    out.append(f"- Flagged lines: {totals.get('flagged_line_count', 0)}")
+    out.append(f"- Flagged lines (audit/overcharge): {totals.get('flagged_line_count', 0)}")
     out.append("")
     out.append("## Totals (USD)")
     out.append(f"- Billed total: ${totals.get('billed_total', '0.00')}")
@@ -842,46 +842,57 @@ def render_cover_letter(records: Sequence[Mapping[str, Any]]) -> str:
         p = ln.get("pricing", {}) if isinstance(ln.get("pricing"), dict) else {}
         cas = ln.get("cas_checklist") if isinstance(ln.get("cas_checklist"), dict) else None
         gfe = ln.get("gfe_variance") if isinstance(ln.get("gfe_variance"), dict) else None
-        extras = []
+        extras: list[str] = []
         if gfe:
             extras.append(f"gfe_var=${gfe.get('variance_amount')} ppdr={bool(gfe.get('ppdr_eligible'))}")
         if cas:
             extras.append(f"cas_route={cas.get('route')} cas_codes={','.join(cas.get('matched_codes') or [])}")
-        suffix = (" " + " ".join(extras)) if extras else ""
+        suffix = (" | " + " ".join(extras)) if extras else ""
         out.append(
-            f"- seq {ln.get('line_seq')} CPT {ln.get('cpt')} verdict={ln.get('verdict')} "
-            f"billed=${p.get('billed_amount')} ceiling=${p.get('ceiling_amount')} "
-            f"delta=${p.get('overcharge_delta')} anchor={p.get('ceiling_anchor')}{suffix}"
+            f"- Line {ln.get('line_seq')}: CPT {ln.get('cpt')} | verdict={ln.get('verdict')} | "
+            f"billed=${p.get('billed_amount')} | ceiling=${p.get('ceiling_amount')} | "
+            f"delta=${p.get('overcharge_delta')} | anchor={p.get('ceiling_anchor')}{suffix}"
         )
     ncci_summary = header.get("ncci_summary") if isinstance(header.get("ncci_summary"), dict) else None
     if ncci_summary:
         out.append("")
         out.append("## NCCI PTP Summary")
         out.append(f"- Enabled: {ncci_summary.get('enabled')}")
-        out.append(f"- Setting: {ncci_summary.get('setting', '')}")
+        out.append(f"- Setting: {ncci_summary.get('setting', '') or '(not set)'}")
         if ncci_summary.get("db_missing"):
-            out.append("- DB status: missing")
+            out.append("- DB status: missing (NCCI check was requested but DB file was not found)")
+            out.append("- Hint: provide a local NCCI PTP SQLite DB via --ncci-db (or ingest a CMS PTP ZIP with scripts/ingest_ncci_ptp.py).")
         if ncci_summary.get("db_unreadable"):
-            out.append("- DB status: unreadable")
+            out.append("- DB status: unreadable (NCCI DB could not be opened/read)")
+            out.append("- Hint: verify the DB path/file integrity and re-ingest from the CMS PTP ZIP if needed.")
         out.append(f"- Bundled pairs: {ncci_summary.get('bundled_pair_count', 0)}")
         out.append(f"- Bypassed pairs: {ncci_summary.get('bypassed_pair_count', 0)}")
         out.append(f"- Unresolved bundled pairs: {ncci_summary.get('unresolved_bundled_count', 0)}")
-        out.append(f"- Override modifiers present: {', '.join(ncci_summary.get('override_modifiers_present') or [])}")
+        out.append(f"- Override modifiers present: {', '.join(ncci_summary.get('override_modifiers_present') or []) or '(none)'}")
         if ncci_summary.get("dos_missing_line_count"):
             out.append(f"- DOS-missing line count: {ncci_summary.get('dos_missing_line_count')}")
+            out.append("- Hint: add service date (DOS) per line or --service-date so NCCI effective-date checks can run.")
+        if ncci_summary.get("unresolved_bundled_count", 0):
+            out.append("- Hint: unresolved bundled pairs may need modifier/documentation review before dispute submission.")
     drift = header.get("gfe_drift_summary") if isinstance(header.get("gfe_drift_summary"), dict) else None
     if drift:
         out.append("")
         out.append("## GFE Drift Summary")
+        total_delta_cents = int(drift.get("total_delta_cents", 0) or 0)
         out.append(f"- Line count: {drift.get('line_count', 0)}")
         out.append(f"- Over-GFE count: {drift.get('over_gfe_count', 0)}")
+        out.append(f"- Under-GFE count: {drift.get('under_gfe_count', 0)}")
         out.append(f"- Unestimated count: {drift.get('unestimated_count', 0)}")
         out.append(f"- Unbilled count: {drift.get('unbilled_count', 0)}")
-        out.append(f"- Total delta cents: {drift.get('total_delta_cents', 0)}")
+        out.append(f"- Total delta (cents): {total_delta_cents} (${total_delta_cents/100:.2f})")
+        if drift.get("over_gfe_count", 0):
+            out.append("- Hint: over-GFE lines may support PPDR/Good Faith Estimate review when eligibility criteria are met.")
     out.append("")
-    out.append("## Notes")
+    out.append("## Notes / Next Steps")
+    if ctx == "UNKNOWN":
+        out.append("- Coverage context is UNKNOWN: confirm coverage before using statutory demand language (citations withheld by design).")
     out.append("- Benchmarks use CMS RVU26A/GPCI/MPFS anchors as configured; verify reference freshness before external use.")
-    out.append("- If coverage_context is UNKNOWN, statutory demand citations are withheld by design.")
+    out.append("- Verify bundle integrity: `python3 scripts/verify_bundle.py <bundle_dir>` (add --require-signature when signed).")
     out.append("- This is an audit artifact, not legal advice.")
     return "\n".join(out) + "\n"
 
