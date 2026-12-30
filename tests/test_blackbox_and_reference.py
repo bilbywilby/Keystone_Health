@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import os
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
@@ -286,6 +287,165 @@ class CountyLookupHardeningTests(unittest.TestCase):
                 value.append("poisoned_item")
         refreshed = load_pa_rating_areas()
         self.assertEqual(refreshed, baseline)
+
+
+
+class BenchmarkPrecedenceTests(unittest.TestCase):
+    """Precedence contract for benchmark resolution in the real engine."""
+
+    def test_explicit_mpfs_benchmark_wins_over_cpt_autolookup(self) -> None:
+        engine = ForensicAuditEngine()
+        raw = RawClaimInput(
+            case_id="PREC-EXPLICIT",
+            audit_date=date(2026, 12, 30),
+            cpt_code="99284",  # known benchmark in reference data when present
+            mpfs_benchmark_amount=Decimal("250.00"),
+            billed_amount=Decimal("300.00"),
+            demanded_amount=Decimal("300.00"),
+        )
+        report, _ = engine.audit(raw)
+        self.assertEqual(report.financial_summary["mpfs_benchmark_amount"], "250.00")
+
+    def test_unknown_cpt_falls_back_to_zero_benchmark(self) -> None:
+        engine = ForensicAuditEngine()
+        raw = RawClaimInput(
+            case_id="PREC-UNK-CPT",
+            audit_date=date(2026, 12, 30),
+            cpt_code="99999",
+            billed_amount=Decimal("300.00"),
+            demanded_amount=Decimal("300.00"),
+        )
+        report, _ = engine.audit(raw)
+        self.assertEqual(report.financial_summary["mpfs_benchmark_amount"], "0.00")
+
+    def test_missing_cpt_and_missing_benchmark_stay_zero(self) -> None:
+        engine = ForensicAuditEngine()
+        raw = RawClaimInput(
+            case_id="PREC-NO-CPT",
+            audit_date=date(2026, 12, 30),
+            billed_amount=Decimal("300.00"),
+            demanded_amount=Decimal("300.00"),
+        )
+        report, _ = engine.audit(raw)
+        self.assertEqual(report.financial_summary["mpfs_benchmark_amount"], "0.00")
+
+    def test_autolookup_does_not_override_explicit_zero_when_no_cpt(self) -> None:
+        engine = ForensicAuditEngine()
+        raw = RawClaimInput(
+            case_id="PREC-ZERO-NO-CPT",
+            audit_date=date(2026, 12, 30),
+            cpt_code="",
+            mpfs_benchmark_amount=Decimal("0.00"),
+            billed_amount=Decimal("100.00"),
+            demanded_amount=Decimal("100.00"),
+        )
+        report, _ = engine.audit(raw)
+        self.assertEqual(report.financial_summary["mpfs_benchmark_amount"], "0.00")
+
+    def test_autolookup_mutates_raw_claim_only_when_benchmark_resolved(self) -> None:
+        # When reference data is absent, unknown/known lookups resolve to 0.00 and
+        # must not mutate the caller's explicit zero.
+        engine = ForensicAuditEngine()
+        raw = RawClaimInput(
+            case_id="PREC-MUTATION",
+            audit_date=date(2026, 12, 30),
+            cpt_code="99999",
+            mpfs_benchmark_amount=Decimal("0.00"),
+            billed_amount=Decimal("100.00"),
+            demanded_amount=Decimal("100.00"),
+        )
+        before = raw.mpfs_benchmark_amount
+        engine.audit(raw)
+        self.assertEqual(raw.mpfs_benchmark_amount, before)
+
+
+class BlackboxCLIParityTests(unittest.TestCase):
+    """Blackbox CLI parity against library-level reconstruction."""
+
+    def _run_blackbox_cli(self, path: Path) -> subprocess.CompletedProcess[str]:
+        env = os.environ.copy()
+        env["LC_ALL"] = "C"
+        env["PYTHONHASHSEED"] = "0"
+        return subprocess.run(
+            [sys.executable, str(ROOT_DIR / "run_app.py"), "--blackbox", str(path)],
+            capture_output=True,
+            text=True,
+            env=env,
+            check=False,
+        )
+
+    def _payload(self, case_id: str | None = "CLI-PARITY") -> dict[str, Any]:
+        payload: dict[str, Any] = {
+            "documents": [
+                {"doc_id": "D1", "doc_type": "bill", "event_date": "2026-10-01", "stated_balance": "400.00"},
+                {"doc_id": "D2", "doc_type": "eca_notice", "event_date": "2026-10-20", "stated_balance": "550.00"},
+            ]
+        }
+        if case_id is not None:
+            payload["case_id"] = case_id
+        return payload
+
+    def test_cli_stdout_matches_library_and_stderr_empty(self) -> None:
+        payload = self._payload("CLI-PARITY-1")
+        direct = reconstruct_timeline("CLI-PARITY-1", parse_forensic_documents(payload["documents"])).to_dict()
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as tf:
+            json.dump(payload, tf)
+            tmp = Path(tf.name)
+        try:
+            proc = self._run_blackbox_cli(tmp)
+        finally:
+            tmp.unlink(missing_ok=True)
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+        self.assertEqual(proc.stderr, "")
+        self.assertEqual(json.loads(proc.stdout), direct)
+
+    def test_cli_missing_case_id_defaults_to_file_stem(self) -> None:
+        payload = self._payload(case_id=None)
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False, prefix="bbcase_") as tf:
+            json.dump(payload, tf)
+            tmp = Path(tf.name)
+        try:
+            direct = reconstruct_timeline(tmp.stem, parse_forensic_documents(payload["documents"])).to_dict()
+            proc = self._run_blackbox_cli(tmp)
+        finally:
+            tmp.unlink(missing_ok=True)
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+        cli_out = json.loads(proc.stdout)
+        self.assertEqual(cli_out["case_id"], tmp.stem)
+        self.assertEqual(cli_out, direct)
+
+    def test_cli_empty_documents_yields_empty_deterministic_report(self) -> None:
+        payload = {"case_id": "CLI-EMPTY", "documents": []}
+        direct = reconstruct_timeline("CLI-EMPTY", parse_forensic_documents([])).to_dict()
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as tf:
+            json.dump(payload, tf)
+            tmp = Path(tf.name)
+        try:
+            proc1 = self._run_blackbox_cli(tmp)
+            proc2 = self._run_blackbox_cli(tmp)
+        finally:
+            tmp.unlink(missing_ok=True)
+        for proc in (proc1, proc2):
+            self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+            self.assertEqual(json.loads(proc.stdout), direct)
+        self.assertEqual(proc1.stdout, proc2.stdout)
+
+    def test_cli_malformed_json_returns_nonzero(self) -> None:
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as tf:
+            tf.write("{not-json")
+            tmp = Path(tf.name)
+        try:
+            proc = self._run_blackbox_cli(tmp)
+        finally:
+            tmp.unlink(missing_ok=True)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertTrue(proc.stderr.strip())
+
+    def test_cli_missing_file_returns_nonzero(self) -> None:
+        missing = ROOT_DIR / "data" / "no_such_blackbox_fixture.json"
+        proc = self._run_blackbox_cli(missing)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertTrue(proc.stderr.strip())
 
 
 if __name__ == "__main__":
