@@ -360,6 +360,20 @@ class BenchmarkPrecedenceTests(unittest.TestCase):
         engine.audit(raw)
         self.assertEqual(raw.mpfs_benchmark_amount, before)
 
+    def test_engine_records_benchmark_source_and_plan_year(self) -> None:
+        engine = ForensicAuditEngine()
+        raw = RawClaimInput(
+            case_id="PREC-SOURCE",
+            audit_date=date(2026, 12, 30),
+            cpt_code="99999",
+            billed_amount=Decimal("100.00"),
+            demanded_amount=Decimal("100.00"),
+        )
+        report, _ = engine.audit(raw)
+        self.assertEqual(report.financial_summary["benchmark_source"], "missing_fallback")
+        self.assertEqual(report.financial_summary["benchmark_plan_year"], "2026")
+        self.assertEqual(report.financial_summary["benchmark_rating_area"], "")
+
 
 class BlackboxCLIParityTests(unittest.TestCase):
     """Blackbox CLI parity against library-level reconstruction."""
@@ -516,6 +530,26 @@ class BenchmarkPrecedenceContractTests(unittest.TestCase):
         self.assertEqual(res.amount, Decimal("91.45"))
         self.assertEqual(res.source, "gpci_mpfs_fallback")
 
+    def test_base_mpfs_fallback_without_ra_or_gpci_is_plan_year_pinned(self) -> None:
+        r26 = resolve_benchmark_reference(
+            cpt_code="99214",
+            plan_year=2026,
+            rating_area=None,
+            rating_area_table=self.rating_area_table,
+            base_mpfs_table=self.base_mpfs,
+            gpci_multiplier_table={},
+        )
+        r27 = resolve_benchmark_reference(
+            cpt_code="99214",
+            plan_year=2027,
+            rating_area=None,
+            rating_area_table=self.rating_area_table,
+            base_mpfs_table=self.base_mpfs,
+            gpci_multiplier_table={},
+        )
+        self.assertEqual((r26.amount, r26.source, r26.plan_year), (Decimal("120.00"), "base_mpfs_table", 2026))
+        self.assertEqual((r27.amount, r27.source, r27.plan_year), (Decimal("126.00"), "base_mpfs_table", 2027))
+
     def test_rejects_float_and_bool_overrides_and_unsupported_year(self) -> None:
         res_bool = resolve_benchmark_reference(
             cpt_code="99213",
@@ -547,7 +581,7 @@ class BenchmarkPrecedenceContractTests(unittest.TestCase):
             {"cpt_code": "99214", "plan_year": 2026},
             {"rating_area": "RA9"},
         )
-        self.assertEqual((res.amount, res.source, res.reason), (Decimal("0.00"), "missing_fallback", "no_explicit_ra_or_gpci_match"))
+        self.assertEqual((res.amount, res.source, res.reason), (Decimal("0.00"), "missing_fallback", "no_explicit_ra_or_base_match"))
 
         explicit = resolve_line_benchmark(
             {"cpt_code": "99214", "mpfs_benchmark_amount": "150.00"},

@@ -129,16 +129,124 @@ def rating_area_for_county(county: str | None) -> dict[str, Any]:
     return _unknown_county_record(cleaned)
 
 
-def lookup_mpfs_benchmark(cpt_code: str) -> Decimal:
-    """Return reference MPFS benchmark USD amount for `cpt_code`, or ZERO if unknown."""
+def _coerce_year(value: object, default: int = 2026) -> int:
+    try:
+        year = int(str(value).strip())
+    except Exception:
+        return default
+    return year if year in SUPPORTED_PLAN_YEARS else default
+
+
+def load_benchmark_context() -> dict[str, Any]:
+    """Build benchmark precedence tables from bundled reference data.
+
+    Tolerates missing files and supports legacy flat MPFS schema:
+      - legacy: mpfs_benchmarks.codes.{CPT}.mpfs_usd (+ optional top-level year)
+      - year-keyed: mpfs_benchmarks.by_year.{YYYY}.codes.{CPT}.mpfs_usd
+      - optional: mpfs_benchmarks.rating_area_benchmarks.{YYYY}.{RA}.{CPT}
+      - optional: mpfs_benchmarks.gpci.{YYYY}.{RA}.{work,pe,mp}
+    """
+    ref = load_all_reference_data().get("mpfs_benchmarks", {})
+    if not isinstance(ref, dict):
+        ref = {}
+
+    base_mpfs_table: dict[int, dict[str, object]] = {2026: {}, 2027: {}}
+
+    legacy_codes = ref.get("codes")
+    if isinstance(legacy_codes, dict):
+        year = _coerce_year(ref.get("year"), 2026)
+        for cpt, entry in legacy_codes.items():
+            if not isinstance(entry, dict):
+                continue
+            code = str(cpt).strip().upper()
+            if not code:
+                continue
+            val = entry.get("mpfs_usd", entry.get("amount", entry.get("non_facility_fee")))
+            if val is not None:
+                base_mpfs_table.setdefault(year, {})[code] = val
+
+    by_year = ref.get("by_year")
+    if isinstance(by_year, dict):
+        for yk, yv in by_year.items():
+            year = _coerce_year(yk, 0)
+            if year not in SUPPORTED_PLAN_YEARS or not isinstance(yv, dict):
+                continue
+            codes = yv.get("codes", yv)
+            if not isinstance(codes, dict):
+                continue
+            for cpt, entry in codes.items():
+                code = str(cpt).strip().upper()
+                if not code:
+                    continue
+                if isinstance(entry, dict):
+                    val = entry.get("mpfs_usd", entry.get("amount", entry.get("non_facility_fee")))
+                else:
+                    val = entry
+                if val is not None:
+                    base_mpfs_table.setdefault(year, {})[code] = val
+
+    rating_area_table: dict[int, dict[str, dict[str, object]]] = {}
+    raw_ra = ref.get("rating_area_benchmarks")
+    if isinstance(raw_ra, dict):
+        for yk, areas in raw_ra.items():
+            year = _coerce_year(yk, 0)
+            if year not in SUPPORTED_PLAN_YEARS or not isinstance(areas, dict):
+                continue
+            for ra, codes in areas.items():
+                if not isinstance(codes, dict):
+                    continue
+                ra_norm = str(ra).strip().upper()
+                for cpt, val in codes.items():
+                    code = str(cpt).strip().upper()
+                    if code:
+                        rating_area_table.setdefault(year, {}).setdefault(ra_norm, {})[code] = val
+
+    gpci_multiplier_table: dict[int, dict[str, dict[str, object]]] = {}
+    raw_gpci = ref.get("gpci")
+    if isinstance(raw_gpci, dict):
+        for yk, areas in raw_gpci.items():
+            year = _coerce_year(yk, 0)
+            if year not in SUPPORTED_PLAN_YEARS or not isinstance(areas, dict):
+                continue
+            for ra, row in areas.items():
+                if isinstance(row, dict):
+                    gpci_multiplier_table.setdefault(year, {})[str(ra).strip().upper()] = dict(row)
+
+    base_mpfs_table = {y: m for y, m in base_mpfs_table.items() if m}
+    return {
+        "rating_area_table": rating_area_table,
+        "base_mpfs_table": base_mpfs_table,
+        "gpci_multiplier_table": gpci_multiplier_table,
+    }
+
+
+def lookup_mpfs_benchmark(cpt_code: str, plan_year: int | None = None) -> Decimal:
+    """Return reference MPFS benchmark USD amount for cpt_code, or ZERO if unknown.
+
+    Backward-compatible: with plan_year=None uses legacy/any-year lookup.
+    With plan_year set, prefers that year's table then falls back to other years.
+    """
     clean = (cpt_code or "").strip().upper()
     if not clean:
         return ZERO
-    codes = load_all_reference_data().get("mpfs_benchmarks", {}).get("codes", {})
-    entry = codes.get(clean)
-    if not isinstance(entry, dict):
-        return ZERO
-    return to_decimal(entry.get("mpfs_usd"), ZERO)
+    ctx = load_benchmark_context()
+    base = ctx.get("base_mpfs_table", {})
+
+    def _lookup_year(y: int) -> Decimal:
+        table = base.get(y, {})
+        if not isinstance(table, dict):
+            return ZERO
+        return _to_benchmark_decimal(table.get(clean)) or ZERO
+
+    if plan_year in SUPPORTED_PLAN_YEARS:
+        # Pinned: do not silently fall back to a different plan year.
+        return _lookup_year(int(plan_year))
+
+    for y in (2026, 2027):
+        amt = _lookup_year(y)
+        if amt > ZERO:
+            return amt
+    return ZERO
 
 
 def estimate_fpl_tier(household_size: int, annual_income_usd: Any) -> dict[str, Any]:
@@ -271,10 +379,19 @@ def resolve_benchmark_reference(
                     rating_area=normalized_ra,
                 )
 
+    # Plan-year pinned base MPFS (no GPCI adjustment available/applied).
+    if base_dec is not None:
+        return BenchmarkResolution(
+            amount=base_dec,
+            source="base_mpfs_table",
+            plan_year=plan_year,
+            rating_area=normalized_ra,
+        )
+
     return BenchmarkResolution(
         amount=ZERO,
         source="missing_fallback",
         plan_year=plan_year,
         rating_area=normalized_ra,
-        reason="no_explicit_ra_or_gpci_match",
+        reason="no_explicit_ra_or_base_match",
     )

@@ -7,7 +7,12 @@ from typing import Any
 
 from .config_loader import load_audit_config
 from .models import AuditFinding, AuditReport, LetterIdentityContext, RawClaimInput, ZERO
-from .reference_data import BenchmarkResolution, lookup_mpfs_benchmark, resolve_benchmark_reference
+from .reference_data import (
+    BenchmarkResolution,
+    load_benchmark_context,
+    lookup_mpfs_benchmark,
+    resolve_benchmark_reference,
+)
 from .registry import RuleRegistry, default_registry
 from . import rules as _loaded_rules  # noqa: F401 - registers default rule handlers
 from .sanitizer import PiiSanitizer
@@ -67,25 +72,44 @@ class ForensicAuditEngine:
         enabled_rules: set[str] | None = None,
     ) -> tuple[AuditReport, LetterIdentityContext]:
         """Sanitize PII, execute registered rules, and compute risk & overcharge report."""
+        benchmark_source = "explicit_override" if raw_claim.mpfs_benchmark_amount > ZERO else "missing_fallback"
+        if raw_claim.plan_year in (2026, 2027):
+            benchmark_plan_year = raw_claim.plan_year
+        elif raw_claim.audit_date.year in (2026, 2027):
+            benchmark_plan_year = raw_claim.audit_date.year
+        elif raw_claim.date_of_service and raw_claim.date_of_service.year in (2026, 2027):
+            benchmark_plan_year = raw_claim.date_of_service.year
+        else:
+            benchmark_plan_year = 2026
+        benchmark_rating_area = (raw_claim.rating_area or "").strip().upper() or None
+
         if raw_claim.mpfs_benchmark_amount == ZERO and raw_claim.cpt_code:
-            # Backward-compatible auto-lookup: preserve existing flat MPFS behavior.
-            # Plan-year/RA-aware precedence is available via resolve_line_benchmark()
-            # when rating_area/GPCI tables are supplied.
-            plan_year = raw_claim.plan_year if raw_claim.plan_year in (2026, 2027) else 0
-            rating_area = (raw_claim.rating_area or "").strip() or None
-            if plan_year and rating_area:
-                res = resolve_benchmark_reference(
-                    cpt_code=raw_claim.cpt_code,
-                    plan_year=plan_year,
-                    rating_area=rating_area,
-                    explicit_benchmark=None,
-                )
-                if res.amount > ZERO:
-                    raw_claim.mpfs_benchmark_amount = res.amount
-            if raw_claim.mpfs_benchmark_amount == ZERO:
-                looked_up = lookup_mpfs_benchmark(raw_claim.cpt_code)
+            # Plan-year/RA-aware precedence (real tables when present), with
+            # backward-compatible flat MPFS fallback.
+            ctx = load_benchmark_context()
+            res = resolve_benchmark_reference(
+                cpt_code=raw_claim.cpt_code,
+                plan_year=benchmark_plan_year,
+                rating_area=benchmark_rating_area,
+                explicit_benchmark=None,
+                rating_area_table=ctx.get("rating_area_table"),
+                base_mpfs_table=ctx.get("base_mpfs_table"),
+                gpci_multiplier_table=ctx.get("gpci_multiplier_table"),
+            )
+            if res.amount > ZERO:
+                raw_claim.mpfs_benchmark_amount = res.amount
+                benchmark_source = res.source
+            else:
+                looked_up = lookup_mpfs_benchmark(raw_claim.cpt_code, plan_year=benchmark_plan_year)
                 if looked_up > ZERO:
                     raw_claim.mpfs_benchmark_amount = looked_up
+                    benchmark_source = "flat_mpfs_lookup"
+                else:
+                    benchmark_source = res.source
+        elif raw_claim.mpfs_benchmark_amount > ZERO:
+            benchmark_source = "explicit_override"
+        else:
+            benchmark_source = "missing_fallback"
 
         sanitized_result = self.sanitizer.sanitize(raw_claim)
         s_claim = sanitized_result.sanitized_claim
@@ -126,6 +150,9 @@ class ForensicAuditEngine:
             "duplicate_or_unbundled_charges": str(raw_claim.duplicate_or_unbundled_charges),
             "sum_rule_overcharges": str(total_flagged_overcharge),
             "estimated_disputable_overcharge": str(capped_overcharge),
+            "benchmark_source": benchmark_source,
+            "benchmark_plan_year": str(benchmark_plan_year),
+            "benchmark_rating_area": benchmark_rating_area or "",
         }
 
         sanitized_tokens = {
