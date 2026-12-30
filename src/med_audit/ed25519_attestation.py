@@ -140,7 +140,7 @@ def ed25519_verify(pub_32: bytes, msg: bytes, sig_64: bytes) -> bool:
     return lhs == rhs
 
 
-def sign_manifest(manifest_path: Path, seed_32: bytes, out_sig_path: Path) -> dict[str, str]:
+def sign_manifest(manifest_path: Path, seed_32: bytes, out_sig_path: Path, *, key_id: str | None = None) -> dict[str, str]:
     manifest_bytes = manifest_path.read_bytes()
     manifest_sha = hashlib.sha256(manifest_bytes).hexdigest()
     pub = ed25519_public_from_seed(seed_32)
@@ -151,15 +151,28 @@ def sign_manifest(manifest_path: Path, seed_32: bytes, out_sig_path: Path) -> di
         "public_key_hex": pub.hex(),
         "signature_hex": sig.hex(),
     }
+    if key_id:
+        payload["key_id"] = str(key_id)
     out_sig_path.write_text(json.dumps(payload, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     return payload
 
 
-def verify_manifest_signature(manifest_path: Path, sig_path: Path) -> bool:
+def verify_manifest_signature(
+    manifest_path: Path,
+    sig_path: Path,
+    *,
+    expected_public_key_hex: str | None = None,
+    expected_key_id: str | None = None,
+) -> bool:
     payload = json.loads(sig_path.read_text(encoding="utf-8"))
     manifest_bytes = manifest_path.read_bytes()
     if hashlib.sha256(manifest_bytes).hexdigest() != payload.get("manifest_sha256"):
         return False
-    pub = bytes.fromhex(payload["public_key_hex"])
-    sig = bytes.fromhex(payload["signature_hex"])
+    pub_hex = str(payload.get("public_key_hex", ""))
+    if expected_public_key_hex and pub_hex.lower() != expected_public_key_hex.strip().lower():
+        return False
+    if expected_key_id and str(payload.get("key_id", "")) != expected_key_id:
+        return False
+    pub = bytes.fromhex(pub_hex)
+    sig = bytes.fromhex(str(payload.get("signature_hex", "")))
     return ed25519_verify(pub, manifest_bytes, sig)

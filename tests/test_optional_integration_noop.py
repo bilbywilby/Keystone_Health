@@ -22,7 +22,9 @@ class OptionalIntegrationNoopTests(unittest.TestCase):
                                           patient_id="p", claim_id="c", ncci_db_path=None)
         vr = validate_jsonl_lines([__import__("json").dumps(r) for r in recs])
         self.assertTrue(vr.ok, vr.errors)
-        self.assertNotIn("ncci_summary", recs[0])
+        self.assertIn("ncci_summary", recs[0])
+        self.assertEqual(recs[0]["ncci_summary"]["enabled"], False)
+        self.assertEqual(recs[0]["ncci_summary"]["bundled_pair_count"], 0)
 
     def test_bundle_noop_without_signing_seed(self) -> None:
         records = compile_dispute_packet(

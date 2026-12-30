@@ -441,6 +441,7 @@ def compile_dispute_packet(
     baseline_hashes: Mapping[str, str],
     lines: Sequence[DisputeLineInput],
     status: str = "DRAFTED",
+    ncci_summary: Mapping[str, Any] | None = None,
 ) -> list[dict[str, Any]]:
     """Compile a deterministic, HMAC-scrubbed dispute packet (header + lines)."""
     if rating_area not in VALID_RATING_AREAS:
@@ -542,6 +543,8 @@ def compile_dispute_packet(
         "prev_line_hash": None,
         "attestation": {"algo": "ed25519", "manifest_path": "MANIFEST.sha256", "sig_b64": None},
     }
+    if ncci_summary is not None:
+        header["ncci_summary"] = dict(ncci_summary)
 
     return [header, *line_records]
 
@@ -704,7 +707,10 @@ def compile_from_audit_report(
             parser_warnings=(() if fmv > 0 else ("MISSING_FMV_BASELINE",)),
         )]
 
-    ncci_summary: dict[str, Any] | None = None
+    ncci_summary: dict[str, Any] = {
+        "enabled": False, "bundled_pair_count": 0, "bypassed_pair_count": 0,
+        "unresolved_bundled_count": 0, "override_modifiers_present": [],
+    }
     resolved_ncci_db = ncci_db_path or report.get("ncci_db_path")
     if resolved_ncci_db:
         eval_lines = [{"cpt": li.cpt, "modifiers": list(li.modifiers), "dos": svc} for li in line_inputs]
@@ -741,9 +747,8 @@ def compile_from_audit_report(
         baseline_hashes=hashes,
         lines=line_inputs,
         status="DRAFTED",
+        ncci_summary=ncci_summary,
     )
-    if ncci_summary is not None and records:
-        records[0]["ncci_summary"] = ncci_summary
     return records
 
 
@@ -869,11 +874,31 @@ def render_ledger_slice_jsonl(records: Sequence[Mapping[str, Any]]) -> str:
     return ("\n".join(out) + "\n") if out else ""
 
 
+def _normalize_signing_seed_hex(seed_hex: str | None) -> str | None:
+    """Validate an Ed25519 seed hex string (32 bytes = 64 hex chars).
+
+    Never includes the seed value in error messages.
+    """
+    if seed_hex is None:
+        return None
+    s = seed_hex.strip()
+    if not s:
+        return None
+    if len(s) != 64:
+        raise ValueError("invalid signing seed: expected 64 hex chars (32 bytes)")
+    try:
+        bytes.fromhex(s)
+    except ValueError as exc:
+        raise ValueError("invalid signing seed: not valid hex") from exc
+    return s
+
+
 def write_dispute_packet_bundle(
     out_dir: str,
     records: Sequence[Mapping[str, Any]],
     *,
     signing_seed_hex: str | None = None,
+    signing_key_id: str | None = None,
 ) -> dict[str, str]:
     """Write a minimal dispute packet bundle (jsonl + cover letter + ledger + manifest).
 
@@ -900,9 +925,10 @@ def write_dispute_packet_bundle(
     _atomic_write_text(str(d / "MANIFEST.sha256"), manifest)
     out = {name: str(d / name) for name in [*sorted(files.keys()), "MANIFEST.sha256"]}
 
-    if signing_seed_hex:
+    seed_norm = _normalize_signing_seed_hex(signing_seed_hex)
+    if seed_norm:
         from .ed25519_attestation import sign_manifest
         sig_path = d / "MANIFEST.sha256.ed25519.json"
-        sign_manifest(d / "MANIFEST.sha256", bytes.fromhex(signing_seed_hex.strip()), sig_path)
+        sign_manifest(d / "MANIFEST.sha256", bytes.fromhex(seed_norm), sig_path, key_id=signing_key_id)
         out["MANIFEST.sha256.ed25519.json"] = str(sig_path)
     return out
