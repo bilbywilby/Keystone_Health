@@ -590,5 +590,104 @@ class BenchmarkPrecedenceContractTests(unittest.TestCase):
         self.assertEqual((explicit.amount, explicit.source), (Decimal("150.00"), "explicit_override"))
 
 
+
+class BenchmarkContextIntegrationTests(unittest.TestCase):
+    """End-to-end: engine resolves using reference-data context tables (plan-year pinned)."""
+
+    def tearDown(self) -> None:
+        load_all_reference_data.cache_clear()
+
+    def test_engine_uses_rating_area_table_and_plan_year(self) -> None:
+        from med_audit import reference_data as rd
+        original = rd.load_all_reference_data
+
+        def fake():
+            base = original.__wrapped__() if hasattr(original, "__wrapped__") else {}
+            base = dict(base)
+            base["mpfs_benchmarks"] = {
+                "year": 2026,
+                "codes": {"99214": {"mpfs_usd": "120.00"}},
+                "rating_area_benchmarks": {
+                    "2026": {"RA3": {"99214": "140.00"}},
+                    "2027": {"RA3": {"99214": "155.25"}},
+                },
+                "gpci": {"2027": {"RA3": {"work": "1.05", "pe": "1.00", "mp": "0.90"}}},
+            }
+            return base
+
+        rd.load_all_reference_data.cache_clear()
+        rd.load_all_reference_data = fake  # type: ignore[assignment]
+        try:
+            engine = ForensicAuditEngine()
+            raw_2027 = RawClaimInput(
+                case_id="CTX-RA-2027",
+                audit_date=date(2027, 1, 15),
+                state="PA",
+                cpt_code="99214",
+                plan_year=2027,
+                rating_area="RA3",
+                billed_amount=Decimal("300.00"),
+                demanded_amount=Decimal("300.00"),
+            )
+            report, _ = engine.audit(raw_2027)
+            self.assertEqual(report.financial_summary["mpfs_benchmark_amount"], "155.25")
+            self.assertEqual(report.financial_summary["benchmark_source"], "rating_area_table")
+            self.assertEqual(report.financial_summary["benchmark_plan_year"], "2027")
+            self.assertEqual(report.financial_summary["benchmark_rating_area"], "RA3")
+
+            raw_2026 = RawClaimInput(
+                case_id="CTX-RA-2026",
+                audit_date=date(2026, 1, 15),
+                state="PA",
+                cpt_code="99214",
+                plan_year=2026,
+                rating_area="RA3",
+                billed_amount=Decimal("300.00"),
+                demanded_amount=Decimal("300.00"),
+            )
+            report26, _ = engine.audit(raw_2026)
+            self.assertEqual(report26.financial_summary["mpfs_benchmark_amount"], "140.00")
+            self.assertEqual(report26.financial_summary["benchmark_source"], "rating_area_table")
+        finally:
+            rd.load_all_reference_data = original  # type: ignore[assignment]
+            rd.load_all_reference_data.cache_clear()
+
+    def test_engine_uses_gpci_fallback_when_ra_benchmark_missing(self) -> None:
+        from med_audit import reference_data as rd
+        original = rd.load_all_reference_data
+
+        def fake():
+            base = original.__wrapped__() if hasattr(original, "__wrapped__") else {}
+            base = dict(base)
+            base["mpfs_benchmarks"] = {
+                "by_year": {
+                    "2027": {"codes": {"99213": {"mpfs_usd": "93.00"}}},
+                },
+                "gpci": {"2027": {"RA3": {"work": "1.05", "pe": "1.00", "mp": "0.90"}}},
+            }
+            return base
+
+        rd.load_all_reference_data.cache_clear()
+        rd.load_all_reference_data = fake  # type: ignore[assignment]
+        try:
+            engine = ForensicAuditEngine()
+            raw = RawClaimInput(
+                case_id="CTX-GPCI",
+                audit_date=date(2027, 2, 1),
+                state="PA",
+                cpt_code="99213",
+                plan_year=2027,
+                rating_area="RA3",
+                billed_amount=Decimal("200.00"),
+                demanded_amount=Decimal("200.00"),
+            )
+            report, _ = engine.audit(raw)
+            self.assertEqual(report.financial_summary["mpfs_benchmark_amount"], "91.45")
+            self.assertEqual(report.financial_summary["benchmark_source"], "gpci_mpfs_fallback")
+        finally:
+            rd.load_all_reference_data = original  # type: ignore[assignment]
+            rd.load_all_reference_data.cache_clear()
+
+
 if __name__ == "__main__":
     unittest.main()

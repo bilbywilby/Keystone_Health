@@ -27,6 +27,9 @@ def load_all_reference_data() -> dict[str, Any]:
         "carc_rarc": REF_DIR / "carc_rarc_reference.json",
         "regulatory_resources": REF_DIR / "pa_regulatory_resources.json",
         "fpl_guidelines": REF_DIR / "fpl_2026_guidelines.json",
+        # Optional plan-year benchmark overlays (real-world resilience)
+        "gpci_by_rating_area": REF_DIR / "gpci_by_rating_area.json",
+        "rating_area_benchmarks": REF_DIR / "rating_area_benchmarks.json",
     }
     out: dict[str, Any] = {}
     for key, path in files.items():
@@ -186,9 +189,24 @@ def load_benchmark_context() -> dict[str, Any]:
                     base_mpfs_table.setdefault(year, {})[code] = val
 
     rating_area_table: dict[int, dict[str, dict[str, object]]] = {}
-    raw_ra = ref.get("rating_area_benchmarks")
-    if isinstance(raw_ra, dict):
-        for yk, areas in raw_ra.items():
+
+    def _ingest_rating_area_table(raw: object) -> None:
+        if not isinstance(raw, dict):
+            return
+        # Accept {"2026": {"RA1": {"99214":"..."}}, ...} or {"RA1": {...}} (single-year inferred)
+        if all(isinstance(k, str) and k.strip().upper().startswith("RA") for k in raw.keys()):
+            # Single-year map keyed by RA; infer year from mpfs file or default 2026.
+            inferred = _coerce_year(ref.get("year"), 2026)
+            for ra, codes in raw.items():
+                if not isinstance(codes, dict):
+                    continue
+                ra_norm = str(ra).strip().upper()
+                for cpt, val in codes.items():
+                    code = str(cpt).strip().upper()
+                    if code:
+                        rating_area_table.setdefault(inferred, {}).setdefault(ra_norm, {})[code] = val
+            return
+        for yk, areas in raw.items():
             year = _coerce_year(yk, 0)
             if year not in SUPPORTED_PLAN_YEARS or not isinstance(areas, dict):
                 continue
@@ -201,16 +219,36 @@ def load_benchmark_context() -> dict[str, Any]:
                     if code:
                         rating_area_table.setdefault(year, {}).setdefault(ra_norm, {})[code] = val
 
+    _ingest_rating_area_table(ref.get("rating_area_benchmarks"))
+    # Standalone optional file: data/reference/rating_area_benchmarks.json
+    standalone_ra = load_all_reference_data().get("rating_area_benchmarks", {})
+    if isinstance(standalone_ra, dict):
+        _ingest_rating_area_table(standalone_ra.get("rating_area_benchmarks", standalone_ra))
+
     gpci_multiplier_table: dict[int, dict[str, dict[str, object]]] = {}
-    raw_gpci = ref.get("gpci")
-    if isinstance(raw_gpci, dict):
-        for yk, areas in raw_gpci.items():
+
+    def _ingest_gpci(raw: object) -> None:
+        if not isinstance(raw, dict):
+            return
+        if all(isinstance(k, str) and k.strip().upper().startswith("RA") for k in raw.keys()):
+            inferred = _coerce_year(ref.get("year"), 2026)
+            for ra, row in raw.items():
+                if isinstance(row, dict):
+                    gpci_multiplier_table.setdefault(inferred, {})[str(ra).strip().upper()] = dict(row)
+            return
+        for yk, areas in raw.items():
             year = _coerce_year(yk, 0)
             if year not in SUPPORTED_PLAN_YEARS or not isinstance(areas, dict):
                 continue
             for ra, row in areas.items():
                 if isinstance(row, dict):
                     gpci_multiplier_table.setdefault(year, {})[str(ra).strip().upper()] = dict(row)
+
+    _ingest_gpci(ref.get("gpci"))
+    # Standalone optional file: data/reference/gpci_by_rating_area.json
+    standalone_gpci = load_all_reference_data().get("gpci_by_rating_area", {})
+    if isinstance(standalone_gpci, dict):
+        _ingest_gpci(standalone_gpci.get("gpci", standalone_gpci))
 
     base_mpfs_table = {y: m for y, m in base_mpfs_table.items() if m}
     return {
