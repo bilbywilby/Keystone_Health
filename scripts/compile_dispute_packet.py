@@ -163,7 +163,7 @@ def _norm_line(raw: Dict[str, Any], packet_id: str, seq: int) -> Dict[str, Any]:
     }
 
 
-def build_packet(inp: Path, out: Path, case_id_arg: str = "", *, gfe_items: List[Dict[str, Any]] | None = None, bill_date: str = "", as_of: str = "") -> Dict[str, Any]:
+def build_packet(inp: Path, out: Path, case_id_arg: str = "", *, gfe_items: List[Dict[str, Any]] | None = None, bill_date: str = "", as_of: str = "", mrf_provenance: Dict[str, Any] | None = None) -> Dict[str, Any]:
     raw = json.loads(inp.read_text(encoding="utf-8"))
     if gfe_items is not None:
         raw["gfe_items"] = gfe_items
@@ -268,6 +268,8 @@ def build_packet(inp: Path, out: Path, case_id_arg: str = "", *, gfe_items: List
     }
     if gfe_ppdr_detail is not None:
         summary["gfe_ppdr_detail"] = gfe_ppdr_detail
+    if mrf_provenance is not None:
+        summary["mrf_provenance"] = mrf_provenance
 
     packet = {
         "schema": "keystone_dispute_packet_v1",
@@ -279,6 +281,8 @@ def build_packet(inp: Path, out: Path, case_id_arg: str = "", *, gfe_items: List
     }
     if gfe_ppdr_detail is not None:
         packet["gfe_ppdr_detail"] = gfe_ppdr_detail
+    if mrf_provenance is not None:
+        packet["mrf_provenance"] = mrf_provenance
 
     out.mkdir(parents=True, exist_ok=True)
     atomic_write_bytes(out / "packet.json", json_bytes(packet))
@@ -350,13 +354,16 @@ def build_packet(inp: Path, out: Path, case_id_arg: str = "", *, gfe_items: List
             pass
         raise
 
-    return {
+    result = {
         "ok": True,
         "out_dir": str(out),
         "files": ["packet.json", "dispute_summary.json", "line_items.jsonl", "packet_manifest.json", "MANIFEST.sha256", "dispute_packet.zip"],
         "source_sha256": summary["source_sha256"],
         "packet_root_sha256": packet_root,
     }
+    if mrf_provenance is not None:
+        result["mrf_provenance"] = mrf_provenance
+    return result
 
 
 def main(argv: List[str] | None = None) -> int:
@@ -365,6 +372,7 @@ def main(argv: List[str] | None = None) -> int:
     ap.add_argument("--out-dir", required=True)
     ap.add_argument("--case-id", default="")
     ap.add_argument("--gfe-json", default="", help="Optional path to GFE items JSON array (overrides input.gfe_items)")
+    ap.add_argument("--mrf-json", default="", help="Optional path to MRF snapshot JSON (records provenance hash/count; does not alter line math)")
     ap.add_argument("--bill-date", default="", help="Optional initial bill date YYYY-MM-DD (overrides input)")
     ap.add_argument("--as-of", default="", help="Optional evaluation/as-of date YYYY-MM-DD (overrides input)")
     args = ap.parse_args(argv)
@@ -375,7 +383,28 @@ def main(argv: List[str] | None = None) -> int:
         gfe = json.loads(Path(args.gfe_json).read_text(encoding="utf-8"))
         if not isinstance(gfe, list):
             raise ValueError("--gfe-json must contain a JSON array")
-    result = build_packet(Path(args.input), Path(args.out_dir), case_id_arg=args.case_id, gfe_items=gfe, bill_date=args.bill_date, as_of=args.as_of)
+    mrf_provenance = None
+    if args.mrf_json:
+        mrf_path = Path(args.mrf_json)
+        mrf_raw = mrf_path.read_bytes()
+        try:
+            mrf_obj = json.loads(mrf_raw.decode("utf-8"))
+        except Exception as e:
+            raise ValueError(f"--mrf-json invalid JSON: {e}") from e
+        if isinstance(mrf_obj, list):
+            mrf_rows = mrf_obj
+        elif isinstance(mrf_obj, dict):
+            mrf_rows = None
+            for k in ("rows", "items", "records", "in_network", "out_of_network"):
+                if k in mrf_obj and isinstance(mrf_obj[k], list):
+                    mrf_rows = mrf_obj[k]
+                    break
+            if mrf_rows is None:
+                raise ValueError("--mrf-json object must contain a rows/items/records list")
+        else:
+            raise ValueError("--mrf-json must contain a JSON array/object")
+        mrf_provenance = {"source_path": str(mrf_path), "snapshot_sha256": sha256_bytes(mrf_raw), "row_count": len(mrf_rows)}
+    result = build_packet(Path(args.input), Path(args.out_dir), case_id_arg=args.case_id, gfe_items=gfe, bill_date=args.bill_date, as_of=args.as_of, mrf_provenance=mrf_provenance)
     print(json.dumps(result, sort_keys=True))
     return 0
 
