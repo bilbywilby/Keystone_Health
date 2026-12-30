@@ -1,7 +1,7 @@
-.PHONY: test check health demo scenarios triage case diff eob-diff gates intake intake-pipe repro help
+.PHONY: test check health demo scenarios triage case diff eob-diff gates intake intake-pipe repro dispute-packet verify-dispute-packet help
 
 help:
-	@echo "Targets: test | check | health | demo | scenarios | triage | case | diff | eob-diff | gates | intake-pipe | repro"
+	@echo "Targets: test | check | health | demo | scenarios | triage | case | diff | eob-diff | gates | intake-pipe | repro | dispute-packet | verify-dispute-packet"
 
 test:
 	PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s tests -p 'test_*.py'
@@ -49,3 +49,24 @@ cob:
 
 drift:
 	sh scripts/check_fold_drift_defaults.sh
+
+dispute-packet:
+	@set -euo pipefail; umask 077; \
+	test -n "$(INPUT)" || { echo "ERROR: INPUT is required" >&2; exit 2; }; \
+	out_dir="$${OUT_DIR:-$${TMPDIR:-/tmp}/keystone_dispute_packet}"; \
+	mkdir -p "$$out_dir"; chmod 0700 "$$out_dir"; \
+	python3 scripts/compile_dispute_packet.py --input "$(INPUT)" --out-dir "$$out_dir" $${CASE_ID:+--case-id "$(CASE_ID)"}
+
+verify-dispute-packet:
+	@set -euo pipefail; umask 077; \
+	test -f MANIFEST.sha256; \
+	before="$$(sha256sum MANIFEST.sha256 | awk '{print $$1}')"; \
+	scratch="$$(mktemp -d "$${TMPDIR:-/tmp}/kh_pkt_verify.XXXXXX")"; \
+	trap 'rm -rf "$$scratch"' EXIT; \
+	chmod 0700 "$$scratch"; \
+	$(MAKE) dispute-packet INPUT="$${INPUT:-examples/appeal_packet_input.json}" OUT_DIR="$$scratch/packet" CASE_ID="$${CASE_ID:-VERIFY-001}" >/dev/null; \
+	test -n "$$(find "$$scratch/packet" -type f -print -quit)"; \
+	after="$$(sha256sum MANIFEST.sha256 | awk '{print $$1}')"; \
+	test "$$before" = "$$after"; \
+	python3 scripts/verify_manifest.py . >/dev/null; \
+	echo "PASS: dispute-packet verified; MANIFEST.sha256 unchanged ($$after)"
