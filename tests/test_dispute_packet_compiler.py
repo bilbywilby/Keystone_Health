@@ -146,6 +146,28 @@ class DisputePacketCompilerTests(unittest.TestCase):
         self.assertEqual(line["pricing"]["fmv_facility_amount"], "116.36")
         self.assertEqual(line["pricing"]["ceiling_amount"], "128.00")  # 116.36*1.10 = 127.996 -> 128.00
 
+    def test_compile_from_audit_report_dual_anchor_cash_ceiling(self) -> None:
+        from med_audit.dispute_packet import compile_from_audit_report
+        # FMV*1.10 = 128.00, cash*1.10 = 220.00 => ceiling should be 220.00 (cash anchor wins)
+        report = {
+            "case_id": "CASE-DA",
+            "audit_date": "2026-12-30",
+            "financial_summary": {
+                "billed_amount": "500.00",
+                "mpfs_benchmark_amount": "116.36",
+                "posted_cash_price": "200.00",
+            },
+        }
+        records = compile_from_audit_report(
+            report, created_utc="2026-12-30T00:00:00Z", salt=b"salt", patient_id="P", coverage_context="SELF_PAY_CASH"
+        )
+        report_out = validate_jsonl_lines(render_dispute_packet_jsonl(records).splitlines())
+        self.assertTrue(report_out.ok, report_out.errors)
+        line = records[1]
+        self.assertEqual(line["pricing"]["ceiling_amount"], "220.00")
+        self.assertEqual(line["pricing"]["ceiling_anchor"], "MAX_FMV_OR_CASH_PLUS_10")
+        self.assertEqual(line["pricing"]["overcharge_delta"], "280.00")
+
     def test_write_bundle_emits_jsonl_cover_ledger_manifest(self) -> None:
         import hashlib, tempfile
         records = compile_dispute_packet(

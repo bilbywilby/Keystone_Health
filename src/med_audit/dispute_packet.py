@@ -222,7 +222,22 @@ def compile_from_audit_report(
 
     billed = _dec_or_zero(fs.get("billed_amount"))
     fmv = _dec_or_zero(fs.get("mpfs_benchmark_amount"))
-    ceiling = (fmv * Decimal("1.10")).quantize(CENT, rounding=ROUND_HALF_UP) if fmv > 0 else Decimal("0.00")
+    cash = _dec_or_zero(fs.get("posted_cash_price") or fs.get("cash_price") or fs.get("self_pay_cash_price"))
+    fmv_ceiling = (fmv * Decimal("1.10")).quantize(CENT, rounding=ROUND_HALF_UP) if fmv > 0 else Decimal("0.00")
+    cash_ceiling = (cash * Decimal("1.10")).quantize(CENT, rounding=ROUND_HALF_UP) if cash > 0 else Decimal("0.00")
+    # Dual-anchor ceiling: max(FMV*1.10, posted_cash_price*1.10) when both exist.
+    if fmv_ceiling > 0 and cash_ceiling > 0:
+        ceiling = fmv_ceiling if fmv_ceiling >= cash_ceiling else cash_ceiling
+        ceiling_anchor = "MAX_FMV_OR_CASH_PLUS_10"
+    elif fmv_ceiling > 0:
+        ceiling = fmv_ceiling
+        ceiling_anchor = "FMV_PLUS_10"
+    elif cash_ceiling > 0:
+        ceiling = cash_ceiling
+        ceiling_anchor = "CASH_PLUS_10"
+    else:
+        ceiling = Decimal("0.00")
+        ceiling_anchor = "NONE"
     over = (billed - ceiling).quantize(CENT, rounding=ROUND_HALF_UP) if ceiling > 0 else Decimal("0.00")
     if over < Decimal("0.00"):
         over = Decimal("0.00")
@@ -246,16 +261,16 @@ def compile_from_audit_report(
         line_seq=1,
         cpt=cpt,
         billed_amount=billed,
-        posted_cash_price=None,
+        posted_cash_price=cash if cash > 0 else None,
         fmv_facility_amount=fmv if fmv > 0 else None,
         ceiling_amount=ceiling if ceiling > 0 else None,
         overcharge_delta=over,
         variance_pct=variance,
         verdict=verdict,
         pos=str(report.get("pos_code") or fs.get("pos_code") or ""),
-        is_facility=False,
-        units=1,
-        ceiling_anchor="FMV_PLUS_10" if ceiling > 0 else "NONE",
+        is_facility=bool(report.get("is_facility") or fs.get("is_facility")),
+        units=int(report.get("units") or fs.get("units") or 1),
+        ceiling_anchor=ceiling_anchor,
         statutory_hooks=hooks,
         dispute_action=("REQUEST_ITEMIZED_REVIEW" if verdict != "PASS" else "NO_ACTION"),
         parser_warnings=(() if fmv > 0 else ("MISSING_FMV_BASELINE",)),
