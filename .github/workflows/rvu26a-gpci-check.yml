@@ -1,0 +1,66 @@
+name: RVU26A GPCI Fixture Parity
+
+on:
+  pull_request:
+    paths:
+      - "scripts/verify_rvu26a_gpci.py"
+      - ".github/workflows/rvu26a-gpci-check.yml"
+      - "data/reference/gpci_by_rating_area.json"
+      - "scripts/seed_reference_fixtures.py"
+  workflow_dispatch:
+    inputs:
+      rvu26a_sha256:
+        description: "Expected SHA-256 for rvu26a-updated-12-29-2025.zip"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  RVU26A_ZIP: /tmp/rvu26a-updated-12-29-2025.zip
+  # Known SHA-256 of CMS rvu26a-updated-12-29-2025.zip (confirmed 2026-12-30)
+  RVU26A_SHA256_KNOWN: "91b9bdd5459bc4c19d4f8203410b29a672db37def2e70f01ef627b8b18fc7482"
+
+jobs:
+  verify-gpci:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
+        with:
+          python-version: "3.12"
+
+      - name: Restore cached RVU26A archive
+        id: cache-rvu
+        uses: actions/cache@5a3ec849088b111c164879b2861e89f85330159d # v4.2.2
+        with:
+          path: ${{ env.RVU26A_ZIP }}
+          key: rvu26a-zip-2026-12-29-${{ env.RVU26A_SHA256_KNOWN }}
+
+      - name: Verify archive SHA-256 and compare GPCI rows
+        env:
+          EXPECTED_SHA256: ${{ inputs.rvu26a_sha256 || env.RVU26A_SHA256_KNOWN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          if [ ! -s "${RVU26A_ZIP}" ]; then
+            echo "::notice::No RVU26A archive cached at ${RVU26A_ZIP}; skipping archive parity check."
+            exit 0
+          fi
+          if [ -n "${EXPECTED_SHA256}" ]; then
+            echo "${EXPECTED_SHA256}  ${RVU26A_ZIP}" | sha256sum -c -
+          fi
+          # Seed local fixtures (data/ is gitignored) so fixture comparison can run.
+          python3 scripts/seed_reference_fixtures.py
+          python3 scripts/verify_rvu26a_gpci.py \
+            --zip "${RVU26A_ZIP}" \
+            --fixture "data/reference/gpci_by_rating_area.json" \
+            --tolerance "0.000"
