@@ -55,4 +55,4 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python3 -m unittest tests.test_seed_fixture_parity tests.test_pa_rating_area_drift tests.test_blackbox_and_reference -v
+          python3 -m unittest tests.test_seed_fixture_parity tests.test_pa_rating_area_drift tests.test_blackbox_and_reference tests.test_verify_rvu26a_gpci -v

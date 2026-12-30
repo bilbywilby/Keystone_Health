@@ -44,6 +44,9 @@ jobs:
           path: ${{ env.RVU26A_ZIP }}
           key: rvu26a-zip-2026-12-29-${{ env.RVU26A_SHA256_KNOWN }}
 
+      - name: Run RVU26A GPCI parser unit tests
+        run: python3 -m unittest tests.test_verify_rvu26a_gpci -v
+
       - name: Verify archive SHA-256 and compare GPCI rows
         env:
           EXPECTED_SHA256: ${{ inputs.rvu26a_sha256 || env.RVU26A_SHA256_KNOWN }}
