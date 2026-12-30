@@ -140,6 +140,28 @@ def build_line_gfe_metadata(report: Mapping[str, Any], line_variance: Mapping[st
     return payload
 
 
+_NCCI_FORBIDDEN_KEYS = _FORBIDDEN_GFE_KEYS | {
+    "patient", "name", "first_name", "last_name", "street", "city", "zip", "postal_code",
+}
+
+
+def _sanitize_ncci_obj(obj: Any) -> Any:
+    """Recursively strip forbidden PII keys from NCCI metadata."""
+    if isinstance(obj, Mapping):
+        out: dict[str, Any] = {}
+        for k, v in obj.items():
+            key = str(k).strip().lower()
+            if key in _NCCI_FORBIDDEN_KEYS:
+                continue
+            out[str(k)] = _sanitize_ncci_obj(v)
+        return out
+    if isinstance(obj, list):
+        return [_sanitize_ncci_obj(v) for v in obj]
+    if isinstance(obj, tuple):
+        return [_sanitize_ncci_obj(v) for v in obj]
+    return obj
+
+
 @dataclass(frozen=True)
 class DisputeLineInput:
     line_seq: int
@@ -211,9 +233,9 @@ def compile_dispute_packet(
         if coverage_context == "UNKNOWN":
             hooks = []  # hard gate: no statutory demand citations when context unknown
 
-        ncci_obj = dict(li.ncci) if li.ncci else {}
+        ncci_obj = _sanitize_ncci_obj(dict(li.ncci)) if li.ncci else {}
         if li.ncci_flags:
-            ncci_obj["ptp_flags"] = [dict(f) for f in li.ncci_flags]
+            ncci_obj["ptp_flags"] = [_sanitize_ncci_obj(dict(f)) for f in li.ncci_flags]
         rec: dict[str, Any] = {
             "record_type": "line_dispute",
             "schema_version": SCHEMA_VERSION,
