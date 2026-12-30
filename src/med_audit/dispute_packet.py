@@ -665,10 +665,18 @@ def render_cover_letter(records: Sequence[Mapping[str, Any]]) -> str:
         out.append("- (none)")
     for ln in lines:
         p = ln.get("pricing", {}) if isinstance(ln.get("pricing"), dict) else {}
+        cas = ln.get("cas_checklist") if isinstance(ln.get("cas_checklist"), dict) else None
+        gfe = ln.get("gfe_variance") if isinstance(ln.get("gfe_variance"), dict) else None
+        extras = []
+        if gfe:
+            extras.append(f"gfe_var=${gfe.get('variance_amount')} ppdr={bool(gfe.get('ppdr_eligible'))}")
+        if cas:
+            extras.append(f"cas_route={cas.get('route')} cas_codes={','.join(cas.get('matched_codes') or [])}")
+        suffix = (" " + " ".join(extras)) if extras else ""
         out.append(
             f"- seq {ln.get('line_seq')} CPT {ln.get('cpt')} verdict={ln.get('verdict')} "
             f"billed=${p.get('billed_amount')} ceiling=${p.get('ceiling_amount')} "
-            f"delta=${p.get('overcharge_delta')} anchor={p.get('ceiling_anchor')}"
+            f"delta=${p.get('overcharge_delta')} anchor={p.get('ceiling_anchor')}{suffix}"
         )
     out.append("")
     out.append("## Notes")
@@ -686,6 +694,8 @@ def render_ledger_slice_jsonl(records: Sequence[Mapping[str, Any]]) -> str:
     out = []
     for ln in lines:
         p = ln.get("pricing", {}) if isinstance(ln.get("pricing"), dict) else {}
+        cas = ln.get("cas_checklist") if isinstance(ln.get("cas_checklist"), dict) else None
+        gfe = ln.get("gfe_variance") if isinstance(ln.get("gfe_variance"), dict) else None
         row = {
             "packet_id": pkt,
             "line_seq": ln.get("line_seq"),
@@ -694,6 +704,9 @@ def render_ledger_slice_jsonl(records: Sequence[Mapping[str, Any]]) -> str:
             "billed_amount": p.get("billed_amount"),
             "ceiling_amount": p.get("ceiling_amount"),
             "overcharge_delta": p.get("overcharge_delta"),
+            "cas_route": (cas.get("route") if cas else None),
+            "ppdr_eligible": (bool(gfe.get("ppdr_eligible")) if gfe else None),
+            "gfe_variance_amount": (gfe.get("variance_amount") if gfe else None),
             "line_sha256": ln.get("line_sha256"),
         }
         out.append(json.dumps(row, separators=(",", ":"), sort_keys=False))
