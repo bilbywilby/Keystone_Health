@@ -162,6 +162,118 @@ def _sanitize_ncci_obj(obj: Any) -> Any:
     return obj
 
 
+_APPEAL_CODES: dict[tuple[str, str], tuple[str, ...]] = {
+    ("CO", "45"): ("EOC/SBC fee-schedule or contracted-rate comparison", "Claim line modifiers and NCCI PTP edit check log", "Provider network participation verification"),
+    ("CO", "97"): ("NCCI PTP pair-review record (modifier indicator 0/1/9)", "Operative/clinical notes showing distinct procedural service"),
+    ("CO", "236"): ("Prior-adjudication or bundling-edit cross-reference", "Itemized bill with CPT/HCPCS + modifier audit trail"),
+    ("PR", "1"): ("Accumulator ledger showing YTD deductible prior to DOS", "EOB vs. benefit-year deductible schedule"),
+    ("PR", "2"): ("Coinsurance calculation using exact Decimal allowed amount", "PA SB 1071 / benefit-tier coinsurance cap check (when applicable)"),
+    ("PR", "3"): ("Copay schedule verification for service category", "No Surprises Act / in-network cost-sharing cross-check"),
+}
+_IDR_CODES: dict[tuple[str, str], tuple[str, ...]] = {
+    ("OA", "23"): ("Primary vs. secondary EOB/RA reconciliation", "Coordination-of-benefits (COB) order-of-benefits record"),
+    ("OA", "94"): ("Good Faith Estimate (GFE) vs. billed/allowed variance report", "Per-provider PPDR threshold proof (>= $400.00 under 45 CFR 149.610)", "Itemized statement and CPT/HCPCS fee-schedule benchmarks"),
+}
+_GROUP_DEFAULTS: dict[str, tuple[str, tuple[str, ...]]] = {
+    "CO": ("APPEAL", ("EOB/RA line comparison", "Contract/EOC allowance verification", "CPT/modifier audit record")),
+    "PR": ("APPEAL", ("Benefit-tier cost-share verification", "EOB patient-responsibility reconciliation")),
+    "OA": ("IDR", ("GFE/PPDR variance ledger", "Benchmark/QPA documentation", "Itemized billing statement")),
+    "PI": ("APPEAL", ("Payer-initiated adjustment notice", "Claim-level remittance ledger")),
+    "CR": ("APPEAL", ("Credit/reversal remittance proof", "Adjusted line-item ledger")),
+}
+
+
+def _to_dec_half_up(value: Any, *, field_name: str) -> Decimal:
+    if isinstance(value, bool) or isinstance(value, float):
+        raise TypeError(f"{field_name} must be Decimal, int, or str; got {type(value).__name__}")
+    if isinstance(value, Decimal):
+        if not value.is_finite():
+            raise ValueError(f"{field_name} must be finite")
+        dec = value
+    elif isinstance(value, int):
+        dec = Decimal(value)
+    elif isinstance(value, str):
+        raw = value.strip()
+        if not raw:
+            return Decimal("0.00")
+        try:
+            dec = Decimal(raw)
+        except InvalidOperation as exc:
+            raise ValueError(f"Invalid Decimal for {field_name}: {value!r}") from exc
+        if not dec.is_finite():
+            raise ValueError(f"{field_name} must be finite")
+    else:
+        raise TypeError(f"{field_name} must be Decimal, int, or str; got {type(value).__name__}")
+    return dec.quantize(CENT, rounding=ROUND_HALF_UP)
+
+
+def _sanitize_cas_adjustments(adjustments: Sequence[Mapping[str, Any]] | None) -> list[dict[str, Any]]:
+    """Strip PII and identifier keys from CAS adjustment mappings."""
+    if not adjustments:
+        return []
+    cleaned: list[dict[str, Any]] = []
+    for adj in adjustments:
+        if not isinstance(adj, Mapping):
+            continue
+        row: dict[str, Any] = {}
+        for raw_key, raw_val in adj.items():
+            key = str(raw_key).strip().lower()
+            if key in _NCCI_FORBIDDEN_KEYS:
+                continue
+            if key in {"group_code", "reason_code", "amount", "quantity"}:
+                row[key] = raw_val
+        if "group_code" in row:
+            cleaned.append(row)
+    return cleaned
+
+
+def build_cas_evidence_checklist(
+    adjustments: Iterable[Mapping[str, Any]] | None,
+    *,
+    ppdr_eligible: bool = False,
+) -> dict[str, Any]:
+    """Deterministically map CAS CO/PR/OA adjustments to appeal vs IDR checklists."""
+    appeal_set: set[str] = set()
+    idr_set: set[str] = set()
+    matched: set[str] = set()
+    totals: dict[str, Decimal] = {"CO": Decimal("0.00"), "PR": Decimal("0.00"), "OA": Decimal("0.00")}
+    if adjustments:
+        for adj in adjustments:
+            if not isinstance(adj, Mapping):
+                continue
+            group = str(adj.get("group_code", "")).strip().upper()
+            reason = str(adj.get("reason_code", "")).strip().upper()
+            if not group:
+                continue
+            amt = _to_dec_half_up(adj.get("amount", "0.00"), field_name="cas.amount")
+            if group in totals:
+                totals[group] = (totals[group] + amt).quantize(CENT, rounding=ROUND_HALF_UP)
+            key = (group, reason)
+            matched.add(f"{group}:{reason}" if reason else group)
+            if key in _APPEAL_CODES:
+                appeal_set.update(_APPEAL_CODES[key])
+            if key in _IDR_CODES:
+                idr_set.update(_IDR_CODES[key])
+            if key not in _APPEAL_CODES and key not in _IDR_CODES:
+                default_route, default_items = _GROUP_DEFAULTS.get(group, ("APPEAL", ("EOB/RA adjustment review", "Itemized claim ledger")))
+                if default_route == "IDR":
+                    idr_set.update(default_items)
+                else:
+                    appeal_set.update(default_items)
+    if ppdr_eligible and (totals["OA"] > Decimal("0.00") or idr_set):
+        idr_set.add("Signed PPDR initiation package referencing GFE line variance")
+    has_appeal = bool(appeal_set)
+    has_idr = bool(idr_set)
+    route = "BOTH" if has_appeal and has_idr else "IDR" if has_idr else "APPEAL" if has_appeal else "NONE"
+    return {
+        "route": route,
+        "appeal_items": sorted(appeal_set),
+        "idr_items": sorted(idr_set),
+        "matched_codes": sorted(matched),
+        "group_totals": {k: f"{v:.2f}" for k, v in sorted(totals.items())},
+    }
+
+
 @dataclass(frozen=True)
 class DisputeLineInput:
     line_seq: int
@@ -182,6 +294,7 @@ class DisputeLineInput:
     ncci: Mapping[str, Any] | None = None
     ncci_flags: tuple[Mapping[str, Any], ...] = ()
     gfe_variance: Mapping[str, Any] | None = None
+    cas_adjustments: tuple[Mapping[str, Any], ...] | None = None
     statutory_hooks: tuple[str, ...] = ()
     dispute_action: str = "REVIEW"
     parser_warnings: tuple[str, ...] = ()
@@ -236,6 +349,10 @@ def compile_dispute_packet(
         ncci_obj = _sanitize_ncci_obj(dict(li.ncci)) if li.ncci else {}
         if li.ncci_flags:
             ncci_obj["ptp_flags"] = [_sanitize_ncci_obj(dict(f)) for f in li.ncci_flags]
+        sanitized_gfe = sanitize_gfe_variance_metadata(li.gfe_variance)
+        sanitized_cas = _sanitize_cas_adjustments(li.cas_adjustments)
+        ppdr_eligible = bool(sanitized_gfe.get("ppdr_eligible")) if sanitized_gfe else False
+        cas_checklist = build_cas_evidence_checklist(sanitized_cas, ppdr_eligible=ppdr_eligible) if sanitized_cas else None
         rec: dict[str, Any] = {
             "record_type": "line_dispute",
             "schema_version": SCHEMA_VERSION,
@@ -259,7 +376,8 @@ def compile_dispute_packet(
                 "variance_pct": _q(li.variance_pct),
             },
             "ncci": ncci_obj if ncci_obj else None,
-            "gfe_variance": sanitize_gfe_variance_metadata(li.gfe_variance),
+            "gfe_variance": sanitized_gfe,
+            "cas_checklist": cas_checklist,
             "verdict": li.verdict,
             "statutory_hooks": hooks,
             "dispute_action": li.dispute_action,
