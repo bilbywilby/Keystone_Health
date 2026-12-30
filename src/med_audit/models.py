@@ -208,6 +208,7 @@ class RawClaimInput:
     plan_year: int = 0
     rating_area: str = ""
     county: str = ""
+    pos_code: str = ""
 
 
 @dataclass
@@ -285,6 +286,7 @@ class SanitizedClaim:
     plan_year: int = 0
     rating_area: str = ""
     county: str = ""
+    pos_code: str = ""
 
 
 @dataclass

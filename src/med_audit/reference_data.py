@@ -386,6 +386,70 @@ def _to_benchmark_decimal(value: object) -> Decimal | None:
     return dec
 
 
+FACILITY_POS_CODES = frozenset({
+    "21", "22", "23", "24", "31", "34", "51", "52", "53", "56", "61",
+})
+
+
+def _normalize_pos_code(pos_code: object) -> str:
+    if pos_code is None:
+        return ""
+    s = str(pos_code).strip()
+    if not s:
+        return ""
+    return s.zfill(2) if s.isdigit() else s.upper()
+
+
+def _select_pe_rvu(entry: Mapping[str, Any], pos_code: object = None) -> tuple[Decimal | None, str, str]:
+    """Select facility or non-facility PE RVU using Decimal arithmetic."""
+    norm_pos = _normalize_pos_code(pos_code)
+    is_facility = norm_pos in FACILITY_POS_CODES
+    setting = "facility" if is_facility else "non_facility"
+    candidate_keys = (
+        ("pe_rvu_facility", "facility_pe_rvu", "pe_rvu", "pe_rvu_nonfacility", "non_facility_pe_rvu")
+        if is_facility
+        else ("pe_rvu_nonfacility", "non_facility_pe_rvu", "pe_rvu", "pe_rvu_facility", "facility_pe_rvu")
+    )
+    for key in candidate_keys:
+        if key not in entry or entry[key] is None:
+            continue
+        val = _to_benchmark_decimal(entry[key])
+        if val is not None:
+            return val, setting, key
+    return None, setting, "missing"
+
+
+def resolve_component_mpfs_amount(
+    entry: Mapping[str, Any],
+    gpci: Mapping[str, Any],
+    conversion_factor: object,
+    pos_code: object = None,
+) -> tuple[Decimal, dict[str, Any]] | None:
+    """Compute CMS component-wise MPFS benchmark with POS-aware PE RVU selection."""
+    work_rvu = _to_benchmark_decimal(entry.get("work_rvu"))
+    mp_rvu = _to_benchmark_decimal(entry.get("mp_rvu"))
+    work_gpci = _to_benchmark_decimal(gpci.get("work"))
+    pe_gpci = _to_benchmark_decimal(gpci.get("pe"))
+    mp_gpci = _to_benchmark_decimal(gpci.get("mp"))
+    cf = _to_benchmark_decimal(conversion_factor)
+    if None in (work_rvu, mp_rvu, work_gpci, pe_gpci, mp_gpci, cf):
+        return None
+    pe_rvu, setting, pe_key = _select_pe_rvu(entry, pos_code=pos_code)
+    if pe_rvu is None:
+        return None
+    raw_total = ((work_rvu * work_gpci) + (pe_rvu * pe_gpci) + (mp_rvu * mp_gpci)) * cf
+    amount = raw_total.quantize(CENT, rounding=ROUND_HALF_UP)
+    meta = {
+        "source": "gpci_mpfs_component",
+        "pos_code": _normalize_pos_code(pos_code),
+        "setting": setting,
+        "pe_rvu_key": pe_key,
+        "pe_rvu": str(pe_rvu),
+        "conversion_factor": str(cf),
+    }
+    return amount, meta
+
+
 def resolve_benchmark_reference(
     *,
     cpt_code: str,
@@ -396,6 +460,7 @@ def resolve_benchmark_reference(
     base_mpfs_table: Mapping[int, Mapping[str, object]] | None = None,
     gpci_multiplier_table: Mapping[int, Mapping[str, Mapping[str, object]]] | None = None,
     conversion_factors: Mapping[int, object] | None = None,
+    pos_code: object = None,
 ) -> BenchmarkResolution:
     """Resolve a benchmark amount by deterministic precedence.
 
@@ -435,20 +500,14 @@ def resolve_benchmark_reference(
     base_entry = (base_mpfs_table or {}).get(plan_year, {}).get(code) if code else None
     base_dec = _to_benchmark_decimal(base_entry)
 
-    # Component-wise real MPFS: (work_rvu*work_gpci + pe_rvu*pe_gpci + mp_rvu*mp_gpci) * CF
+    # Component-wise real MPFS: POS-aware PE RVU selection.
     if isinstance(base_entry, Mapping) and normalized_ra:
         gpci_row = (gpci_multiplier_table or {}).get(plan_year, {}).get(normalized_ra)
-        cf = _to_benchmark_decimal((conversion_factors or {}).get(plan_year))
+        cf = (conversion_factors or {}).get(plan_year)
         if isinstance(gpci_row, Mapping) and cf is not None:
-            work_rvu = _to_benchmark_decimal(base_entry.get("work_rvu"))
-            pe_rvu = _to_benchmark_decimal(base_entry.get("pe_rvu_nonfacility", base_entry.get("pe_rvu")))
-            mp_rvu = _to_benchmark_decimal(base_entry.get("mp_rvu"))
-            work_g = _to_benchmark_decimal(gpci_row.get("work"))
-            pe_g = _to_benchmark_decimal(gpci_row.get("pe"))
-            mp_g = _to_benchmark_decimal(gpci_row.get("mp"))
-            if None not in (work_rvu, pe_rvu, mp_rvu, work_g, pe_g, mp_g):
-                amount = ((work_rvu * work_g) + (pe_rvu * pe_g) + (mp_rvu * mp_g)) * cf
-                amount = amount.quantize(CENT, rounding=ROUND_HALF_UP)
+            comp = resolve_component_mpfs_amount(base_entry, gpci_row, cf, pos_code=pos_code)
+            if comp is not None:
+                amount, _meta = comp
                 return BenchmarkResolution(
                     amount=amount,
                     source="gpci_mpfs_component",

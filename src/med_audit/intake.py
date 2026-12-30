@@ -161,6 +161,7 @@ def claim_from_mapping(data: dict[str, Any], index: int = 1) -> RawClaimInput:
         plan_year=_parse_plan_year(norm.get("plan_year")),
         rating_area=get_str("rating_area").upper(),
         county=get_str("county"),
+        pos_code=get_str("pos_code") or get_str("place_of_service"),
     )
 
 

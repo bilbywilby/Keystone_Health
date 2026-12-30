@@ -106,6 +106,7 @@ class ForensicAuditEngine:
                 base_mpfs_table=ctx.get("base_mpfs_table"),
                 gpci_multiplier_table=ctx.get("gpci_multiplier_table"),
                 conversion_factors=ctx.get("conversion_factors"),
+                pos_code=raw_claim.pos_code,
             )
             if res.amount > ZERO:
                 raw_claim.mpfs_benchmark_amount = res.amount
@@ -282,6 +283,7 @@ def resolve_line_benchmark(
         base_mpfs_table=ctx.get("base_mpfs_table"),
         gpci_multiplier_table=ctx.get("gpci_multiplier_table"),
         conversion_factors=ctx.get("conversion_factors"),
+        pos_code=line.get("pos_code", line.get("place_of_service", ctx.get("pos_code"))),
     )
 
 

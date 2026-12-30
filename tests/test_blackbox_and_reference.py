@@ -28,6 +28,7 @@ from med_audit.reference_data import (
     lookup_mpfs_benchmark,
     rating_area_for_county,
     resolve_benchmark_reference,
+    resolve_component_mpfs_amount,
 )
 from med_audit.engine import resolve_line_benchmark
 from med_audit.intake import parse_json_claims, claim_from_mapping
@@ -809,6 +810,63 @@ class CliAuditParityTests(unittest.TestCase):
             tmp.unlink(missing_ok=True)
         self.assertNotEqual(proc.returncode, 0)
         self.assertTrue(proc.stderr.strip())
+
+
+
+class PosAwareMpfsComponentTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.entry = {
+            "work_rvu": "2.74",
+            "pe_rvu_nonfacility": "0.45",
+            "pe_rvu_facility": "0.18",
+            "mp_rvu": "0.35",
+        }
+        self.ra8_gpci = {"work": "1.018", "pe": "1.041", "mp": "1.193"}
+        self.cf_2026 = "33.4009"
+
+    def test_pos_11_office_uses_non_facility_pe_rvu(self) -> None:
+        result = resolve_component_mpfs_amount(
+            self.entry, self.ra8_gpci, self.cf_2026, pos_code="11"
+        )
+        self.assertIsNotNone(result)
+        amount, meta = result
+        expected = (
+            (Decimal("2.74") * Decimal("1.018"))
+            + (Decimal("0.45") * Decimal("1.041"))
+            + (Decimal("0.35") * Decimal("1.193"))
+        ) * Decimal("33.4009")
+        self.assertEqual(amount, expected.quantize(Decimal("0.01")))
+        self.assertEqual(meta["setting"], "non_facility")
+        self.assertEqual(meta["pe_rvu_key"], "pe_rvu_nonfacility")
+
+    def test_pos_23_er_uses_facility_pe_rvu(self) -> None:
+        result = resolve_component_mpfs_amount(
+            self.entry, self.ra8_gpci, self.cf_2026, pos_code="23"
+        )
+        self.assertIsNotNone(result)
+        amount, meta = result
+        expected = (
+            (Decimal("2.74") * Decimal("1.018"))
+            + (Decimal("0.18") * Decimal("1.041"))
+            + (Decimal("0.35") * Decimal("1.193"))
+        ) * Decimal("33.4009")
+        self.assertEqual(amount, expected.quantize(Decimal("0.01")))
+        self.assertEqual(meta["setting"], "facility")
+        self.assertEqual(meta["pe_rvu_key"], "pe_rvu_facility")
+
+    def test_facility_fallback_when_facility_pe_missing(self) -> None:
+        entry = {
+            "work_rvu": "2.74",
+            "pe_rvu_nonfacility": "0.45",
+            "mp_rvu": "0.35",
+        }
+        result = resolve_component_mpfs_amount(
+            entry, self.ra8_gpci, self.cf_2026, pos_code="21"
+        )
+        self.assertIsNotNone(result)
+        _, meta = result
+        self.assertEqual(meta["setting"], "facility")
+        self.assertEqual(meta["pe_rvu_key"], "pe_rvu_nonfacility")
 
 
 if __name__ == "__main__":
