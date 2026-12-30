@@ -73,6 +73,7 @@ def write_dispute_summary_json(
     provider: ProviderContext,
     target_settlement_offer_usd: Any | None = None,
     fap_501r_check_required: bool = True,
+    gfe_ppdr_detail: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build and atomically write dispute_summary.json before manifest sealing."""
     if line_summary.get("packet_id") != packet_id:
@@ -153,6 +154,8 @@ def write_dispute_summary_json(
         },
         "packet_root_sha256": None,
     }
+    if gfe_ppdr_detail is not None:
+        summary_doc["gfe_ppdr_detail"] = gfe_ppdr_detail
 
     payload = (json.dumps(summary_doc, indent=2, sort_keys=True) + "\n").encode("utf-8")
     _atomic_write_bytes(output_path, payload, mode=0o600)

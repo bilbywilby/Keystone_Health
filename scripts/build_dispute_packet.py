@@ -64,6 +64,9 @@ def build_arg_parser() -> argparse.ArgumentParser:
     parser.add_argument("--county-fips", default="42077", help="5-digit county FIPS (default: 42077)")
 
     parser.add_argument("--gfe-total-usd", default=None, help="Optional GFE total USD string")
+    parser.add_argument("--gfe-json", type=Path, default=None, help="Optional JSON array of GFE line items for per-provider PPDR detail")
+    parser.add_argument("--initial-bill-date", default=None, help="Optional initial bill date (YYYY-MM-DD) for PPDR window")
+    parser.add_argument("--evaluation-date", default=None, help="Optional evaluation/as-of date (YYYY-MM-DD) for PPDR window")
     parser.add_argument("--target-offer-usd", default=None, help="Optional target settlement offer USD string")
     parser.add_argument("--variance-multiplier", default="1.10", help="MRF variance multiplier (default: 1.10)")
     parser.add_argument("--ppdr-threshold-usd", default="400.00", help="GFE PPDR threshold (default: 400.00)")
@@ -123,6 +126,24 @@ def main(argv: list[str] | None = None) -> int:
     )
 
     summary_path = packet_dir / "dispute_summary.json"
+    gfe_ppdr_detail = None
+    if args.gfe_json is not None:
+        gfe_items = _load_json(args.gfe_json)
+        if not isinstance(gfe_items, list):
+            raise ValueError("--gfe-json must contain a JSON array")
+        from gfe_ppdr_threshold import evaluate_gfe_ppdr_threshold
+        gfe_ppdr_detail = evaluate_gfe_ppdr_threshold(
+            claim_lines=raw_lines,
+            gfe_items=gfe_items,
+            initial_bill_date=args.initial_bill_date,
+            evaluation_date=args.evaluation_date or args.created_at_utc[:10],
+        )
+        # keep summary totals consistent with per-provider detail
+        line_summary = dict(line_summary)
+        line_summary["gfe_ppdr_eligible"] = bool(gfe_ppdr_detail.get("ppdr_eligible"))
+        line_summary["gfe_total_usd"] = f"{Decimal(int(gfe_ppdr_detail.get('gfe_expected_cents', 0))) / Decimal(100):.2f}"
+        line_summary["gfe_variance_usd"] = f"{Decimal(int(gfe_ppdr_detail.get('delta_cents', 0))) / Decimal(100):.2f}"
+
     summary_doc = write_dispute_summary_json(
         output_path=summary_path,
         packet_id=args.packet_id,
@@ -142,6 +163,7 @@ def main(argv: list[str] | None = None) -> int:
         ),
         target_settlement_offer_usd=args.target_offer_usd,
         fap_501r_check_required=not args.no_fap_check,
+        gfe_ppdr_detail=gfe_ppdr_detail,
     )
 
     packet_manifest = build_packet_manifests(
@@ -161,6 +183,8 @@ def main(argv: list[str] | None = None) -> int:
         "manifest_path": str((packet_dir / "MANIFEST.sha256").resolve()),
         "packet_manifest_path": str((packet_dir / "packet_manifest.json").resolve()),
     }
+    if gfe_ppdr_detail is not None:
+        result["gfe_ppdr_detail"] = gfe_ppdr_detail
     encoded = json.dumps(result, sort_keys=True) + "\n"
     if args.summary_json_out is not None:
         args.summary_json_out.parent.mkdir(parents=True, exist_ok=True)
