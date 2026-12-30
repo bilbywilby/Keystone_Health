@@ -227,6 +227,26 @@ def _sanitize_cas_adjustments(adjustments: Sequence[Mapping[str, Any]] | None) -
     return cleaned
 
 
+
+def cas_adjustments_to_dicts(cas_adjustments: Sequence[Any] | None) -> tuple[dict[str, Any], ...]:
+    """Convert CasAdjustment-like objects (with to_dict/group_code/reason_code/amount) to dicts."""
+    if not cas_adjustments:
+        return ()
+    out = []
+    for adj in cas_adjustments:
+        if isinstance(adj, Mapping):
+            out.append(dict(adj))
+        elif hasattr(adj, "to_dict"):
+            out.append(adj.to_dict())
+        else:
+            row = {}
+            for k in ("group_code", "reason_code", "amount", "quantity"):
+                if hasattr(adj, k):
+                    row[k] = getattr(adj, k)
+            if row:
+                out.append(row)
+    return tuple(out)
+
 def build_cas_evidence_checklist(
     adjustments: Iterable[Mapping[str, Any]] | None,
     *,
