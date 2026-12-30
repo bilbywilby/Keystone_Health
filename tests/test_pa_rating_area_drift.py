@@ -20,6 +20,27 @@ from med_audit.reference_drift import (
 )
 
 
+REF_DIR = ROOT_DIR / "data" / "reference"
+DEFAULT_ALLOWLIST_PATH = REF_DIR / "rating_area_drift_2026_2027_allowlist.json"
+
+
+def _load_drift_allowlist(allowlist_path: Path | None = None) -> dict:
+    """Load drift allowlist JSON object.
+
+    Formats:
+      - {} / {"RA3": {...}}: exact drift-map allowlist (equality check).
+    Env: PA_RATING_AREA_ALLOWLIST overrides the path.
+    """
+    env_path = os.environ.get("PA_RATING_AREA_ALLOWLIST", "").strip()
+    path = Path(env_path) if env_path else (allowlist_path or DEFAULT_ALLOWLIST_PATH)
+    if not path.is_file():
+        return {}
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(raw, dict):
+        raise ValueError(f"Expected JSON object allowlist in {path}")
+    return raw
+
+
 def _make_snapshot(override_ra3: dict | None = None) -> dict[str, dict]:
     snapshot: dict[str, dict] = {}
     for ra in CANONICAL_RATING_AREAS:
@@ -115,18 +136,21 @@ class RatingAreaDriftContractTests(unittest.TestCase):
         self.assertEqual(report.extra_areas, ())
 
         drift = detect_service_area_drift(data_2026, data_2027)
-        allowlist_path = ref_dir / "rating_area_drift_2026_2027_allowlist.json"
-        if allowlist_path.exists():
-            allowlist = json.loads(allowlist_path.read_text(encoding="utf-8"))
+        allowlist = _load_drift_allowlist()
+        if allowlist:
             self.assertEqual(
                 drift,
                 allowlist,
                 "2026->2027 service-area drift diverged from pinned allowlist; review filing changes.",
             )
         else:
-            # No allowlist pinned: geographic snapshots should not drift silently without review.
-            # If drift is intentional, pin it in rating_area_drift_2026_2027_allowlist.json.
-            self.assertIsInstance(drift, dict)
+            # Empty/missing allowlist means "no drift approved".
+            self.assertEqual(
+                drift,
+                {},
+                "2026->2027 service-area drift detected with no allowlist; "
+                "review and pin in rating_area_drift_2026_2027_allowlist.json (or set PA_RATING_AREA_ALLOWLIST).",
+            )
 
     def test_optional_existing_pa_rating_areas_fixture_has_ra1_to_ra9(self) -> None:
         ref = Path(__file__).resolve().parents[1] / "data" / "reference" / "pa_rating_areas_and_counties.json"
