@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
+import re
 import unicodedata
 from decimal import Decimal, ROUND_HALF_UP
 from functools import lru_cache
@@ -56,33 +57,75 @@ def _pa_county_fips_map() -> dict[str, str]:
     return {c.strip().lower(): f"42{2 * idx + 1:03d}" for idx, c in enumerate(all_counties)}
 
 
-def rating_area_for_county(county: str | None) -> dict[str, Any]:
-    """Deterministically resolve a PA county name or FIPS code to its ACA Rating Area."""
-    nfkc = unicodedata.normalize("NFKC", county or "")
-    target = " ".join(nfkc.strip().lower().split())
-    fips_map = _pa_county_fips_map()
-    if target:
-        for ra_code, info in load_pa_rating_areas().items():
-            for c in info.get("counties", []):
-                c_norm = c.strip().lower()
-                c_fips = fips_map.get(c_norm)
-                if c_norm == target or (c_fips is not None and c_fips == target):
-                    return {
-                        "found": True,
-                        "county": c,
-                        "county_fips": c_fips,
-                        "rating_area": ra_code,
-                        "label": str(info.get("label", "")),
-                        "major_systems": [dict(s) for s in info.get("major_systems", [])],
-                    }
+_ZERO_WIDTH_RE = re.compile(r"[\u200b\u200c\u200d\ufeff\u2060]")
+
+
+def _is_confusable_county_input(value: str) -> bool:
+    """Return True for inputs that must never be resolved (mixed scripts, non-ASCII digits)."""
+    has_ascii_alpha = False
+    has_non_ascii_alpha = False
+    has_non_ascii_digit = False
+    for ch in value:
+        cat = unicodedata.category(ch)
+        if cat.startswith("C"):
+            return True
+        if ch.isdigit() and not ("0" <= ch <= "9"):
+            has_non_ascii_digit = True
+        if ch.isalpha():
+            if "a" <= ch.lower() <= "z":
+                has_ascii_alpha = True
+            else:
+                has_non_ascii_alpha = True
+    if has_non_ascii_digit:
+        return True
+    if has_ascii_alpha and has_non_ascii_alpha:
+        return True
+    return False
+
+
+def _unknown_county_record(county: object = None) -> dict[str, Any]:
+    """Build a fresh, never-shared unknown lookup record."""
     return {
         "found": False,
-        "county": nfkc.strip(),
+        "county": county.strip() if isinstance(county, str) else "",
         "county_fips": None,
         "rating_area": "UNKNOWN",
         "label": "Unknown / Out-of-State County",
         "major_systems": [],
     }
+
+
+def rating_area_for_county(county: str | None) -> dict[str, Any]:
+    """Deterministically resolve a PA county name or FIPS code to its ACA Rating Area.
+
+    Fail-closed hardening: non-string/None/bool inputs, confusable or mixed-script
+    strings, and non-ASCII digits return the unknown record instead of matching.
+    Known lookups return a deep copy so callers cannot mutate cached reference data.
+    """
+    if county is None or isinstance(county, bool) or not isinstance(county, str):
+        return _unknown_county_record(county)
+    cleaned = _ZERO_WIDTH_RE.sub("", county)
+    if _is_confusable_county_input(cleaned):
+        return _unknown_county_record(cleaned)
+    nfkc = unicodedata.normalize("NFKC", cleaned)
+    target = " ".join(nfkc.strip().lower().split())
+    if not target:
+        return _unknown_county_record(cleaned)
+    fips_map = _pa_county_fips_map()
+    for ra_code, info in load_pa_rating_areas().items():
+        for c in info.get("counties", []):
+            c_norm = c.strip().lower()
+            c_fips = fips_map.get(c_norm)
+            if c_norm == target or (c_fips is not None and c_fips == target):
+                out = copy.deepcopy(info)
+                out["found"] = True
+                out["county"] = c
+                out["county_fips"] = c_fips
+                out["rating_area"] = ra_code
+                out["label"] = str(info.get("label", ""))
+                out["major_systems"] = copy.deepcopy(info.get("major_systems", []))
+                return out
+    return _unknown_county_record(cleaned)
 
 
 def lookup_mpfs_benchmark(cpt_code: str) -> Decimal:

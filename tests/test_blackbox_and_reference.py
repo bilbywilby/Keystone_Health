@@ -230,5 +230,63 @@ class TestBlackboxAndReference(unittest.TestCase):
         self.assertEqual({c.finding_type for c in bb_res.contradictions}, {"balance_inflation", "uncredited_payment"})
 
 
+class CountyLookupHardeningTests(unittest.TestCase):
+    """Deterministic checks for 67-county FIPS, NFKC, homoglyphs, and immutability."""
+
+    def test_all_67_pa_county_fips_lookups_and_immutability(self) -> None:
+        from med_audit.reference_data import _pa_county_fips_map
+
+        fips_map = _pa_county_fips_map()
+        dataset = load_pa_rating_areas()
+        total = sum(len(info.get("counties", [])) for info in dataset.values())
+        self.assertEqual(total, 67)
+        seen = set()
+        for ra_code, info in dataset.items():
+            for c in info.get("counties", []):
+                fips = fips_map[c.strip().lower()]
+                self.assertRegex(fips, r"^42\d{3}$")
+                seen.add(fips)
+                known = rating_area_for_county(fips)
+                self.assertTrue(known["found"])
+                self.assertEqual(known["rating_area"], ra_code)
+                known["rating_area"] = "MUTATED"
+                known["major_systems"].append({"name": "Injected"})
+                fresh = rating_area_for_county(fips)
+                self.assertEqual(fresh["rating_area"], ra_code)
+                self.assertNotIn("Injected", fresh["major_systems"])
+        self.assertEqual(len(seen), 67)
+
+    def test_unicode_nfkc_normalization_matches_canonical_county(self) -> None:
+        nfkc_known = rating_area_for_county("\uff2c\uff41\uff4e\uff43\uff41\uff53\uff54\uff45\uff52")
+        self.assertTrue(nfkc_known["found"])
+        self.assertEqual(nfkc_known["rating_area"], "RA7")
+
+    def test_homoglyph_inputs_are_rejected_to_unknown_fallback(self) -> None:
+        homoglyphs = [
+            "Lаncaster",   # Cyrillic а (U+0430)
+            "4207\u0967",  # Devanagari digit 1
+            "４２０７１",   # fullwidth digits
+        ]
+        for candidate in homoglyphs:
+            result = rating_area_for_county(candidate)
+            self.assertFalse(result["found"])
+            self.assertEqual(result["rating_area"], "UNKNOWN")
+            self.assertIsNone(result["county_fips"])
+            self.assertEqual(result["major_systems"], [])
+
+    def test_nested_mutation_does_not_pollute_cached_rating_areas(self) -> None:
+        baseline = copy.deepcopy(load_pa_rating_areas())
+        ra_code, info = next(iter(baseline.items()))
+        c = info["counties"][0]
+        record = rating_area_for_county(c)
+        for key, value in record.items():
+            if isinstance(value, dict):
+                value["poisoned_nested"] = True
+            elif isinstance(value, list):
+                value.append("poisoned_item")
+        refreshed = load_pa_rating_areas()
+        self.assertEqual(refreshed, baseline)
+
+
 if __name__ == "__main__":
     unittest.main()
