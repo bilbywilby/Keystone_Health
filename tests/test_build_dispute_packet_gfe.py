@@ -92,5 +92,28 @@ class BuildDisputePacketGfeTest(unittest.TestCase):
                 self.assertFalse((out / "packet.json").exists(), raw)
 
 
+    def test_mrf_json_records_provenance(self):
+        with tempfile.TemporaryDirectory(prefix="kh_bld_mrf_") as td:
+            td = Path(td)
+            lines = td / "lines.json"
+            mrf = td / "mrf.json"
+            out = td / "out"
+            lines.write_text(json.dumps(_lines()), encoding="utf-8")
+            mrf.write_text(json.dumps({"rows":[{"npi":"1234567890","code":"99213","cash_cents":10000}]}), encoding="utf-8")
+            proc = subprocess.run([sys.executable, str(BUILDER),
+                "--packet-id","dsp_mrf_001","--packet-dir",str(out),"--lines-json",str(lines),
+                "--created-at-utc","2026-01-15T00:00:00Z","--ledger-prev-hash","sha256:0000",
+                "--npi-type2","1234567890","--facility-token","hmac_sha256:demo",
+                "--service-start","2026-01-10","--service-end","2026-01-10",
+                "--mrf-json",str(mrf),
+            ], capture_output=True, text=True)
+            self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+            result = json.loads(proc.stdout.strip())
+            self.assertEqual(result["mrf_provenance"]["row_count"], 1)
+            self.assertEqual(len(result["mrf_provenance"]["snapshot_sha256"]), 64)
+            summary = json.loads((out / "dispute_summary.json").read_text())
+            self.assertEqual(summary["mrf_provenance"]["row_count"], 1)
+
+
 if __name__ == "__main__":
     unittest.main()

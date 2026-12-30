@@ -74,6 +74,7 @@ def write_dispute_summary_json(
     target_settlement_offer_usd: Any | None = None,
     fap_501r_check_required: bool = True,
     gfe_ppdr_detail: dict[str, Any] | None = None,
+    mrf_provenance: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     """Build and atomically write dispute_summary.json before manifest sealing."""
     if line_summary.get("packet_id") != packet_id:
@@ -156,6 +157,8 @@ def write_dispute_summary_json(
     }
     if gfe_ppdr_detail is not None:
         summary_doc["gfe_ppdr_detail"] = gfe_ppdr_detail
+    if mrf_provenance is not None:
+        summary_doc["mrf_provenance"] = mrf_provenance
 
     next_steps = []
     if gfe_ppdr_eligible:

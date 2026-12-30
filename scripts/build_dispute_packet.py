@@ -65,6 +65,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
 
     parser.add_argument("--gfe-total-usd", default=None, help="Optional GFE total USD string")
     parser.add_argument("--gfe-json", type=Path, default=None, help="Optional JSON array of GFE line items for per-provider PPDR detail")
+    parser.add_argument("--mrf-json", type=Path, default=None, help="Optional MRF snapshot JSON/CSV metadata source (records provenance hash/count; does not alter line math)")
     parser.add_argument("--initial-bill-date", default=None, help="Optional initial bill date (YYYY-MM-DD) for PPDR window")
     parser.add_argument("--evaluation-date", default=None, help="Optional evaluation/as-of date (YYYY-MM-DD) for PPDR window")
     parser.add_argument("--target-offer-usd", default=None, help="Optional target settlement offer USD string")
@@ -144,6 +145,32 @@ def main(argv: list[str] | None = None) -> int:
         line_summary["gfe_total_usd"] = f"{Decimal(int(gfe_ppdr_detail.get('gfe_expected_cents', 0))) / Decimal(100):.2f}"
         line_summary["gfe_variance_usd"] = f"{Decimal(int(gfe_ppdr_detail.get('delta_cents', 0))) / Decimal(100):.2f}"
 
+    mrf_provenance = None
+    if args.mrf_json is not None:
+        mrf_raw = args.mrf_json.read_bytes()
+        mrf_sha = __import__("hashlib").sha256(mrf_raw).hexdigest()
+        try:
+            mrf_obj = json.loads(mrf_raw.decode("utf-8"))
+        except Exception as e:
+            raise ValueError(f"--mrf-json invalid JSON: {e}") from e
+        if isinstance(mrf_obj, list):
+            mrf_rows = mrf_obj
+        elif isinstance(mrf_obj, dict):
+            mrf_rows = None
+            for k in ("rows", "items", "records", "in_network", "out_of_network"):
+                if k in mrf_obj and isinstance(mrf_obj[k], list):
+                    mrf_rows = mrf_obj[k]
+                    break
+            if mrf_rows is None:
+                raise ValueError("--mrf-json object must contain a rows/items/records list")
+        else:
+            raise ValueError("--mrf-json must contain a JSON array/object")
+        mrf_provenance = {
+            "source_path": str(args.mrf_json),
+            "snapshot_sha256": mrf_sha,
+            "row_count": len(mrf_rows),
+        }
+
     summary_doc = write_dispute_summary_json(
         output_path=summary_path,
         packet_id=args.packet_id,
@@ -164,6 +191,7 @@ def main(argv: list[str] | None = None) -> int:
         target_settlement_offer_usd=args.target_offer_usd,
         fap_501r_check_required=not args.no_fap_check,
         gfe_ppdr_detail=gfe_ppdr_detail,
+        mrf_provenance=mrf_provenance,
     )
 
     packet_manifest = build_packet_manifests(
@@ -185,6 +213,8 @@ def main(argv: list[str] | None = None) -> int:
     }
     if gfe_ppdr_detail is not None:
         result["gfe_ppdr_detail"] = gfe_ppdr_detail
+    if mrf_provenance is not None:
+        result["mrf_provenance"] = mrf_provenance
     encoded = json.dumps(result, sort_keys=True) + "\n"
     if args.summary_json_out is not None:
         args.summary_json_out.parent.mkdir(parents=True, exist_ok=True)
