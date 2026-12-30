@@ -18,6 +18,22 @@ from .models import (
 )
 
 
+def _parse_plan_year(value: Any) -> int:
+    if value is None or value == "":
+        return 0
+    if isinstance(value, bool):
+        raise ValueError(f"Invalid plan_year: {value!r}")
+    try:
+        year = int(str(value).strip())
+    except (TypeError, ValueError) as exc:
+        raise ValueError(f"Invalid plan_year: {value!r}") from exc
+    if year == 0:
+        return 0
+    if year not in {2026, 2027}:
+        raise ValueError(f"Unsupported plan_year: {year!r} (supported: 2026, 2027)")
+    return year
+
+
 def claim_from_mapping(data: dict[str, Any], index: int = 1) -> RawClaimInput:
     """Convert a JSON object or CSV row dictionary into a RawClaimInput."""
     norm = {str(k).strip().lower(): v for k, v in data.items() if k is not None}
@@ -142,6 +158,9 @@ def claim_from_mapping(data: dict[str, Any], index: int = 1) -> RawClaimInput:
         sol_tolling_days=to_int(norm.get("sol_tolling_days"), 0),
         post_default_payment_or_ack=to_bool(norm.get("post_default_payment_or_ack"), False),
         notes=get_str("notes"),
+        plan_year=_parse_plan_year(norm.get("plan_year")),
+        rating_area=get_str("rating_area").upper(),
+        county=get_str("county"),
     )
 
 

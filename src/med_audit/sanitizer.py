@@ -145,6 +145,7 @@ class PiiSanitizer:
             notes=raw.notes,
             plan_year=raw.plan_year,
             rating_area=raw.rating_area,
+            county=raw.county,
         )
 
         identity = LetterIdentityContext(

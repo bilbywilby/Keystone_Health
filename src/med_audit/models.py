@@ -207,6 +207,7 @@ class RawClaimInput:
     # Benchmark context (optional; enables plan-year/RA precedence resolver)
     plan_year: int = 0
     rating_area: str = ""
+    county: str = ""
 
 
 @dataclass
@@ -283,6 +284,7 @@ class SanitizedClaim:
     # Benchmark context (optional; enables plan-year/RA precedence resolver)
     plan_year: int = 0
     rating_area: str = ""
+    county: str = ""
 
 
 @dataclass

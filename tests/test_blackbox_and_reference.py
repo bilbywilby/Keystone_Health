@@ -30,6 +30,7 @@ from med_audit.reference_data import (
     resolve_benchmark_reference,
 )
 from med_audit.engine import resolve_line_benchmark
+from med_audit.intake import parse_json_claims, claim_from_mapping
 
 
 class TestBlackboxAndReference(unittest.TestCase):
@@ -687,6 +688,106 @@ class BenchmarkContextIntegrationTests(unittest.TestCase):
         finally:
             rd.load_all_reference_data = original  # type: ignore[assignment]
             rd.load_all_reference_data.cache_clear()
+
+
+
+class IntakeAndProvenanceTests(unittest.TestCase):
+    def test_intake_parses_plan_year_rating_area_county(self) -> None:
+        claims = parse_json_claims(json.dumps({
+            "case_id": "INTAKE-1",
+            "audit_date": "2026-12-30",
+            "plan_year": "2027",
+            "rating_area": "ra3",
+            "county": " Allegheny ",
+            "cpt_code": "99284",
+            "billed_amount": "100.00",
+            "demanded_amount": "100.00",
+        }))
+        self.assertEqual(len(claims), 1)
+        c = claims[0]
+        self.assertEqual(c.plan_year, 2027)
+        self.assertEqual(c.rating_area, "RA3")
+        self.assertEqual(c.county, "Allegheny")
+        self.assertEqual(c.cpt_code, "99284")
+
+    def test_intake_rejects_unsupported_plan_year(self) -> None:
+        with self.assertRaises(ValueError):
+            claim_from_mapping({"case_id":"X","audit_date":"2026-01-01","plan_year":"2025"}, 1)
+        with self.assertRaises(ValueError):
+            claim_from_mapping({"case_id":"X","audit_date":"2026-01-01","plan_year":True}, 1)
+
+    def test_engine_auto_resolves_county_to_rating_area_and_records_provenance(self) -> None:
+        ra_lookup = rating_area_for_county("Allegheny")
+        if not ra_lookup.get("found"):
+            self.skipTest("PA rating-area reference data not present in workspace")
+        engine = ForensicAuditEngine()
+        raw = RawClaimInput(
+            case_id="COUNTY-RA",
+            audit_date=date(2026, 12, 30),
+            state="PA",
+            county="Allegheny",
+            cpt_code="99999",
+            billed_amount=Decimal("100.00"),
+            demanded_amount=Decimal("100.00"),
+        )
+        report, _ = engine.audit(raw)
+        self.assertEqual(report.financial_summary["benchmark_rating_area"], "RA4")
+        self.assertEqual(report.financial_summary["county"], "Allegheny")
+        self.assertEqual(report.financial_summary["county_fips"], "42003")
+        self.assertEqual(report.financial_summary["benchmark_plan_year"], "2026")
+
+
+
+class CliAuditParityTests(unittest.TestCase):
+    def _run_cli(self, args: list[str]) -> subprocess.CompletedProcess[str]:
+        env = os.environ.copy()
+        env["LC_ALL"] = "C"
+        env["PYTHONHASHSEED"] = "0"
+        return subprocess.run(
+            [sys.executable, str(ROOT_DIR / "run_app.py"), *args],
+            capture_output=True,
+            text=True,
+            env=env,
+            check=False,
+        )
+
+    def test_cli_json_audit_parity_and_exit_zero(self) -> None:
+        payload = {
+            "case_id": "CLI-AUDIT-1",
+            "audit_date": "2026-12-30",
+            "cpt_code": "99284",
+            "billed_amount": "300.00",
+            "demanded_amount": "300.00",
+            "county": "Allegheny",
+        }
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as tf:
+            json.dump(payload, tf)
+            tmp = Path(tf.name)
+        try:
+            proc = self._run_cli(["--cli", str(tmp), "--format", "json"])
+        finally:
+            tmp.unlink(missing_ok=True)
+        self.assertEqual(proc.returncode, 0, msg=proc.stderr)
+        self.assertEqual(proc.stderr, "")
+        out = json.loads(proc.stdout)
+        self.assertIsInstance(out, list)
+        self.assertEqual(out[0]["case_id"], "CLI-AUDIT-1")
+        self.assertIn("benchmark_source", out[0]["financial_summary"])
+        self.assertIn("benchmark_plan_year", out[0]["financial_summary"])
+        # rating_area resolves when PA county reference data is present
+        ra = out[0]["financial_summary"].get("benchmark_rating_area", "")
+        self.assertIn(ra, {"RA4", ""})
+
+    def test_cli_malformed_input_returns_nonzero(self) -> None:
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as tf:
+            tf.write("{not-json")
+            tmp = Path(tf.name)
+        try:
+            proc = self._run_cli(["--cli", str(tmp)])
+        finally:
+            tmp.unlink(missing_ok=True)
+        self.assertNotEqual(proc.returncode, 0)
+        self.assertTrue(proc.stderr.strip())
 
 
 if __name__ == "__main__":
