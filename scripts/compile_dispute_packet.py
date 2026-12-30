@@ -198,8 +198,13 @@ def build_packet(inp: Path, out: Path, case_id_arg: str = "", *, gfe_items: List
 
     gfe_ppdr_detail = None
     gfe_items = raw.get("gfe_items")
-    if isinstance(gfe_items, list) and gfe_items:
-        try:
+    if gfe_items is not None:
+        if not isinstance(gfe_items, list):
+            raise ValueError("gfe_items must be a JSON array")
+        if gfe_items:
+            for i, it in enumerate(gfe_items):
+                if not isinstance(it, dict):
+                    raise ValueError(f"gfe_items[{i}] must be an object")
             import importlib.util, sys as _sys
             _mod_path = Path(__file__).resolve().parent / "gfe_ppdr_threshold.py"
             _spec = importlib.util.spec_from_file_location("gfe_ppdr_threshold", _mod_path)
@@ -218,8 +223,6 @@ def build_packet(inp: Path, out: Path, case_id_arg: str = "", *, gfe_items: List
             if gfe_ppdr_detail.get("gfe_expected_cents") is not None:
                 gfe_total = Decimal(int(gfe_ppdr_detail["gfe_expected_cents"])) / Decimal("100")
                 gfe_variance = Decimal(int(gfe_ppdr_detail["delta_cents"])) / Decimal("100")
-        except Exception:
-            gfe_ppdr_detail = {"error": "gfe_ppdr_evaluation_failed"}
 
     summary = {
         "schema_version": "keystone.dispute.v1",

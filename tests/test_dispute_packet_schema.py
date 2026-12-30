@@ -169,6 +169,31 @@ class DisputePacketSchemaTest(unittest.TestCase):
             self.assertNotIn("gfe_ppdr_detail", summary)
             self.assertNotIn("gfe_ppdr_detail", packet)
 
+    def test_malformed_gfe_array_elements_fail_closed_no_partial_output(self) -> None:
+        bad_items = [
+            [{"code":"99213","amount_cents":"bad"}],
+            ["not-a-dict"],
+            [{"amount_cents": 1000}],  # missing code
+        ]
+        for items in bad_items:
+            with self.subTest(items=items):
+                with tempfile.TemporaryDirectory(prefix="kh_pkt_badgfelem_") as td:
+                    td = Path(td)
+                    inp = td / "case.json"
+                    gfe = td / "gfe.json"
+                    inp.write_text(json.dumps({
+                        "case_id": "CASE-BAD-ELEM",
+                        "created_at_utc": "2026-01-01T00:00:00Z",
+                        "line_items": [
+                            {"cpt_hcpcs": "99213", "billed_cents": 30000, "cash_cents": 10000, "npi": "1234567890"},
+                        ],
+                    }, sort_keys=True) + "\n", encoding="utf-8")
+                    gfe.write_text(json.dumps(items) + "\n", encoding="utf-8")
+                    out = td / "out"
+                    proc = subprocess.run([sys.executable, str(COMPILER), "--input", str(inp), "--out-dir", str(out), "--case-id", "CASE-BAD-ELEM", "--gfe-json", str(gfe)], capture_output=True, text=True)
+                    self.assertNotEqual(proc.returncode, 0, msg=proc.stdout)
+                    self.assertFalse((out / "packet.json").exists())
+
 
 if __name__ == "__main__":
     unittest.main()

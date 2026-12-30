@@ -54,10 +54,17 @@ def evaluate_gfe_ppdr_threshold(
     gfe_totals: Dict[str, int] = {}
     gfe_cpts: Dict[str, set] = {}
     provider_bill_days: Dict[str, date] = {}
-    for item in gfe_items:
+    for idx, item in enumerate(gfe_items):
+        if not isinstance(item, dict):
+            raise ValueError(f"gfe_items[{idx}] must be an object")
         provider = str(item.get("provider_id") or item.get("npi") or "default_provider").strip() or "default_provider"
         cpt = str(item.get("cpt_code") or item.get("code") or item.get("cpt") or item.get("hcpcs") or item.get("cpt_hcpcs") or "").strip().upper()
-        cents = _cents(item.get("estimated_cents", item.get("estimated_amount", item.get("estimated_amount_usd", item.get("amount_cents", 0)))), "gfe.estimated")
+        if not cpt:
+            raise ValueError(f"gfe_items[{idx}] missing code/cpt_code")
+        amount = item.get("estimated_cents", item.get("estimated_amount", item.get("estimated_amount_usd", item.get("amount_cents", None))))
+        if amount is None:
+            raise ValueError(f"gfe_items[{idx}] missing estimated amount")
+        cents = _cents(amount, "gfe.estimated")
         gfe_totals[provider] = gfe_totals.get(provider, 0) + cents
         gfe_cpts.setdefault(provider, set()).add(cpt)
         if item.get("initial_bill_date"):
