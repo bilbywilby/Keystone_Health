@@ -1,0 +1,57 @@
+name: hygiene-gate
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Symlink refusal
+        run: |
+          set -euo pipefail
+          if find . -not -path './.git/*' -type l | grep -q .; then
+            echo "symlinks found" >&2
+            find . -not -path './.git/*' -type l
+            exit 1
+          fi
+      - name: EOL / CRLF drift check
+        run: |
+          set -euo pipefail
+          bad=0
+          while IFS= read -r -d '' f; do
+            case "$f" in *.png|*.jpg|*.jpeg|*.gif|*.webp|*.ico|*.pdf|*.zip|*.jar|*.apk|*.aab|*.keystore|*.jks|*.ttf|*.otf|*.so|*.dex|*.wasm) continue ;; esac
+            if python3 -c "b=open('$f','rb').read(); import sys; sys.exit(0 if (b'\\0' in b) else 1)"; then continue; fi
+            if python3 -c "b=open('$f','rb').read(); import sys; sys.exit(1 if (b.replace(b'\\r\\n',b'').find(b'\\r')!=-1) else 0)"; then :; else echo "BARE_CR: $f" >&2; bad=1; fi
+          done < <(git ls-files -z)
+          exit $bad
+      - name: MANIFEST.sha256 sorted and verifies
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import hashlib, os, subprocess, sys
+          # sorted check
+          lines = open('MANIFEST.sha256','r',encoding='utf-8').read().splitlines()
+          names = [l.split('  ',1)[1] for l in lines if '  ' in l]
+          if names != sorted(names):
+              print('MANIFEST not sorted by path', file=sys.stderr); sys.exit(1)
+          # verify against HEAD blobs (clean)
+          tracked = subprocess.run(['git','ls-files','-z'],check=True,stdout=subprocess.PIPE).stdout.decode().split('\0')
+          tracked = [t for t in tracked if t and t!='MANIFEST.sha256']
+          expected = {l.split('  ',1)[1]: l.split('  ',1)[0] for l in lines if '  ' in l}
+          # hash from working tree (clean checkout in CI)
+          errors=[]
+          for t in tracked:
+              h=hashlib.sha256(open(t,'rb').read()).hexdigest()
+              if expected.get(t) != h:
+                  errors.append(t)
+          if errors:
+              print('MANIFEST mismatch:', errors[:10], file=sys.stderr); sys.exit(1)
+          print(f'OK: {len(tracked)} files verified')
+          PY
