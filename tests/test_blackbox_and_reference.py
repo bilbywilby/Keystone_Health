@@ -131,14 +131,31 @@ class TestBlackboxAndReference(unittest.TestCase):
         known = rating_area_for_county("  allegheny ")
         self.assertTrue(known["found"])
         self.assertEqual(known["rating_area"], "RA4")
+        self.assertEqual(known["county_fips"], "42003")
         self.assertTrue(len(known["major_systems"]) >= 1)
 
-        unknown = rating_area_for_county("UnknownCounty")
-        self.assertFalse(unknown["found"])
-        self.assertEqual(unknown["rating_area"], "UNKNOWN")
-        self.assertEqual(unknown["major_systems"], [])
-        # Mutating returned fallback does not mutate cached dataset
-        unknown["major_systems"].append({"name": "Injected"})
+        # NFKC fullwidth + FIPS code lookup
+        nfkc_known = rating_area_for_county("\uff2c\uff41\uff4e\uff43\uff41\uff53\uff54\uff45\uff52")
+        self.assertTrue(nfkc_known["found"])
+        self.assertEqual(nfkc_known["rating_area"], "RA7")
+        self.assertEqual(nfkc_known["county_fips"], "42071")
+
+        fips_known = rating_area_for_county("42071")
+        self.assertTrue(fips_known["found"])
+        self.assertEqual(fips_known["county"], "Lancaster")
+        self.assertEqual(fips_known["rating_area"], "RA7")
+
+        # Deep-copy immutability of load_pa_rating_areas()
+        areas["RA1"]["counties"].append("FakeCounty")
+        self.assertNotIn("FakeCounty", load_pa_rating_areas()["RA1"]["counties"])
+
+        for bad_input in ("UnknownCounty", "", "   ", None):
+            unknown = rating_area_for_county(bad_input)
+            self.assertFalse(unknown["found"])
+            self.assertEqual(unknown["rating_area"], "UNKNOWN")
+            self.assertIsNone(unknown["county_fips"])
+            self.assertEqual(unknown["major_systems"], [])
+            unknown["major_systems"].append({"name": "Injected"})
         self.assertEqual(rating_area_for_county("UnknownCounty")["major_systems"], [])
 
         engine = ForensicAuditEngine()
