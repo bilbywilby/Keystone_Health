@@ -136,6 +136,132 @@ def main() -> int:
         (REF / "rating_areas_2026.json", {"year": 2026, "source": "CMS CCIIO PA-GRA geographic RA1-RA9 (67 counties)", "source_url": "https://www.cms.gov/cciio/programs-and-initiatives/health-insurance-market-reforms/pa-gra", "rating_areas": rating_areas}),
         (REF / "rating_areas_2027.json", {"year": 2027, "source": "CMS CCIIO PA-GRA geographic RA1-RA9 (67 counties); 2027 carrier footprints not overlaid", "source_url": "https://www.cms.gov/cciio/programs-and-initiatives/health-insurance-market-reforms/pa-gra", "rating_areas": rating_areas}),
         (REF / "rating_area_drift_2026_2027_allowlist.json", {}),
+        (REF / "carc_rarc_reference.json", {'carc_codes': {'CO-11': {'guidance': 'Verify ICD-10 vs CPT linkage and request medical record '
+                                      'review.',
+                          'label': 'The diagnosis is inconsistent with the procedure',
+                          'pa_hook': 'Often masks medical-necessity denials as coding errors.',
+                          'strategic_risk': 'high_if_n130'},
+                'CO-16': {'guidance': 'Demand exact missing documentation item; if paired with '
+                                      'N130, flag strategic coding.',
+                          'label': 'Claim/service lacks information or has submission/billing '
+                                   'error(s)',
+                          'pa_hook': 'CMS MLN MM6229 requires an accompanying RARC specifying what '
+                                     'information is missing.',
+                          'strategic_risk': 'medium_if_n130'},
+                'CO-45': {'guidance': 'Ensure CO-45 write-off was subtracted from patient balance.',
+                          'label': 'Charge exceeds fee schedule/maximum allowable or '
+                                   'contracted/legislated fee arrangement',
+                          'pa_hook': 'Contractual write-off — provider generally cannot balance '
+                                     'bill patient for CO-45.',
+                          'strategic_risk': 'low_contractual_writeoff'},
+                'CO-50': {'guidance': 'Check RARC; if N130 or no clinical policy cited, challenge '
+                                      'via Template E / PA IRO.',
+                          'label': "Non-covered services (not deemed a 'medical necessity' by the "
+                                   'payer)',
+                          'pa_hook': 'PA Act 68 of 1998 (40 P.S. § 991.2101 et seq.) requires '
+                                     'clinical criteria based on accepted medical standards.',
+                          'strategic_risk': 'high_if_n130'},
+                'CO-96': {'guidance': 'Request specific plan exclusion citation under ERISA § 503 '
+                                      '/ PA Act 68.',
+                          'label': 'Non-covered charge(s)',
+                          'pa_hook': 'Catch-all exclusion code; verify exact plan exclusion '
+                                     'clause.',
+                          'strategic_risk': 'medium'},
+                'CO-99': {'guidance': 'High-priority challenge for specificity; include in '
+                                      'crowdsourced TiC telemetry.',
+                          'label': 'Generic/Other adjustment (vague catch-all)',
+                          'pa_hook': 'Lacks specific clinical or contractual justification.',
+                          'strategic_risk': 'critical'},
+                'OA-99': {'guidance': 'Flagged automatically by strategic_score() (+3) for appeal '
+                                      'and telemetry.',
+                          'label': 'Other Adjustment (unexplained generic catch-all)',
+                          'pa_hook': 'No defined clinical meaning; masks denial specificity.',
+                          'strategic_risk': 'critical'},
+                'PR-1': {'guidance': 'Confirm provider is in-network or NSA-capped.',
+                         'label': 'Deductible Amount',
+                         'pa_hook': 'Verify against EOB deductible accumulator and NSA in-network '
+                                    'cap.',
+                         'strategic_risk': 'low_cost_share'},
+                'PR-2': {'guidance': 'Confirm contractual write-off applied before coinsurance '
+                                     'calculation.',
+                         'label': 'Coinsurance Amount',
+                         'pa_hook': 'Verify coinsurance % against allowed/QPA amount.',
+                         'strategic_risk': 'low_cost_share'},
+                'PR-204': {'guidance': 'Verify whether a signed Advance Beneficiary Notice (ABN) '
+                                       'is on file.',
+                           'label': 'This service/equipment/drug is not covered under the '
+                                    "patient's current benefit plan",
+                           'pa_hook': 'Shifting liability to patient without prior signed ABN or '
+                                      'valid NSA waiver may be invalid.',
+                           'strategic_risk': 'high_without_abn'},
+                'PR-3': {'guidance': 'Check for duplicate facility/professional copays.',
+                         'label': 'Co-payment Amount',
+                         'pa_hook': 'Standard copay; verify single copay per encounter.',
+                         'strategic_risk': 'low_cost_share'}},
+ 'rarc_codes': {'N115': {'label': 'This decision was based on a Local Coverage Determination '
+                                  '(LCD).',
+                         'notes': 'Cites an LCD policy; verify exact LCD criterion.',
+                         'specificity': 'specific'},
+                'N130': {'label': 'Consult plan benefit documents/guidelines for information about '
+                                  'restrictions for this service.',
+                         'notes': 'Generic pointer lacking specific clinical criteria; triggers '
+                                  'strategic_score() and Act 68 challenge when paired with CO-50.',
+                         'specificity': 'generic'},
+                'N386': {'label': 'This decision was based on a National Coverage Determination '
+                                  '(NCD).',
+                         'notes': 'Cites an NCD; verify clinical criteria.',
+                         'specificity': 'specific'}}}),
+        (REF / "pa_regulatory_resources.json", {'federal_resources': [{'name': 'CMS No Surprises Help Desk',
+                        'phone': '1-800-985-3059',
+                        'purpose': 'Report prohibited out-of-network balance billing (emergency, '
+                                   'ancillary at in-network facility, air ambulance) or missing '
+                                   'QPA disclosures.',
+                        'statute': '42 U.S.C. § 300gg-111; 45 C.F.R. § 149',
+                        'url': 'https://www.cms.gov/nosurprises'},
+                       {'name': 'Consumer Financial Protection Bureau (CFPB) — Debt Collection '
+                                'Complaints',
+                        'purpose': 'Report FDCPA / Regulation F violations (missing 5-day '
+                                   'validation notice, continued collection during 30-day dispute, '
+                                   'time-barred suit threats).',
+                        'statute': '15 U.S.C. § 1692g, § 1692e; 12 C.F.R. § 1006.26(b)',
+                        'url': 'https://www.consumerfinance.gov/complaint/'},
+                       {'name': 'IRS Tax-Exempt Hospital 501(r) Compliance (Form 990 / FAP)',
+                        'purpose': 'Verify 501(c)(3) hospital Financial Assistance Policy (FAP), '
+                                   '120-day ECA moratorium, 240-day FAP window, and AGB '
+                                   'limitation.',
+                        'statute': '26 U.S.C. § 501(r); 26 C.F.R. § 1.501(r)-6',
+                        'url': 'https://www.irs.gov/charities-non-profits/charitable-organizations/requirements-for-501c3-hospitals-under-the-affordable-care-act-section-501r'},
+                       {'name': 'U.S. Department of Labor EBSA (Self-Funded ERISA Plans)',
+                        'purpose': 'Request free claim file / internal clinical criteria or file '
+                                   'complaint for self-funded employer ERISA health plans.',
+                        'statute': '29 U.S.C. § 1133; 29 C.F.R. § 2560.503-1',
+                        'url': 'https://www.askebsa.dol.gov/'}],
+ 'pennsylvania_resources': [{'name': 'Pennsylvania Insurance Department (PID) — External Review '
+                                     '(IRO)',
+                             'purpose': 'File binding state-run Independent Review Organization '
+                                        '(IRO) appeal within 4 months of final adverse '
+                                        'determination (fully-insured & Pennie plans).',
+                             'statute': '40 P.S. § 991.2101 et seq. (PA Act 68)',
+                             'url': 'https://www.pa.gov/reviewmyclaim'},
+                            {'name': 'Pennsylvania Insurance Department — Consumer Services '
+                                     'Complaint',
+                             'purpose': 'Report insurer unfair claims practices, missing denial '
+                                        'criteria, or No Surprises Act state-regulated violations.',
+                             'statute': '40 P.S. § 1171.5 (Unfair Insurance Practices Act)',
+                             'url': 'https://www.pa.gov/agencies/insurance/consumer-resources/file-a-complaint'},
+                            {'name': 'Pennsylvania Attorney General — Bureau of Consumer '
+                                     'Protection',
+                             'purpose': 'Report first-party hospital or third-party collector '
+                                        'FCEUA violations, threats of arrest, or unlawful wage '
+                                        'garnishment threats.',
+                             'statute': '73 P.S. § 2270.4 (FCEUA); 42 Pa.C.S. § 8127',
+                             'url': 'https://www.attorneygeneral.gov/submit-a-complaint/'},
+                            {'name': 'PA Legal Aid Network (PLAN)',
+                             'purpose': 'Locate free/low-cost civil legal aid in Pennsylvania for '
+                                        'time-barred medical debt lawsuits or hospital collection '
+                                        'defense.',
+                             'statute': '42 Pa.C.S. § 5525(a)',
+                             'url': 'https://palegalaid.net/'}]}),
         (DATA / "sample_blackbox_timeline.json", {
             "case_id": "BB-SAMPLE-001",
             "documents": [
