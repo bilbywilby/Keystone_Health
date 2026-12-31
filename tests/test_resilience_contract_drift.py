@@ -64,3 +64,11 @@ class WorkflowPinningTests(unittest.TestCase):
         for target in imports:
             action, sep, ref = target.partition('@')
             self.assertTrue(sep and len(ref) >= 40 and all(ch in '0123456789abcdef' for ch in ref[:40]), f"Action not SHA-pinned: {target}")
+
+class PreCommitSecretScannerTests(unittest.TestCase):
+    def test_scanner_excludes_only_manifest_locks_and_entropy_safe_extensions(self):
+        hook = (ROOT / '.githooks' / 'pre-commit').read_text(encoding='utf-8')
+        self.assertIn('MANIFEST.sha256', hook)
+        self.assertIn('REFERENCE_LOCK.sha256', hook)
+        self.assertIn('high-entropy token detected', hook)
+        self.assertIn('sensitive credential marker', hook)

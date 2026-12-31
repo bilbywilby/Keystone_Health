@@ -20,6 +20,11 @@ data/
 scratch/
 firetv_adb_status.txt
 
+# Pinned reference fixtures are source-controlled release inputs.
+# They must remain visible to git even though broad data/ is ignored.
+!data/reference/
+!data/reference/*.json
+
 # Tracked sample fixtures and Kotlin data package
 !data/sample_cases.json
 !data/sample_claims.csv

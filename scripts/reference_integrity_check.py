@@ -55,7 +55,8 @@ def main() -> int:
         if len(parts) != 2:
             return fail("malformed REFERENCE_LOCK.sha256 line")
         digest, name = parts
-        lock[name] = digest.lower()
+        normalized_name = name.removeprefix("data/reference/")
+        lock[normalized_name] = digest.lower()
 
     if set(lock) != set(REQUIRED):
         return fail("REFERENCE_LOCK.sha256 does not exactly cover required fixtures")
