@@ -95,6 +95,12 @@ enum class AuditDestination(
         unselectedIcon = Icons.Outlined.FactCheck
     )
 ,
+    DIRECT_BILL(
+        title = "Direct Bill Review",
+        label = "Direct Bill",
+        selectedIcon = Icons.Rounded.ReceiptLong,
+        unselectedIcon = Icons.Outlined.ReceiptLong
+    ),
     ADD_ONS(
         title = "Add-On Catalog",
         label = "Add-Ons",
@@ -373,6 +379,9 @@ fun KeystoneAdaptiveAuditScaffold(
                         }
                         AuditDestination.AUDIT_INTEGRITY -> {
                             auditIntegrityContent(Modifier.fillMaxSize(), handleResetTheme)
+                        }
+                        AuditDestination.DIRECT_BILL -> {
+                            DirectBillReviewPlaceholder(modifier = Modifier.fillMaxSize())
                         }
                         AuditDestination.ADD_ONS -> {
                             AddOnCatalogScreen(modifier = Modifier.fillMaxSize())

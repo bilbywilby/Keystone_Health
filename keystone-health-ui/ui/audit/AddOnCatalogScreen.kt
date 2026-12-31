@@ -49,6 +49,8 @@ private val originalAddOns = listOf(
 )
 
 private val wildcardAddOns = listOf(
+    AddOnCatalogEntry("Direct Hospital Bill Review", "Direct Patient", "Compare direct hospital bills to posted prices and PA averages with exact-cents +10% consensus flags and dispute packets."),
+    AddOnCatalogEntry("Direct Hospital Bill Review", "Direct Patient", "Compare a direct hospital bill to posted prices and PA benchmarks, with +10% consensus flags and dispute packets."),
     AddOnCatalogEntry("Compliance Timeline", "Wildcards", "Timeline of regulatory and filing milestones."),
     AddOnCatalogEntry("Rate Grid Explorer", "Wildcards", "Explore rating-area and service-type rate grids."),
     AddOnCatalogEntry("Dispute-Packet Copilot", "Wildcards", "Suggest a dispute template from claim evidence."),
