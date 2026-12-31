@@ -85,7 +85,24 @@ The workflow `.github/workflows/android-robolectric.yml` must:
 - upload JUnit XML artifacts even on failure
 - verify MANIFEST ordering and digest bytes before Gradle execution
 
-## 7. Failure Behavior
+## 7. Offline Robolectric Seed Contract
+
+Robolectric artifacts may be prepared from an existing Gradle cache or supplied as a verified Maven-layout seed.
+
+```bash
+sh scripts/extract_offline_robolectric.sh \
+  "${HOME}/.gradle/caches/modules-2" \
+  "${HOME}/offline-artifacts/robolectric"
+
+ALLOW_NETWORK=0 sh scripts/seed_offline_robolectric.sh \
+  "${HOME}/src/Keystone_Health" \
+  "${HOME}/offline-artifacts/robolectric" \
+  "${HOME}/.gradle-offline-keystone"
+```
+
+The seed scripts must reject symlinks, unsafe paths, missing POM/MANIFEST entries, checksum drift, missing Robolectric artifacts, and network-enabled Gradle resolution.
+
+## 8. Failure Behavior
 
 Features must separate these states instead of silently passing:
 
