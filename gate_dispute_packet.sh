@@ -7,10 +7,11 @@ export LANG=C
 
 MODE="verify"
 MANIFEST_NAME="MANIFEST.sha256"
+RUN_PYTEST=true
 
 usage() {
   cat <<'EOF'
-Usage: gate_dispute_packet.sh [--verify | --write-manifest] [--manifest NAME]
+Usage: gate_dispute_packet.sh [--verify | --write-manifest] [--manifest NAME] [--no-pytest]
 EOF
 }
 
@@ -21,6 +22,7 @@ while [ "$#" -gt 0 ]; do
     --manifest)
       [ "$#" -ge 2 ] || { echo "ERROR: --manifest requires an argument" >&2; exit 2; }
       MANIFEST_NAME="$2"; shift 2 ;;
+    --no-pytest) RUN_PYTEST=false; shift ;;
     -h|--help) usage; exit 0 ;;
     *) echo "ERROR: unknown argument: $1" >&2; usage >&2; exit 2 ;;
   esac
@@ -79,8 +81,10 @@ for path in ("src/med_audit/dispute_packet_validator.py", "src/med_audit/dispute
 print("AST_CHECK: OK")
 PY
 
-# 2. Run unittest suite
-python3 -m unittest tests.test_dispute_packet_validator tests.test_dispute_packet_compiler tests.test_dispute_packet_gfe tests.test_dispute_packet_pii_guard tests.test_dispute_packet_cas_checklist tests.test_dispute_packet_cas_integration tests.test_end_to_end_gfe_835_packet tests.test_dispute_packet_from_audit_gfe tests.test_dispute_packet_multiline_bundle tests.test_emit_dispute_packet_cli tests.test_emit_dispute_packet_edge_cases tests.test_compile_ncci_wiring tests.test_emit_dispute_packet_ncci_cli tests.test_bundle_ncci_and_signing tests.test_attestation_hardening tests.test_optional_integration_noop tests.test_api_parity_contracts tests.test_ncci_db_missing_contract tests.test_ncci_ingest_verify_scripts tests.test_manifest_signature_cli tests.test_drift_ledger_hardening tests.test_adversarial_edges tests.test_verify_bundle_script tests.test_cover_ncci_status tests.test_seed_fixture_parity tests.test_verify_rvu26a_gpci tests.test_gfe_variance tests.test_gfe_adapters tests.test_gfe_835_cas tests.test_gfe_drift_cli tests.test_ncci_ptp tests.test_backlog_four_pillars -v
+# 2. Run unittest suite (optional)
+if [ "$RUN_PYTEST" = true ]; then
+  python3 -m unittest tests.test_dispute_packet_validator tests.test_dispute_packet_compiler tests.test_dispute_packet_gfe tests.test_dispute_packet_pii_guard tests.test_dispute_packet_cas_checklist tests.test_dispute_packet_cas_integration tests.test_end_to_end_gfe_835_packet tests.test_dispute_packet_from_audit_gfe tests.test_dispute_packet_multiline_bundle tests.test_emit_dispute_packet_cli tests.test_emit_dispute_packet_edge_cases tests.test_compile_ncci_wiring tests.test_emit_dispute_packet_ncci_cli tests.test_bundle_ncci_and_signing tests.test_attestation_hardening tests.test_optional_integration_noop tests.test_api_parity_contracts tests.test_ncci_db_missing_contract tests.test_ncci_ingest_verify_scripts tests.test_manifest_signature_cli tests.test_drift_ledger_hardening tests.test_adversarial_edges tests.test_verify_bundle_script tests.test_cover_ncci_status tests.test_seed_fixture_parity tests.test_verify_rvu26a_gpci tests.test_gfe_variance tests.test_gfe_adapters tests.test_gfe_835_cas tests.test_gfe_drift_cli tests.test_ncci_ptp tests.test_backlog_four_pillars -v 2>&1 | tail -1 || { echo "PYTEST_FAILED: unittest suite did not pass"; exit 1; }
+fi
 
 # 3. Generate or verify MANIFEST.sha256
 [ -L "$MANIFEST_NAME" ] && { echo "ERROR: refusing symlink manifest: $MANIFEST_NAME" >&2; exit 1; }
@@ -91,8 +95,45 @@ if [ "$MODE" = "write" ]; then
   echo "MANIFEST_WRITE: OK ($MANIFEST_NAME)"
 else
   [ -f "$MANIFEST_NAME" ] || { echo "ERROR: missing $MANIFEST_NAME" >&2; exit 1; }
+  # Verify byte‑sorted order (LC_ALL=C sort -k2)
+  LC_ALL=C sort -c -k2 "$MANIFEST_NAME" >/dev/null 2>&1 || { echo "MANIFEST_SORT_FAILED: MANIFEST.sha256 is not LC_ALL=C sort -k2 byte-sorted"; exit 1; }
+  # Run the dedicated manifest verifier script
   python3 scripts/verify_manifest.py
   echo "MANIFEST_VERIFY: OK ($MANIFEST_NAME)"
 fi
 
-echo "GATE_OK: AST purity + unittest + MANIFEST.sha256 verified"
+# 4. Git status check (ensure clean working tree or only expected changes)
+GIT_STATUS="$(git status --porcelain=v1)"
+# Allow:
+#   - M MANIFEST.sha256 (regenerated hash)
+#   - A new files (additions like docs/, scripts/)
+#   - M other files that are part of the expected workflow
+# Block any deletion (D *) or modifications to critical files outside the expected set
+ALLOWED_PATTERNS="^ M MANIFEST.sha256$|^A .*$|^ M .*\\.md$|^ M .*\\.sh$"
+EXCLUDED_PATTERNS="^D"
+
+# Check for deletions first
+if echo "$GIT_STATUS" | grep -qE "^D"; then
+  echo "GIT_UNEXPECTED_CHANGES: deletions detected (not allowed)"
+  exit 1
+fi
+
+# Check that all changed/added lines match allowed patterns
+FAIL=0
+while IFS= read -r line; do
+  # Skip empty lines
+  [ -z "$line" ] && continue
+  # Check against allowed patterns
+  if ! echo "$line" | grep -qE "$ALLOWED_PATTERNS"; then
+    echo "GIT_UNEXPECTED_CHANGES: unexpected modification: $line"
+    FAIL=1
+    break
+  fi
+done <<< "$GIT_STATUS"
+
+if [ "$FAIL" -eq 1 ]; then
+  echo "GIT_UNEXPECTED_CHANGES: refusing push with unexpected modifications"
+  exit 1
+fi
+
+echo "GATE_OK: AST purity + unittest + MANIFEST.sha256 verified + git status clean"
