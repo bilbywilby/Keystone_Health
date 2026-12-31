@@ -41,6 +41,7 @@ fun ReportExportSuite(formats: List<ExportFormat>, digests: List<BundleDigestRow
                 SegmentedButton(
                     selected = fmt.name == "PDF",
                     onClick = { },
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(8.dp),
                     label = { Text(fmt.name) },
                     modifier = Modifier.semantics { contentDescription = "Export as ${fmt.name}" }
                 )

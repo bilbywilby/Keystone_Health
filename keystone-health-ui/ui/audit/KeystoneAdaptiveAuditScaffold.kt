@@ -94,6 +94,13 @@ enum class AuditDestination(
         selectedIcon = Icons.Rounded.FactCheck,
         unselectedIcon = Icons.Outlined.FactCheck
     )
+,
+    ADD_ONS(
+        title = "Add-On Catalog",
+        label = "Add-Ons",
+        selectedIcon = Icons.Rounded.Analytics,
+        unselectedIcon = Icons.Outlined.Analytics
+    )
 }
 
 @androidx.compose.runtime.Immutable
@@ -366,6 +373,9 @@ fun KeystoneAdaptiveAuditScaffold(
                         }
                         AuditDestination.AUDIT_INTEGRITY -> {
                             auditIntegrityContent(Modifier.fillMaxSize(), handleResetTheme)
+                        }
+                        AuditDestination.ADD_ONS -> {
+                            AddOnCatalogScreen(modifier = Modifier.fillMaxSize())
                         }
                     }
                 }

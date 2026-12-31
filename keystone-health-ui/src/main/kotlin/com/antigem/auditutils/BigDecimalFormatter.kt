@@ -26,5 +26,5 @@ object BigDecimalFormatter {
     /**
      * Convenience for Long cents.
      */
-    fun formatCents(cents: Long?): String? = cents?.let { format(java.math.BigDecimal(it) / 100) }
+    fun formatCents(cents: Long?): String? = cents?.let { format(java.math.BigDecimal.valueOf(it).divide(java.math.BigDecimal.valueOf(100L))) }
 }

@@ -68,8 +68,7 @@ fun RatingAreaComparison(
         }
         if (selectedArea != null) {
             Card(
-                modifier = Modifier.fillMaxWidth().padding(16.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                modifier = Modifier.fillMaxWidth().padding(16.dp)
             ) {
                 Text("Detail: ${selectedArea.area}")
                 Text("Carrier: ${selectedArea.carrier}")
