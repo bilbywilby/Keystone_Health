@@ -2,13 +2,20 @@
 
 Informational only. Code meanings/actions are curated starters; verify against
 current payer contracts, EOBs, and authoritative code lists before use.
+
+Clock sensitivity integration: resolves deadline key and appends delta simulation
+results for constructive receipt assumptions (electronic/0d, first-class mail/5d,
+certified mail/7d) plus holiday calendars and payment-restart interpretations.
 """
 
 from __future__ import annotations
 
 import json
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
+
+from keystone_wildcards.sensitivity import simulate_receipt_deltas
 
 # Keys use non-breaking hyphen U+2011 to match common payer text; ASCII '-' is normalized.
 CARC_MAP = {
@@ -40,6 +47,16 @@ DEADLINE_TREE = {
     "OA\u201128": "coverage_appeal_or_external_review",
 }
 
+EVIDENCE_CHECKLIST = {
+    "appeal_internal": ["EOB/denial letter", "claim submission proof", "itemized bill", "supporting medical records"],
+    "timely_filing_review": ["original submission proof", "payer receipt/acceptance", "clearinghouse logs", "good-cause/tolling evidence if any"],
+    "contract_rate_review": ["contract/fee schedule excerpt if available", "EOB allowed amount", "coding/modifier support"],
+    "prior_auth_appeal": ["auth request/approval", "clinical notes showing urgency/necessity", "payer auth policy reference"],
+    "resubmit_auth": ["prior auth number/record", "corrected claim", "clinical documentation"],
+    "coverage_appeal_or_external_review": ["plan/SPD coverage section", "denial letter", "medical necessity letter", "external review rights notice"],
+}
+
+
 def _load_resource() -> dict[str, Any]:
     here = Path(__file__).resolve().parent
     candidates = [
@@ -59,7 +76,16 @@ def _load_resource() -> dict[str, Any]:
 
 _RESOURCE = _load_resource()
 
-# Merge resource into maps (resource wins for meaning/deadline_key if valid)
+_MAPS_MERGED = False
+
+
+def _ensure_merged() -> None:
+    global _MAPS_MERGED
+    if not _MAPS_MERGED:
+        _merge_maps()
+        _MAPS_MERGED = True
+
+
 def _merge_maps() -> None:
     carc = _RESOURCE.get("carc")
     if isinstance(carc, dict):
@@ -83,24 +109,6 @@ def _merge_maps() -> None:
             if isinstance(meaning, str) and meaning.strip():
                 RARC_MAP[nk] = meaning.strip()
 
-EVIDENCE_CHECKLIST = {
-    "appeal_internal": ["EOB/denial letter", "claim submission proof", "itemized bill", "supporting medical records"],
-    "timely_filing_review": ["original submission proof", "payer receipt/acceptance", "clearinghouse logs", "good-cause/tolling evidence if any"],
-    "contract_rate_review": ["contract/fee schedule excerpt if available", "EOB allowed amount", "coding/modifier support"],
-    "prior_auth_appeal": ["auth request/approval", "clinical notes showing urgency/necessity", "payer auth policy reference"],
-    "resubmit_auth": ["prior auth number/record", "corrected claim", "clinical documentation"],
-    "coverage_appeal_or_external_review": ["plan/SPD coverage section", "denial letter", "medical necessity letter", "external review rights notice"],
-}
-
-
-_MAPS_MERGED = False
-
-def _ensure_merged() -> None:
-    global _MAPS_MERGED
-    if not _MAPS_MERGED:
-        _merge_maps()
-        _MAPS_MERGED = True
-
 
 def _norm_code(v: str | None) -> str | None:
     if v is None:
@@ -115,11 +123,30 @@ def _norm_code(v: str | None) -> str | None:
     return v
 
 
-def resolve_deadline(carc: str | None, rarc: str | None) -> str | None:
-    """Return the first applicable deadline key, or None."""
+def resolve_deadline(carc: str | None, rarc: str | None) -> dict[str, Any]:
+    """Return the deadline key and sensitivity delta simulation.
+
+    Returns a dict with:
+    - deadline_key: the resolved deadline key from CARC/RARC mapping
+    - sensitivity: list of dicts with delivery mode, constructive receipt,
+      effective deadline, and delta_vs_electronic_days for each delivery mode
+    """
     _ensure_merged()
     key = _norm_code(carc) or _norm_code(rarc)
-    return DEADLINE_TREE.get(key)
+    deadline_key = DEADLINE_TREE.get(key)
+
+    # Run clock sensitivity simulation using notice date = today, 365-day appeal window
+    try:
+        notice_date = date.today()
+        sensitivity = simulate_receipt_deltas(notice_date, 365)
+    except Exception:
+        sensitivity = []
+
+    return {
+        "deadline_key": deadline_key,
+        "sensitivity": sensitivity,
+        "known_carc": key is not None,
+    }
 
 
 def explain_denial(carc: str | None, rarc: str | None) -> dict[str, Any]:
@@ -159,7 +186,36 @@ def explain_denial(carc: str | None, rarc: str | None) -> dict[str, Any]:
     if carc_n == "CO\u201197" and rarc_n in ("N130", "MA130"):
         conflicts.append("Bundling adjustment with information/remittance remark: ask for line-level bundling rationale.")
 
-    deadline_key = resolve_deadline(carc_n, rarc_n)
+    deadline_info = resolve_deadline(carc_n, rarc_n)
+    deadline_key = deadline_info.get("deadline_key")
+    sensitivity = deadline_info.get("sensitivity", [])
+
+    # Append sensitivity-based guidance to actions
+    if sensitivity:
+        cert_delta = None
+        first_class_delta = None
+        for s in sensitivity:
+            if s.get("delivery_mode") == "certified_mail":
+                cert_delta = s.get("delta_vs_electronic_days")
+            elif s.get("delivery_mode") == "first_class_mail":
+                first_class_delta = s.get("delta_vs_electronic_days")
+
+        if cert_delta is not None and cert_delta >= 7:
+            actions.append(
+                f"Certified mail {cert_delta}-day window confirms conservative filing; "
+                "verify no payment restart triggered within window."
+            )
+        if first_class_delta is not None and first_class_delta >= 5:
+            actions.append(
+                f"First-class mail {first_class_delta}-day window; track payment restart "
+                "anniversary if applicable."
+            )
+
+        # Holiday awareness
+        holiday_aware = any(s.get("holiday_aware", False) for s in sensitivity)
+        if holiday_aware:
+            actions.append("Filing date includes holiday adjustment; verify no statutory tolling applies.")
+
     if deadline_key:
         evidence = list(EVIDENCE_CHECKLIST.get(deadline_key, []))
 
@@ -177,4 +233,40 @@ def explain_denial(carc: str | None, rarc: str | None) -> dict[str, Any]:
         "known_rarc": rarc_n in RARC_MAP if rarc_n else None,
         "review_required": True,
         "not_authoritative": True,
+        "sensitivity": sensitivity,
+    }
+
+
+def check_sensitivity_roundtrip() -> dict[str, Any]:
+    """Validate that the sensitivity simulation produces consistent results.
+
+    Runs the sensitivity simulation and returns a summary of key findings:
+    - earliest_conservative: the most conservative deadline mode
+    - delta_range: min/max delta_vs_electronic_days
+    - holiday_impact: whether holidays affect any mode
+    """
+    notice_date = date.today()
+    sensitivity = simulate_receipt_deltas(notice_date, 365)
+
+    if not sensitivity:
+        return {"error": "sensitivity simulation returned no results"}
+
+    deltas = [s.get("delta_vs_electronic_days", 0) for s in sensitivity]
+    earliest_mode = min(sensitivity, key=lambda s: s.get("delta_vs_electronic_days", 999))
+
+    # Check holiday awareness
+    holiday_impact = any(
+        s.get("closest_holiday_days", 0) > 0 for s in sensitivity
+    )
+
+    return {
+        "notice_date": notice_date.isoformat(),
+        "appeal_window_days": 365,
+        "mode_results": {s["delivery_mode"]: s["delta_vs_electronic_days"] for s in sensitivity},
+        "earliest_conservative_mode": earliest_mode["delivery_mode"],
+        "delta_min": min(deltas),
+        "delta_max": max(deltas),
+        "delta_range": max(deltas) - min(deltas),
+        "holiday_impact": holiday_impact,
+        "certified_conservative": earliest_mode["delivery_mode"] == "certified_mail",
     }

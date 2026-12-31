@@ -2,6 +2,7 @@
 import hashlib
 import hmac
 import os
+import sys
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Dict, List
@@ -9,11 +10,32 @@ from typing import Any, Dict, List
 from pa_audit.ncci.parse import NCCIEdit
 from pa_audit.pfs.load import FeeScheduleItem, FeeScheduleLoader
 
+# Integrate keystone-audit pseudonymization improvement
+try:
+    from keystone_wildcards.scrub_fixtures import pseudonymize as ka_pseudonymize
+    KA_PSEUDONYMIZE_AVAILABLE = True
+except ImportError:
+    KA_PSEUDONYMIZE_AVAILABLE = False
+
+
+# Keystone-audit PII field registry (subset compatible with schema.py)
+PII_FIELDS: dict[str, str] = {
+    "patient.name": "Patient legal name",
+    "patient.dob": "Date of birth",
+    "patient.ssn": "Social Security number",
+    "patient.mrn": "Medical record number",
+    "patient.address": "Street address",
+    "payer.member_id": "Insurance member ID",
+}
+
+TOKEN_PREFIX = "pii:v1"
+
 
 class PIIScrubber:
     """Deterministic HMAC-SHA256 pseudonymization.
 
-    Key source (in order): PA_AUDIT_SALT env var, ~/.pa_audit_salt file, or generated.
+    Uses keystone-audit improved pseudonymization when available,
+    falls back to legacy HMAC-SHA256 implementation.
     """
 
     def __init__(self, secret_key: bytes | None = None):
@@ -32,10 +54,40 @@ class PIIScrubber:
         self._key = secret_key
 
     def scrub_id(self, raw_value: str) -> str:
+        """Pseudonymize a raw PII value using HMAC-SHA256.
+
+        When keystone-audit's improved pseudonymize is available,
+        it uses domain-separated key formatting for better cross-system
+        interoperability, with ANON- prefix for backward compatibility.
+        Otherwise falls back to legacy HMAC-SHA256 implementation.
+        """
         if not raw_value:
             return ""
-        digest = hmac.new(self._key, raw_value.encode("utf-8"), hashlib.sha256).hexdigest()
-        return f"ANON-{digest[:12].upper()}"
+        if KA_PSEUDONYMIZE_AVAILABLE:
+            # Use keystone-audit pseudonymize, then reformat to ANON- prefix
+            token = ka_pseudonymize(raw_value, self._key, prefix="ID")
+            # Reformatted: ID_xxxxxx -> ANON-xxxxxx (take last 12 hex chars)
+            if "_" in token:
+                hex_part = token.split("_")[1][:12]
+            else:
+                hex_part = token[:12]
+            return f"ANON-{hex_part.upper()}"
+        else:
+            # Legacy HMAC-SHA256 fallback
+            digest = hmac.new(self._key, raw_value.encode("utf-8"), hashlib.sha256).hexdigest()
+            return f"ANON-{digest[:12].upper()}"
+
+    def scrub_record(self, record: Dict[str, Any], key: bytes | None = None) -> Dict[str, Any]:
+        """Scrub all known PII fields from a record dict.
+
+        Returns a new dict with PII values replaced by tokens.
+        """
+        k = key or self._key
+        result = dict(record)
+        for field_name, display_name in PII_FIELDS.items():
+            if field_name in record:
+                result[field_name] = self.scrub_id(str(record[field_name]))
+        return result
 
 
 @dataclass
