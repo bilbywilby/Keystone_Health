@@ -49,6 +49,12 @@ jobs:
           set -euo pipefail
           LC_ALL=C sort -c -k2 MANIFEST.sha256
 
+      - name: Verify offline git bundle restore
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/verify_offline_bundle.py
+
       - name: Verify MANIFEST digests
         shell: bash
         run: |

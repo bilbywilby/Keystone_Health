@@ -35,6 +35,39 @@ class ExportManifestBuilderHardeningTest {
     }
 
     @Test
+    fun parseManifest_reportsAllRejectedRowReasons() {
+        val result = ExportManifestBuilder.parseManifest(
+            listOf(
+                "bad-row",
+                "abc  packet.md",
+                "${validSha}  ../secret.md",
+                "${validSha}  %2e%2e%2fsecret.md",
+                "${validSha}  safe\\..\\secret.md",
+                "${validSha}  packet.md",
+            )
+        )
+        assertEquals(1, result.valid.size)
+        assertEquals(5, result.rejectedRows)
+        assertEquals(1, result.rejected.count { it.reason == ExportManifestBuilder.RejectionReason.MALFORMED_ROW })
+        assertEquals(1, result.rejected.count { it.reason == ExportManifestBuilder.RejectionReason.INVALID_SHA256 })
+        assertEquals(1, result.rejected.count { it.reason == ExportManifestBuilder.RejectionReason.UNSAFE_PATH })
+        assertEquals(2, result.rejected.count { it.reason == ExportManifestBuilder.RejectionReason.ENCODING_ATTACK })
+    }
+
+    @Test
+    fun parseManifest_rejectsDuplicateConflictingDigests() {
+        val result = ExportManifestBuilder.parseManifest(
+            listOf(
+                "${validSha}  packet.md",
+                "${"b".repeat(64)}  packet.md",
+            )
+        )
+        assertEquals(1, result.valid.size)
+        assertEquals(1, result.rejectedRows)
+        assertEquals(ExportManifestBuilder.RejectionReason.DUPLICATE_CONFLICT, result.rejected[0].reason)
+    }
+
+    @Test
     fun parseLines_dropsInvalidShaAndUnsafePaths() {
         val entries = ExportManifestBuilder.parseLines(
             listOf(

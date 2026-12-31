@@ -1,0 +1,58 @@
+{
+  "federal_resources": [
+    {
+      "name": "CMS No Surprises Help Desk",
+      "phone": "1-800-985-3059",
+      "purpose": "Report prohibited out-of-network balance billing (emergency, ancillary at in-network facility, air ambulance) or missing QPA disclosures.",
+      "statute": "42 U.S.C. \u00a7 300gg-111; 45 C.F.R. \u00a7 149",
+      "url": "https://www.cms.gov/nosurprises"
+    },
+    {
+      "name": "Consumer Financial Protection Bureau (CFPB) \u2014 Debt Collection Complaints",
+      "purpose": "Report FDCPA / Regulation F violations (missing 5-day validation notice, continued collection during 30-day dispute, time-barred suit threats).",
+      "statute": "15 U.S.C. \u00a7 1692g, \u00a7 1692e; 12 C.F.R. \u00a7 1006.26(b)",
+      "url": "https://www.consumerfinance.gov/complaint/"
+    },
+    {
+      "name": "IRS Tax-Exempt Hospital 501(r) Compliance (Form 990 / FAP)",
+      "purpose": "Verify 501(c)(3) hospital Financial Assistance Policy (FAP), 120-day ECA moratorium, 240-day FAP window, and AGB limitation.",
+      "statute": "26 U.S.C. \u00a7 501(r); 26 C.F.R. \u00a7 1.501(r)-6",
+      "url": "https://www.irs.gov/charities-non-profits/charitable-organizations/requirements-for-501c3-hospitals-under-the-affordable-care-act-section-501r"
+    },
+    {
+      "name": "U.S. Department of Labor EBSA (Self-Funded ERISA Plans)",
+      "purpose": "Request free claim file / internal clinical criteria or file complaint for self-funded employer ERISA health plans.",
+      "statute": "29 U.S.C. \u00a7 1133; 29 C.F.R. \u00a7 2560.503-1",
+      "url": "https://www.askebsa.dol.gov/"
+    }
+  ],
+  "pennsylvania_resources": [
+    {
+      "name": "Pennsylvania Insurance Department (PID) \u2014 External Review (IRO)",
+      "purpose": "File binding state-run Independent Review Organization (IRO) appeal within 4 months of final adverse determination (fully-insured & Pennie plans).",
+      "statute": "40 P.S. \u00a7 991.2101 et seq. (PA Act 68)",
+      "url": "https://www.pa.gov/reviewmyclaim"
+    },
+    {
+      "name": "Pennsylvania Insurance Department \u2014 Consumer Services Complaint",
+      "purpose": "Report insurer unfair claims practices, missing denial criteria, or No Surprises Act state-regulated violations.",
+      "statute": "40 P.S. \u00a7 1171.5 (Unfair Insurance Practices Act)",
+      "url": "https://www.pa.gov/agencies/insurance/consumer-resources/file-a-complaint"
+    },
+    {
+      "name": "Pennsylvania Attorney General \u2014 Bureau of Consumer Protection",
+      "purpose": "Report first-party hospital or third-party collector FCEUA violations, threats of arrest, or unlawful wage garnishment threats.",
+      "statute": "73 P.S. \u00a7 2270.4 (FCEUA); 42 Pa.C.S. \u00a7 8127",
+      "url": "https://www.attorneygeneral.gov/submit-a-complaint/"
+    },
+    {
+      "name": "PA Legal Aid Network (PLAN)",
+      "purpose": "Locate free/low-cost civil legal aid in Pennsylvania for time-barred medical debt lawsuits or hospital collection defense.",
+      "statute": "42 Pa.C.S. \u00a7 5525(a)",
+      "url": "https://palegalaid.net/"
+    }
+  ],
+  "schema_version": "1.0",
+  "effective_date": "2026-01-01",
+  "plan_year": 2026
+}

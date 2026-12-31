@@ -30,6 +30,23 @@ class ReferenceIntegrityTests(unittest.TestCase):
         self.assertEqual(67, len(counties))
         self.assertEqual(67, len(set(counties)))
 
+    def test_shared_validation_vectors_cover_python_bounds(self):
+        vector_path = ROOT / "tests" / "fixtures" / "validation_vectors.json"
+        vectors = json.loads(vector_path.read_text(encoding="utf-8"))
+        self.assertIn("99213", vectors["cpt_hcpcs"]["valid"])
+        self.assertIn("1234567893", vectors["npi"]["valid"])
+        self.assertIn("42001", vectors["county_fips_pa"]["valid"])
+        self.assertIn(9223372036854775807, vectors["cents"]["valid"])
+        self.assertIn(-1, vectors["cents"]["invalid"])
+
+    def test_unsafe_manifest_vectors_include_encoded_traversal(self):
+        vector_path = ROOT / "tests" / "fixtures" / "validation_vectors.json"
+        vectors = json.loads(vector_path.read_text(encoding="utf-8"))
+        unsafe = "\n".join(vectors["unsafe_manifest_paths"])
+        self.assertIn("%2e%2e%2f", unsafe)
+        self.assertIn("..\\", unsafe)
+        self.assertIn("\u0000", unsafe)
+
     def test_missing_required_fixture_is_detected(self):
         # Use a temporary copy of the integrity contract by patching REF,
         # which verifies fail-closed behavior without mutating repository data.

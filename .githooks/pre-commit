@@ -72,7 +72,66 @@ if errors:
 ' || fail "Line-ending drift detected in staged files."
 fi
 
-# 3. Verify MANIFEST.sha256 if tracked/present in repo root
+# 3. Secret and entropy scan staged text blobs.
+python3 - << 'PYSCAN'
+import math
+import re
+import subprocess
+import sys
+
+sensitive_markers = (
+    b"-----BEGIN PRIVATE KEY-----",
+    b"-----BEGIN RSA PRIVATE KEY-----",
+    b"AKIA",
+    b"ghp_",
+    b"github_pat_",
+)
+
+proc = subprocess.run(["git", "diff", "--cached", "--name-only", "--diff-filter=ACM"], capture_output=True, check=True)
+paths = [p.decode("utf-8", "surrogateescape") for p in proc.stdout.splitlines() if p]
+errors = []
+
+for path in paths:
+    blob = subprocess.run(["git", "show", f":{path}"], capture_output=True, check=True).stdout
+    if b"\x00" in blob:
+        continue
+    if path in ("MANIFEST.sha256", "REFERENCE_LOCK.sha256"):
+        continue
+    lowered = blob.lower()
+    for marker in sensitive_markers:
+        marker_text = marker.decode("utf-8", "replace")
+        # Do not treat a marker text in its own scanner source as a secret.
+        if path == ".githooks/pre-commit" and marker_text in ("-----BEGIN PRIVATE KEY-----", "-----BEGIN RSA PRIVATE KEY-----", "AKIA", "ghp_", "github_pat_"):
+            continue
+        if marker.lower() in lowered:
+            errors.append(f"{path}: sensitive credential marker {marker_text}")
+
+    if path.endswith((".sha256", ".json", ".md")):
+        continue
+    for token in re.findall(rb"(?<![A-Za-z0-9])[A-Za-z0-9+/]{32,}={0,2}(?![A-Za-z0-9])", blob):
+        if len(token) < 40:
+            continue
+        text = token.decode("ascii", "ignore")
+        counts = {ch: text.count(ch) for ch in set(text)}
+        entropy = -sum((n / len(text)) * math.log2(n / len(text)) for n in counts.values())
+        if entropy > 4.5:
+            errors.append(f"{path}: high-entropy token detected (Shannon entropy {entropy:.2f})")
+
+if errors:
+    for error in errors:
+        print(f"keystone-release-guard [SECRET]: {error}", file=sys.stderr)
+    sys.exit(1)
+PYSCAN
+
+# 4. Verify reference fixture integrity before manifest work.
+python3 scripts/reference_integrity_check.py
+
+# 5. Regenerate and verify MANIFEST.sha256 strictly on tracked index entries.
+python3 scripts/regen_manifest.py .
+chmod 0600 MANIFEST.sha256
+git add MANIFEST.sha256
+
+# Verify MANIFEST.sha256 if tracked/present in repo root
 if [ -f "MANIFEST.sha256" ]; then
     # Verify byte-sorted order (LC_ALL=C)
     TMP_SORT="$(mktemp "${TMPDIR:-/tmp}/ks_manifest.XXXXXX")"
@@ -158,5 +217,24 @@ PYMAN
         fail "MANIFEST.sha256 verification failed. Regenerate and re-stage before committing."
     fi
 fi
+
+# 6. Confirm staged files match the working tree for every staged blob.
+python3 - << 'PYINDEX'
+import subprocess
+import sys
+
+staged = subprocess.run(["git", "diff", "--cached", "--name-only", "--diff-filter=ACM"], capture_output=True, check=True).stdout.splitlines()
+for raw in staged:
+    path = raw.decode("utf-8", "surrogateescape")
+    index_blob = subprocess.run(["git", "show", f":{path}"], capture_output=True, check=True).stdout
+    try:
+        with open(path, "rb") as handle:
+            working_blob = handle.read()
+    except OSError:
+        continue
+    if index_blob != working_blob:
+        print(f"keystone-release-guard [INDEX-PARITY]: staged/working mismatch: {path}", file=sys.stderr)
+        sys.exit(1)
+PYINDEX
 
 exit 0

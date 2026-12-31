@@ -1,0 +1,8 @@
+{
+  "year": 2026,
+  "source": "HHS/ASPE 2026 Poverty Guidelines (48 contiguous states + DC)",
+  "source_url": "https://aspe.hhs.gov/topics/poverty-economic-mobility/poverty-guidelines",
+  "published": "2026-01-15 Federal Register 2026-00755",
+  "base_household_1_usd": "15960.00",
+  "per_additional_person_usd": "5680.00"
+}

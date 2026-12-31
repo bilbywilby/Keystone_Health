@@ -90,11 +90,17 @@ def main() -> int:
 
     targets = [
         (REF / "pa_rating_areas_and_counties.json", {
+            "schema_version": "1.0",
+            "effective_date": "2026-01-01",
+            "plan_year": 2026,
             "source": "CMS CCIIO Pennsylvania Geographic Rating Areas (PA-GRA), page last modified 2024-09-10",
             "source_url": "https://www.cms.gov/cciio/programs-and-initiatives/health-insurance-market-reforms/pa-gra",
             "rating_areas": rating_areas,
         }),
         (REF / "mpfs_2026_common_cpt_benchmarks.json", {
+            "schema_version": "1.0",
+            "effective_date": "2026-01-01",
+            "plan_year": 2026,
             "year": 2026,
             "source": "CMS RVU26A (2026) non-QP CF $33.4009; PA GPCI 2026 (localities 01/99)",
             "source_url": "https://www.cms.gov/medicare/payment/fee-schedules/physician/pfs-relative-value-files/rvu26a",
@@ -273,6 +279,11 @@ def main() -> int:
         }),
     ]
     for path, payload in targets:
+        if path.name in ("carc_rarc_reference.json", "pa_regulatory_resources.json", "pa_rating_areas_and_counties.json", "mpfs_2026_common_cpt_benchmarks.json"):
+            if isinstance(payload, dict):
+                payload.setdefault("schema_version", "1.0")
+                payload.setdefault("effective_date", "2026-01-01")
+                payload.setdefault("plan_year", 2026)
         if _write(path, payload):
             created.append(str(path.relative_to(ROOT)))
 

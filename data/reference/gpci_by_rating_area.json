@@ -1,0 +1,63 @@
+{
+  "year": 2026,
+  "source": "CMS GPCI2026.csv (RVU26A) + 26LOCCO.csv locality county mapping",
+  "source_url": "https://www.cms.gov/medicare/payment/fee-schedules/physician/pfs-relative-value-files/rvu26a",
+  "gpci": {
+    "2026": {
+      "RA1": {
+        "work": "1.000",
+        "pe": "0.918",
+        "mp": "0.945",
+        "locality": "PA 99 Rest of Pennsylvania"
+      },
+      "RA2": {
+        "work": "1.000",
+        "pe": "0.918",
+        "mp": "0.945",
+        "locality": "PA 99 Rest of Pennsylvania"
+      },
+      "RA3": {
+        "work": "1.000",
+        "pe": "0.918",
+        "mp": "0.945",
+        "locality": "PA 99 Rest of Pennsylvania"
+      },
+      "RA4": {
+        "work": "1.000",
+        "pe": "0.918",
+        "mp": "0.945",
+        "locality": "PA 99 Rest of Pennsylvania"
+      },
+      "RA5": {
+        "work": "1.000",
+        "pe": "0.918",
+        "mp": "0.945",
+        "locality": "PA 99 Rest of Pennsylvania"
+      },
+      "RA6": {
+        "work": "1.000",
+        "pe": "0.918",
+        "mp": "0.945",
+        "locality": "PA 99 Rest of Pennsylvania"
+      },
+      "RA7": {
+        "work": "1.000",
+        "pe": "0.918",
+        "mp": "0.945",
+        "locality": "PA 99 Rest of Pennsylvania"
+      },
+      "RA8": {
+        "work": "1.018",
+        "pe": "1.041",
+        "mp": "1.193",
+        "locality": "PA 01 Metropolitan Philadelphia (Bucks,Chester,Delaware,Montgomery,Philadelphia)"
+      },
+      "RA9": {
+        "work": "1.000",
+        "pe": "0.918",
+        "mp": "0.945",
+        "locality": "PA 99 Rest of Pennsylvania"
+      }
+    }
+  }
+}
