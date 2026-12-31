@@ -2318,6 +2318,7 @@ d05e3f53bb3c2fb25198cc7b6f14fffd36a8fbe1d4dfd93db4746b3b7cc6dd07  keystone-healt
 ad8825d978138563aa89d3caf2bfdcf243f666712058649fe6dd17a01cd32455  keystone-health-ui/app/src/androidTest/kotlin/com/keystone/health/ConnectedSmokeTest.kt
 5e4c7aa3228596785871127ddd4bbfe6835e879d4885f7c8157e290f0b43c41f  keystone-health-ui/app/src/androidTest/kotlin/com/keystone/health/Ed25519InstrumentedTest.kt
 9b4478ef89c5865f9ba4dea18aecc8a9bfd4d03ec8ec2afa90736de80121e03f  keystone-health-ui/app/src/main/AndroidManifest.xml
+90d5297be08995b108c2fd59afca2a12e4cb5a3545d989113259b90b960ca7fc  keystone-health-ui/app/src/main/java/com/keystone/health/denial/FilterQuery.kt
 a9fd3825d54d1085137e12b41ae935619d5cd65f36fb374adda3bf21d6eea7a8  keystone-health-ui/app/src/main/java/com/keystone/health/ui/carousel/CarrierCarousel.kt
 7d53a659bc485d76ac5f3db2afd2fa1cc012aa1530ea79465f2b13d42fb9ebb3  keystone-health-ui/app/src/main/java/com/keystone/health/ui/denial/AppealTriggerCard.kt
 a5422e97c9e68d31878fe8cc2c71e6d0bba07efb202d68c44644ad554944b205  keystone-health-ui/app/src/main/java/com/keystone/health/ui/denial/ConnectedDenialModeToggleRow.kt
@@ -2352,6 +2353,7 @@ d984bc6aae161fa152fbc043f30deeeae731a11d4bcdbf99121b7d830aa05e3e  keystone-healt
 bdd2dd2c6615a88d74add62eb9fc14a80b4681709b9f68e0b344faee8ab094e4  keystone-health-ui/app/src/main/python/keystone_health/__init__.py
 5c012099935ae6b4561ce4f0efa48b6a36071d6f49617c15b9b0b0c6648b8c1a  keystone-health-ui/app/src/main/python/keystone_health/bundle_digest.py
 38d40a93095c16ee696e71c4e9b4fd7b224b210bf32c3b57cfa5316e9cbf762f  keystone-health-ui/app/src/test/java/com/keystone/health/bridge/BridgeResultContractTest.kt
+d7daeaa61348d5e031d6abe2811bbcf4d057fe791cbc4ba1386f602f2b1d91ea  keystone-health-ui/app/src/test/java/com/keystone/health/denial/FilterQueryTest.kt
 59901f81092b091c20dea57c506666d38424d3a9700875d5b17c47c4aa9c4670  keystone-health-ui/app/src/test/java/com/keystone/health/ui/denial/DenialDecoderBottomSheetAccessibilityAndStateTest.kt
 5bf7eca116ea5868d63ad1bf38dcc3fe6ea59594b05d20537deae0efcd584a68  keystone-health-ui/app/src/test/java/com/keystone/health/ui/denial/DenialDecoderBottomSheetTest.kt
 bd038b4fe135ba75dc2bb40bceea95832bcfe52c4c8619efe776e0947f2e2e83  keystone-health-ui/app/src/test/java/com/keystone/health/ui/denial/DenialDecoderFilterRecordsTest.kt
