@@ -94,3 +94,95 @@ Each utility has a corresponding unit test under `keystone-health-ui/ui-tests/jv
 ---
 
 See the individual Kotlin files for the exact APIs and the test files for expected behavior.
+
+---
+
+## Usage Examples
+
+Below are short snippets for each add‑on. They assume the data model classes
+defined in the corresponding Kotlin file.
+
+### 1. Dispute‑Packet Generator
+```kotlin
+DisputePacketGenerator(
+    templates = listOf("NSA", "PA_External", "Debt_Validation"),
+    selectedTemplate = "NSA",
+    isGenerating = false,
+    onSelectTemplate = { },
+    onGenerate = { /* trigger mrf_loader / SAF export */ },
+    onDismiss = { }
+)
+```
+
+### 2. Rating‑Area Comparison
+```kotlin
+RatingAreaComparison(
+    areas = listOf(RatingAreaCard("RA1", "UPMC", "Individual", 2026, 10.0, 12.5)),
+    selectedArea = null
+)
+```
+
+### 3. NCCI‑PTP Rule Inspector
+```kotlin
+NcciPtpInspector(
+    pairs = listOf(NcciPtpPair("99213", "99214", 1, false, "2020-01-01", "2021-01-01")),
+    selectedPair = null
+)
+```
+
+### 4. MPFS & GPCI Calculator
+```kotlin
+MpfsGpiCalculator(
+    input = MpfsGpiInput("99213", "PHL", 1000, 2000, 100)
+)
+```
+
+### 5. Policy‑Compliance Checker
+```kotlin
+PolicyComplianceChecker(
+    rules = listOf(ComplianceRule("45 CFR 149", "PASS")),
+    remedations = listOf(RemediationItem("Add required notice"))
+)
+```
+
+### 6. SOL & Appeal Timeline Tracker
+```kotlin
+StatuteOfLimitationsTracker(
+    events = listOf(DeadlineEvent("Internal appeal", "2026-01-01", "2026-02-01", 10)),
+    selectedEvent = null
+)
+```
+
+### 7. Carrier Network Validator
+```kotlin
+CarrierNetworkValidator(
+    checks = listOf(DirectoryCheck("NPI-1", "In-Network", 0)),
+    syncProgress = 1.0f
+)
+```
+
+### 8. Case State Machine Hub
+```kotlin
+CaseStateMachineHub(
+    cases = listOf(CaseRow("Case 1", "Draft", 1000, 2000)),
+    selectedCase = null
+)
+```
+
+### 9. Patient‑Rights Analyzer
+```kotlin
+PatientRightsAnalyzer(
+    items = listOf(RightsItem("FAP eligibility", true, "Eligible")),
+    summary = null
+)
+```
+
+### 10. Multi‑Format Export Suite
+```kotlin
+ReportExportSuite(
+    formats = listOf(ExportFormat("PDF"), ExportFormat("MD")),
+    digests = listOf(BundleDigestRow("packet.md", "abc123", true))
+)
+```
+
+See the individual Kotlin files for the exact APIs and the test files for expected behavior.
