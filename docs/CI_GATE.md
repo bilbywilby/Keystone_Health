@@ -8,7 +8,14 @@ python3 -m pytest tests/ --tb=short -q
 python3 -m pytest pa_audit/tests/test_audit.py -v
 ```
 
-## 2. MANIFEST.sha256 byte sorting (LC_ALL=C sort -k2)
+## 2. Reference-data integrity
+```bash
+python3 scripts/reference_integrity_check.py
+```
+
+This validates RA1–RA9, all 67 unique Pennsylvania counties, MPFS data, CARC/RARC data, and regulatory resources.
+
+## 3. MANIFEST.sha256 byte sorting (LC_ALL=C sort -k2)
 ```bash
 LC_ALL=C sort -c -k2 MANIFEST.sha256
 ```

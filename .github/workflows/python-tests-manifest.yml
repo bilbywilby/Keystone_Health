@@ -37,6 +37,12 @@ jobs:
           python3 -m pytest tests/ --tb=short -q
           python3 -m pytest pa_audit/tests/test_audit.py -v
 
+      - name: Verify bundled PA/CMS reference fixtures
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/reference_integrity_check.py
+
       - name: Verify MANIFEST.sha256 is byte-sorted (LC_ALL=C sort -k2)
         shell: bash
         run: |

@@ -1,0 +1,47 @@
+import importlib.util
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+SCRIPT = ROOT / "scripts" / "reference_integrity_check.py"
+
+
+def load_module():
+    spec = importlib.util.spec_from_file_location("reference_integrity_check", SCRIPT)
+    module = importlib.util.module_from_spec(spec)
+    assert spec.loader is not None
+    spec.loader.exec_module(module)
+    return module
+
+
+class ReferenceIntegrityTests(unittest.TestCase):
+    def test_reference_fixture_contract_passes(self):
+        module = load_module()
+        self.assertEqual(0, module.main())
+
+    def test_rating_area_fixture_contains_67_unique_counties(self):
+        path = ROOT / "data" / "reference" / "pa_rating_areas_and_counties.json"
+        payload = json.loads(path.read_text(encoding="utf-8"))
+        counties = []
+        for area in payload["rating_areas"].values():
+            counties.extend(area["counties"])
+        self.assertEqual(67, len(counties))
+        self.assertEqual(67, len(set(counties)))
+
+    def test_missing_required_fixture_is_detected(self):
+        # Use a temporary copy of the integrity contract by patching REF,
+        # which verifies fail-closed behavior without mutating repository data.
+        module = load_module()
+        original_ref = module.REF
+        try:
+            with tempfile.TemporaryDirectory() as temp_dir:
+                module.REF = Path(temp_dir)
+                self.assertEqual(1, module.main())
+        finally:
+            module.REF = original_ref
+
+
+if __name__ == "__main__":
+    unittest.main()
