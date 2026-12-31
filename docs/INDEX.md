@@ -40,3 +40,4 @@ Welcome to Keystone Health. Start here.
 - [Contributing guide](../CONTRIBUTING.md)
 - [Code of Conduct](../CODE_OF_CONDUCT.md)
 - [License (MIT)](../LICENSE)
+- [Expressive M3 Add-Ons](EXPRESSIVE_M3_ADDONS.md)

@@ -42,3 +42,27 @@ data class DirectBillAuditSummary(
     val flaggedLines: Int,
     val lineResults: List<DirectBillAuditResult>,
 )
+
+/**
+ * Validated direct-bill intake envelope.
+ * Builds fail closed before a line reaches the audit engine.
+ */
+data class DirectBillIntake(
+    val hospitalName: String,
+    val serviceDate: String,
+    val lines: List<DirectBillLine>,
+) {
+    init {
+        require(hospitalName.isNotBlank()) { "Hospital name is required" }
+        require(serviceDate.matches(Regex("^\\d{4}-\\d{2}-\\d{2}$"))) { "Service date must be YYYY-MM-DD" }
+        require(lines.isNotEmpty()) { "At least one bill line is required" }
+        lines.forEach { line ->
+            require(line.lineId.isNotBlank()) { "Line ID is required" }
+            require(line.cptCode.isNotBlank()) { "CPT/HCPCS is required" }
+            require(line.units >= 1) { "Units must be at least 1" }
+            require(line.billedCents >= 0L) { "Billed cents must be non-negative" }
+            line.postedPriceCents?.let { require(it >= 0L) { "Posted price cents must be non-negative" } }
+            line.stateAverageCents?.let { require(it >= 0L) { "State average cents must be non-negative" } }
+        }
+    }
+}

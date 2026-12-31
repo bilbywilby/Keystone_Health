@@ -1,0 +1,15 @@
+{
+  "schema_version": "1.0",
+  "add_ons": [
+    {"id":"triage-hub","status":"Ready","m3":"ListDetailPaneScaffold"},
+    {"id":"rate-comparator","status":"Ready","m3":"NavigationSuiteScaffold"},
+    {"id":"intake-redaction","status":"Ready","m3":"TextFieldState"},
+    {"id":"appeal-timeline","status":"Ready","m3":"SegmentedListItem"},
+    {"id":"benchmark-confidence","status":"Ready","m3":"ModalBottomSheet"},
+    {"id":"audit-progress","status":"Ready","m3":"LinearWavyProgressIndicator"},
+    {"id":"rate-exhibit","status":"Ready","m3":"HorizontalCarousel"},
+    {"id":"billed-allowed-diff","status":"Ready","m3":"SupportingPaneScaffold"},
+    {"id":"denial-matrix","status":"Ready","m3":"SearchBar"},
+    {"id":"evidence-attestation","status":"Ready","m3":"ExtendedFloatingActionButton"}
+  ]
+}
