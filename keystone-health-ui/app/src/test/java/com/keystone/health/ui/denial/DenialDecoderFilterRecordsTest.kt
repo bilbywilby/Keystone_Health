@@ -98,4 +98,37 @@ class DenialDecoderFilterRecordsTest {
         )
         assertEquals(duplicatedInput, filteredDuplicatedInput)
     }
+
+    @Test
+    fun filterRecords_expandedRecords_withVariousQueries() {
+        val records = DenialDecoderTestFixtures.expandedRecords
+
+        // Whitespace-only query returns all records
+        val wsResult = DenialDecoderTestFixtures.filterRecords("   \t\n  ", records = records)
+        assertEquals(records.size, wsResult.size)
+
+        // CO-16 query matches by code
+        val co16Result = DenialDecoderTestFixtures.filterRecords("CO-16", records = records)
+        assertEquals(1, co16Result.size)
+        assertEquals("CO-16", co16Result[0].code)
+
+        // N130 RARC query matches N130-related records (n130RelatedPlan and ma130BalanceBill)
+        val n130Result = DenialDecoderTestFixtures.filterRecords("N130", records = records)
+        assertTrue(n130Result.size >= 2,
+            "Expected at least 2 N130-related records, got ${n130Result.size}: ${n130Result.map { it.code }}")
+
+        // PR-96 query matches by code (lowercase)
+        val pr96Result = DenialDecoderTestFixtures.filterRecords("pr-96", records = records)
+        assertEquals(1, pr96Result.size)
+        assertEquals("PR-96", pr96Result[0].code)
+
+        // oa23 query matches by title substring
+        val oaResult = DenialDecoderTestFixtures.filterRecords("coordination", records = records)
+        assertTrue(oaResult.any { it.code == "OA-23" },
+            "Expected OA-23 in results: ${oaResult.map { it.code }}")
+
+        // Empty query with non-empty records returns all records
+        val emptyResult = DenialDecoderTestFixtures.filterRecords("", records = records)
+        assertEquals(records.size, emptyResult.size)
+    }
 }

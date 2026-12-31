@@ -2333,9 +2333,9 @@ bdd2dd2c6615a88d74add62eb9fc14a80b4681709b9f68e0b344faee8ab094e4  keystone-healt
 5c012099935ae6b4561ce4f0efa48b6a36071d6f49617c15b9b0b0c6648b8c1a  keystone-health-ui/app/src/main/python/keystone_health/bundle_digest.py
 a47a1e9d38cc67abf1d8a96ca97c3b8bd6238abc7ed9f1aa1a19493ca60a76b7  keystone-health-ui/app/src/test/java/com/keystone/health/bridge/BridgeResultContractTest.kt
 8c4474b18a5d25aafde4879c66a4d17742be7f2f8952bd92789fc64052b0b467  keystone-health-ui/app/src/test/java/com/keystone/health/ui/denial/DenialDecoderBottomSheetAccessibilityAndStateTest.kt
-5bb952eb1039bab1467a03e10f2667b2c7f6402b7097fca7c1178e9915742951  keystone-health-ui/app/src/test/java/com/keystone/health/ui/denial/DenialDecoderBottomSheetTest.kt
-20b862f300bd5a232a11642b3974726ee301e20be6c17c9260ac7529b9712b30  keystone-health-ui/app/src/test/java/com/keystone/health/ui/denial/DenialDecoderFilterRecordsTest.kt
-0cb9e9046f7b940f189d203e83f5d9db8c5984ba8f52951ec58080481a034888  keystone-health-ui/app/src/test/java/com/keystone/health/ui/denial/DenialDecoderTestFixtures.kt
+c82159a0176df03dcf546309870b40fc6ddad7995570f700e46e14d93de45f63  keystone-health-ui/app/src/test/java/com/keystone/health/ui/denial/DenialDecoderBottomSheetTest.kt
+88f8d9f00b5acdfc08ee7bdf06dd963947067f9744d3e4eeab8ba1077dbcebbf  keystone-health-ui/app/src/test/java/com/keystone/health/ui/denial/DenialDecoderFilterRecordsTest.kt
+d8ce8b97ee6119675364b1521e907e52e6eaf5c5d447949760ef201ff89b7d02  keystone-health-ui/app/src/test/java/com/keystone/health/ui/denial/DenialDecoderTestFixtures.kt
 5635d4e1fd3192ef6605c487fa37fb8bca34db519ad778f415dbdfe2bf1f1e36  keystone-health-ui/app/src/test/kotlin/com/keystone/health/Ed25519BundleVerifierTest.kt
 544897bca8acdbb0cc5c769029ebd281054faacaf777dd68332d8be196ff7684  keystone-health-ui/app/src/test/kotlin/com/keystone/health/export/SafDocumentWriterRobolectricTest.kt
 799b400883b3814f5cf5e90a03727d6c35f742574b172d4a499b735d996099a3  keystone-health-ui/app/src/test/kotlin/com/keystone/health/export/SafDocumentWriterTest.kt

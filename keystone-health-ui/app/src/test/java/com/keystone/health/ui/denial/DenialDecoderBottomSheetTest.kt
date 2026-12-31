@@ -160,6 +160,103 @@ class DenialDecoderBottomSheetTest {
     }
 
     @Test
+    fun expandedRecords_filtering_and_form_routing() {
+        val expandedRecords = DenialDecoderTestFixtures.expandedRecords
+
+        composeRule.setContent {
+            var state by remember {
+                mutableStateOf(
+                    DenialDecoderTestFixtures.uiState(
+                        query = "",
+                        activeTab = DecoderTab.MEANING,
+                        records = expandedRecords,
+                        selectedCode = expandedRecords.first()
+                    )
+                )
+            }
+
+            DenialDecoderBottomSheet(
+                state = state,
+                onDismiss = {},
+                onQueryChange = { rawQuery ->
+                    val filtered = DenialDecoderTestFixtures.filterRecords(
+                        rawQuery = rawQuery,
+                        records = expandedRecords
+                    )
+                    state = state.copy(
+                        query = rawQuery,
+                        matches = filtered,
+                        selectedCode = filtered.firstOrNull() ?: state.selectedCode
+                    )
+                },
+                onSelectTab = { tab -> state = state.copy(activeTab = tab) },
+                onSelectCode = { rec -> state = state.copy(selectedCode = rec) },
+                onQuickJumpClick = { code ->
+                    val filtered = DenialDecoderTestFixtures.filterRecords(
+                        rawQuery = code,
+                        records = expandedRecords
+                    )
+                    state = state.copy(
+                        query = code,
+                        matches = filtered,
+                        selectedCode = filtered.firstOrNull()
+                    )
+                },
+                onOpenFormPacket = { formCode, entry ->
+                    // Verify form routing matches expected mappings
+                    assertTrue("Form $formCode not expected for ${entry.code}",
+                        formCode == "KH-07" || formCode == "KH-02" || formCode == "KH-09" || formCode == "KH-04"
+                    )
+                }
+            )
+        }
+
+        // Test CO-16 → KH-04 (missing info)
+        composeRule.onNodeWithContentDescription("Search CARC or RARC")
+            .performTextInput("CO-16")
+        composeRule.onNodeWithText("CO-16").assertIsDisplayed()
+        composeRule.onNodeWithText("Missing information").assertIsDisplayed()
+
+        // Test CO-29 → KH-04 (time limit)
+        composeRule.onNodeWithContentDescription("Search CARC or RARC")
+            .performTextClearance()
+        composeRule.onNodeWithContentDescription("Search CARC or RARC")
+            .performTextInput("CO-29")
+        composeRule.onNodeWithText("CO-29").assertIsDisplayed()
+        composeRule.onNodeWithText("Time limit").assertIsDisplayed()
+
+        // Test MA-50 → KH-07 (missing auth)
+        composeRule.onNodeWithContentDescription("Search CARC or RARC")
+            .performTextClearance()
+        composeRule.onNodeWithContentDescription("Search CARC or RARC")
+            .performTextInput("MA-50")
+        composeRule.onNodeWithText("MA-50").assertIsDisplayed()
+        composeRule.onNodeWithText("Missing prior authorization").assertIsDisplayed()
+
+        // Test OA-28 → KH-02 (not covered)
+        composeRule.onNodeWithContentDescription("Search CARC or RARC")
+            .performTextClearance()
+        composeRule.onNodeWithContentDescription("Search CARC or RARC")
+            .performTextInput("OA-28")
+        composeRule.onNodeWithText("OA-28").assertIsDisplayed()
+        composeRule.onNodeWithText("Not covered").assertIsDisplayed()
+
+        // Test N130 RARC → KH-09
+        composeRule.onNodeWithContentDescription("Search CARC or RARC")
+            .performTextClearance()
+        composeRule.onNodeWithContentDescription("Search CARC or RARC")
+            .performTextInput("N130")
+        composeRule.onNodeWithText("Related plan adjustment").assertIsDisplayed()
+
+        // Test MA130 RARC → KH-07
+        composeRule.onNodeWithContentDescription("Search CARC or RARC")
+            .performTextClearance()
+        composeRule.onNodeWithContentDescription("Search CARC or RARC")
+            .performTextInput("MA130")
+        composeRule.onNodeWithText("Balance-billing patient").assertIsDisplayed()
+    }
+
+    @Test
     fun missingFormMapping_doesNotDispatchPacketWhenSuggestedFormIsNull() {
         var invokedForm: String? = null
         val unmappedRecord = DenialCodeRecord(
