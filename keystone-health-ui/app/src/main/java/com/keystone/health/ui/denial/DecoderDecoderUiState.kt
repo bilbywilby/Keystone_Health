@@ -52,5 +52,6 @@ data class DenialDecoderUiState(
     val codes: List<DenialCodeRecord> = emptyList(),
     val selectedCode: DenialCodeRecord? = null,
     val quickJumpCodes: List<String> = listOf("CO-45", "CO-50", "PR-96", "OA-23", "N130", "MA130"),
-    val offlineBridgeReady: Boolean = true
+    val offlineBridgeReady: Boolean = true,
+    val lastError: String? = null
 )

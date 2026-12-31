@@ -2313,7 +2313,7 @@ ad8825d978138563aa89d3caf2bfdcf243f666712058649fe6dd17a01cd32455  keystone-healt
 74a13859e8a1abcb0c5ea61372439d7493d2aa7f85fee266c9cfb77e569c5b7c  keystone-health-ui/app/src/main/java/com/keystone/health/ui/denial/AppealTriggerCard.kt
 db7defd9b1725f08eba174c7587c7ce5f84a50d265f54e16f20155b396d06d73  keystone-health-ui/app/src/main/java/com/keystone/health/ui/denial/ConnectedDenialModeToggleRow.kt
 2d2fe7f86b81bcc613b350a23dfdfebb8142e89932a764c0a8a05ee4d9f92685  keystone-health-ui/app/src/main/java/com/keystone/health/ui/denial/ContractCheckCard.kt
-3a896dead7ad768134443f3a01dd3525e44b8fca762f1aedcf0182758197f42e  keystone-health-ui/app/src/main/java/com/keystone/health/ui/denial/DecoderDecoderUiState.kt
+0890c717b9d0264b975c97d7e369a23b05ad56ae968adfc602213edda5d797bc  keystone-health-ui/app/src/main/java/com/keystone/health/ui/denial/DecoderDecoderUiState.kt
 2d49035a20a343a97b2cbcf73b6f0ec55c0a22bf31c57781e569b87520690247  keystone-health-ui/app/src/main/java/com/keystone/health/ui/denial/DenialDecoderBottomSheet.kt
 8682f92272ba9865278399ff70e5ba5af10954d5236a804b304ec6ce545d92ee  keystone-health-ui/app/src/main/java/com/keystone/health/ui/denial/DenialFloatingSearchToolbar.kt
 4e02ffa7feff378aebfcc55e66a1620956b50a535260a9e8fcecc091f3e24e94  keystone-health-ui/app/src/main/java/com/keystone/health/ui/denial/DenialSheetHeader.kt
@@ -2328,10 +2328,14 @@ eb7ade5e9a517ec7326da26eda7fc11b032ea8856f11616c3dcccbe1b2f0ee4d  keystone-healt
 4687aa5a10a7b7dcf8d5f4927b85326456f8a70b581b188e2a0adf1c069c02e9  keystone-health-ui/app/src/main/kotlin/com/keystone/health/export/SafDocumentWriter.kt
 74d871a31797f50ea1aa8a5e0ab1c2c913b4d34dca73779ed29a07eeafc21242  keystone-health-ui/app/src/main/kotlin/com/keystone/health/export/SafIntakeContracts.kt
 d984bc6aae161fa152fbc043f30deeeae731a11d4bcdbf99121b7d830aa05e3e  keystone-health-ui/app/src/main/python/keystone_bridge/__init__.py
-ef805a70447ea0f220cf498cfef1942b674ee0ab5d5d22695e5548167465fb06  keystone-health-ui/app/src/main/python/keystone_bridge/runner.py
+487eb37673d74c75483ce0d8fbe10c2acb5d53ee4c39c1e266d1fe214d83faa2  keystone-health-ui/app/src/main/python/keystone_bridge/runner.py
 bdd2dd2c6615a88d74add62eb9fc14a80b4681709b9f68e0b344faee8ab094e4  keystone-health-ui/app/src/main/python/keystone_health/__init__.py
 5c012099935ae6b4561ce4f0efa48b6a36071d6f49617c15b9b0b0c6648b8c1a  keystone-health-ui/app/src/main/python/keystone_health/bundle_digest.py
 a47a1e9d38cc67abf1d8a96ca97c3b8bd6238abc7ed9f1aa1a19493ca60a76b7  keystone-health-ui/app/src/test/java/com/keystone/health/bridge/BridgeResultContractTest.kt
+8c4474b18a5d25aafde4879c66a4d17742be7f2f8952bd92789fc64052b0b467  keystone-health-ui/app/src/test/java/com/keystone/health/ui/denial/DenialDecoderBottomSheetAccessibilityAndStateTest.kt
+5bb952eb1039bab1467a03e10f2667b2c7f6402b7097fca7c1178e9915742951  keystone-health-ui/app/src/test/java/com/keystone/health/ui/denial/DenialDecoderBottomSheetTest.kt
+20b862f300bd5a232a11642b3974726ee301e20be6c17c9260ac7529b9712b30  keystone-health-ui/app/src/test/java/com/keystone/health/ui/denial/DenialDecoderFilterRecordsTest.kt
+0cb9e9046f7b940f189d203e83f5d9db8c5984ba8f52951ec58080481a034888  keystone-health-ui/app/src/test/java/com/keystone/health/ui/denial/DenialDecoderTestFixtures.kt
 5635d4e1fd3192ef6605c487fa37fb8bca34db519ad778f415dbdfe2bf1f1e36  keystone-health-ui/app/src/test/kotlin/com/keystone/health/Ed25519BundleVerifierTest.kt
 544897bca8acdbb0cc5c769029ebd281054faacaf777dd68332d8be196ff7684  keystone-health-ui/app/src/test/kotlin/com/keystone/health/export/SafDocumentWriterRobolectricTest.kt
 799b400883b3814f5cf5e90a03727d6c35f742574b172d4a499b735d996099a3  keystone-health-ui/app/src/test/kotlin/com/keystone/health/export/SafDocumentWriterTest.kt
