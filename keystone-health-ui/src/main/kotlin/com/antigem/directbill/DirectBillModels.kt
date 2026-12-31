@@ -66,3 +66,21 @@ data class DirectBillIntake(
         }
     }
 }
+
+/**
+ * Provenance anchor for a posted-price or state-average benchmark.
+ * It is deliberately independent of the UI and of network availability.
+ */
+data class DirectBillBenchmarkProvenance(
+    val sourceName: String,
+    val sourceUrl: String,
+    val retrievedDateIso: String,
+    val effectiveDateIso: String,
+    val sha256Hex: String,
+)
+
+data class DirectBillEvidenceEnvelope(
+    val line: DirectBillLine,
+    val result: DirectBillAuditResult,
+    val provenance: List<DirectBillBenchmarkProvenance>,
+)
