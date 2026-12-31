@@ -65,7 +65,7 @@ class PIIScrubber:
             return ""
         if KA_PSEUDONYMIZE_AVAILABLE:
             # Use keystone-audit pseudonymize, then reformat to ANON- prefix
-            token = ka_pseudonymize(raw_value, self._key, prefix="ID")
+            token = ka_pseudonymize(raw_value, prefix="ID")
             # Reformatted: ID_xxxxxx -> ANON-xxxxxx (take last 12 hex chars)
             if "_" in token:
                 hex_part = token.split("_")[1][:12]
