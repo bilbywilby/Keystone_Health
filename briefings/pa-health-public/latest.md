@@ -1,101 +1,219 @@
 # Pennsylvania Public Health Insurance Briefing
-**Snapshot Date:** December 29, 2026  
-**Target Path:** `briefings/pa-health-public/2026-12-29.md` (rolling copy: `latest.md`)  
-**Repository Target:** `bilbywilby` (GitHub)  
-**Scope:** Medicaid / Medical Assistance (MA), CHIP, Medicare, and Pennie (ACA Marketplace) — eligibility, enrollment windows, managed care, 2027 policy shifts, rate/contract surfaces, and appeals/billing protections.
 
----
+**Snapshot Date:** December 31, 2026  
+**Coverage Scope:** Medicaid / Medical Assistance (MA), CHIP, Medicare, and Pennie  
+**Repository:** bilbywilby/Keystone_Health  
+**Audience:** Pennsylvania residents, patient advocates, community partners, and auditors
 
-## 1. Program Architecture & Eligibility Matrix
+> **Legal and policy notice:** This briefing is for public education and audit research. It is not legal, tax, medical, or benefits advice. Appeal deadlines and eligibility determinations depend on the individual notice, plan, evidence of receipt, and applicable effective dates. Always verify against the notice and the governing primary source.
 
-Pennsylvania's public and publicly subsidized health coverage operates across four distinct tracks governed by different federal/state statutes, enrollment clocks, and delivery networks:
+## Executive Summary
 
-| Program | Administering Body | Enrollment Window | Core Eligibility & Income Basis | Delivery & Network Model |
-| :--- | :--- | :--- | :--- | :--- |
-| **Medicaid / Medical Assistance (MA)** | PA Dept. of Human Services (DHS) via COMPASS / myCOMPASS PA | **Year-round** | Income-based (including **138% FPL** adult expansion), categorical, pregnancy, disability, and long-term services (LTSS) pathways | Mandatory managed care: **Physical HealthChoices**, **Behavioral HealthChoices**, and **Community HealthChoices** |
-| **CHIP** | PA DHS / state-regulated insurers | **Year-round** | Uninsured PA residents under age 19 above MA income thresholds; free or sliding-scale premiums tied to Federal Poverty Income Guidelines (FPIG) | State-regulated insurer and MCO networks with pediatric medical, dental, vision, and Rx benefits |
-| **Medicare** | CMS (Federal) / SSA | **IEP** (around age 65), **GEP** (Jan 1–Mar 31), **AEP** (Oct 15–Dec 7 for MA/Part D), **SEPs** | Age 65+, qualifying disability, ESRD, or ALS; qualifying citizenship/immigration status | Original Medicare (Parts A/B), Medicare Advantage (Part C), Medigap supplements, Part D prescription drug plans |
-| **Pennie** | PA Health Insurance Exchange Authority (PHIEA) | **Open Enrollment:** Nov 1, 2026–Jan 15, 2027 (Dec 15 cutoff for Jan 1 start; extended windows per PHIEA notices); **SEPs** apply outside OEP | PA residents with qualifying citizenship/immigration status; APTC/CSR tied to household income and federal reconciliation rules | Individual ACA marketplace (Bronze, Silver, Gold, Platinum, Catastrophic) |
+Pennsylvania health coverage is organized through four separate public or publicly subsidized programs:
 
-### Intake & Contact Anchors
-* **PA DHS (MA & CHIP):** COMPASS (`compass.state.pa.us`), myCOMPASS PA mobile app, Consumer Service Center (`1-866-550-4355`). Official DHS renewal packets arrive in **pink envelopes**; DHS outreach uses text (`69217`) and automated calls (`1-877-839-4782`).
-* **Pennie (ACA Marketplace):** `pennie.com`, Customer Service (`1-844-844-8040`).
-* **Medicare:** `medicare.gov`, `1-800-MEDICARE` (`1-800-633-4227`).
+1. **Medicaid / Medical Assistance (MA)** — income- and category-based coverage administered through COMPASS / County Assistance Offices and managed care networks.
+2. **CHIP** — public coverage for eligible children and teens with premiums or cost sharing where applicable.
+3. **Medicare** — federal coverage for qualifying age, disability, and medical populations, with Original Medicare, Medicare Advantage, and Part D plan pathways.
+4. **Pennie** — Pennsylvania’s ACA marketplace, with Open Enrollment and Special Enrollment opportunities.
 
----
+The 2027 policy changes with the largest operational effect are:
 
-## 2. Managed Care & Delivery Architecture
+- **Medicaid work/community engagement requirements start January 1, 2027**, but PA DHS has a hold-harmless period through June 30, 2027.
+- **Enforcement for Medicaid expansion adults is described by PA DHS as beginning July 1, 2027**, subject to individual notice and exception review.
+- **Six-month Medicaid renewals** begin after a qualifying expansion adult’s first 2027 determination.
+- **Retroactive coverage windows** shorten for applications submitted after January 1, 2027.
+- **Medicare appeal amount-in-controversy thresholds** remain $200 for ALJ hearings and rise to $2,000 for judicial review for requests filed on or after January 1, 2027.
+- **Pennie financial savings restrictions** narrow for some lawfully present non-citizen categories beginning in 2027.
 
-### Medicaid / Medical Assistance Managed Care (HealthChoices)
-* **Physical HealthChoices:** Delivers primary, specialty, hospital, and pharmacy services through county-zoned MCOs. Enrollees select an MCO or are auto-assigned if no selection is made.
-* **Behavioral HealthChoices:** Carves out mental health and substance use disorder services to county-managed Behavioral Health MCOs (BH-MCOs), requiring distinct prior-authorization and appeal tracking from physical health claims.
-* **Community HealthChoices (CHC):** Serves dual-eligible (Medicare + Medicaid) individuals and adults requiring nursing-facility-level care/LTSS.
+## 1. Program Architecture
 
-### CHIP, Medicare Advantage, and Pennie Networks
-* **CHIP:** Uses state-regulated commercial carrier networks without requiring an annual open-enrollment window; children falling below CHIP income floors are automatically routed to MA.
-* **Medicare Advantage (Part C):** Replaces Original Medicare FFS with regional HMO/PPO/D-SNP plans, shifting prior authorization and Level 1 appeals to the plan before Independent Review Entity (IRE) escalation.
-* **Pennie:** Uses ACA-compliant individual market networks (HMO, PPO, EPO) structured around **Summary of Benefits and Coverage (SBC)** documents and actuarial metal tiers.
+| Program | Entry Path | Core Eligibility Basis | Delivery Model |
+|---|---|---|---|
+| **MA / Medicaid** | COMPASS, myCOMPASS PA, County Assistance Office | Expansion adults, pregnancy, disability, family/categorical pathways, LTSS | HealthChoices physical and behavioral managed care; Community HealthChoices for eligible LTSS populations |
+| **CHIP** | DHS / participating insurers | Uninsured Pennsylvania residents under 19, with income above MA thresholds | State-regulated pediatric insurer networks |
+| **Medicare** | SSA/CMS | Age, disability, ESRD, and ALS pathways | Original Medicare, Medicare Advantage, Part D, and Medigap |
+| **Pennie** | Pennie enrollment portal | Pennsylvania residents meeting marketplace citizenship/immigration and household-income rules | ACA plans: Bronze, Silver, Gold, Platinum, and Catastrophic |
 
----
+### Primary Contacts
 
-## 3. 2027 Policy Shifts & Operational Cutovers
+- **COMPASS / MA / CHIP:** `compass.state.pa.us`
+- **PA DHS Consumer Service Center:** `1-866-550-4355`
+- **Pennie:** `pennie.com`, `1-844-844-8040`
+- **Medicare:** `medicare.gov`, `1-800-MEDICARE` (`1-800-633-4227`)
 
-### Medicaid / Medical Assistance (P.L. 119-21 / H.R. 1 & PA DHS)
-* **Work & Community Engagement Requirements:** Begins **January 1, 2027** for non-exempt Medicaid expansion adults (ages 19–64), targeting **80 hours/month** of qualifying work, training, or community engagement (or documented exemption, such as caregivers of children under 14, disability, pregnancy/postpartum, medical frailty/SUD).
-  * **Hold-Harmless Phase:** PA DHS opted into a six-month hold-harmless window from **January 1, 2027 through June 30, 2027**; full adverse enforcement/denials begin **July 1, 2027**.
-* **Six-Month Redetermination Cycles:** Expansion adults shift from annual renewals to **six-month** renewal cycles following their first 2027 renewal (or six months after post-January 1, 2027 approval).
-* **Retroactive Coverage Compression:** Effective **January 1, 2027**, retroactive Medicaid windows tighten from up to 3 months to:
-  * **1 month** for expansion adults (ages 19–64).
-  * **2 months** for other Medicaid recipients.
-* **Non-Citizen Federally Funded MA Limits:** Updated eligibility restrictions took effect **October 1, 2026** per PA DHS Operations Memorandum `#26-09-01` and Medical Assistance Bulletin `99-26-08`.
+## 2. Medicaid / Medical Assistance 2027 Changes
+
+### Work and Community Engagement
+
+Effective January 1, 2027, qualifying Medicaid expansion adults generally need to demonstrate at least **80 hours per month** of work, community service, work training, or qualifying part-time school, or an approved income/exemption basis.
+
+PA DHS describes a **hold-harmless period** through **June 30, 2027**. It states that eligible expansion adults cannot be denied or disenrolled solely for not meeting work requirements during that period. Full enforcement is described as beginning **July 1, 2027**.
+
+The notice, application, or renewal event matters:
+
+- Applications or renewals completed before July 1, 2027 remain subject to hold-harmless treatment for work requirement denials/disenrollment.
+- Starting July 1, 2027, applicants and renewers must show work requirements or an exemption to become eligible or remain covered.
+- A completed renewal is still required to avoid coverage disruption.
+
+### Exemptions
+
+Current PA DHS communications list exemptions including:
+
+- dependent/caretaker status for a child under 14;
+- disability or medical-frailty status;
+- pregnancy and postpartum coverage;
+- qualifying Native American/Alaska Native status;
+- qualifying veteran disability;
+- substance use treatment;
+- incarceration/recent release;
+- former foster care status;
+- qualifying TANF or SNAP work-status rules;
+- qualifying temporary hardship or recent residential care/hospital treatment.
+
+Exemption status must be verified against the specific notice and current PA DHS guidance; do not assume an exemption from general category descriptions.
+
+### Six-Month Renewals
+
+For expansion adults, the six-month renewal cycle starts after the first 2027 application or renewal determination.
+
+Examples:
+
+- Renewal in November 2026 remains on the existing annual cycle, with the first 2027 renewal potentially in November 2027 and then six-month renewals.
+- A 2027 application or renewal triggers the six-month clock after the determination.
+
+### Retroactive Coverage
+
+For Medicaid applications submitted on or after January 1, 2027:
+
+- expansion adults (ages 19–64, non-disabled): up to **one month** retroactive coverage;
+- all other recipients: up to **two months** retroactive coverage.
+
+## 3. CHIP
+
+CHIP remains available year-round through participating insurers and Pennsylvania DHS. Keep 2026 Federal Poverty Income Guideline tables and 2027 insurer/rate updates as separate versioned records.
+
+For a child whose income changes below the CHIP threshold, route the audit to the MA pathway rather than assuming CHIP remains in effect.
+
+## 4. Medicare 2027
+
+### CY 2027 MA/Part D final rule
+
+The CMS CY 2027 final rule:
+
+- advances the Medicare Advantage and Part D Star Ratings measure set;
+- adds a Part C depression screening and follow-up measure for the 2027 measurement year;
+- codifies Inflation Reduction Act Part D changes for 2027 and later;
+- refines SSBCI eligibility transparency;
+- updates supplemental benefit administration and certain agent/broker rules.
+
+### Appeal amount-in-controversy thresholds
+
+The Federal Register notice effective January 1, 2027 states:
+
+- Administrative Law Judge hearing: **$200**;
+- judicial review: **$2,000**.
+
+The CY 2026 thresholds were $200 and $1,960 respectively.
+
+These amounts apply to requests filed on or after January 1, 2027. The controlling stage-specific deadline and aggregation rules remain in the Medicare appeals regulations and the enrollee’s notice.
+
+## 5. Pennie / ACA Marketplace
+
+### Open Enrollment
+
+The Pennie Open Enrollment Period stated by Pennie for this coverage period is **November 1, 2026 through January 15, 2027**.
+
+### 2027 financial savings eligibility for lawfully present non-citizens
+
+Starting in 2027, Pennie’s financial savings information restricts APTC/CSR eligibility to:
+
+- lawful permanent residents;
+- Cuban and Haitian entrants meeting the stated federal category;
+- residents covered by qualifying Compact of Free Association status.
+
+Other lawfully present non-citizen categories may have full-price plan options rather than federal premium or cost-sharing savings.
+
+Household income, immigration status, family size, tax-filing status, and documentation remain plan-enrollment inputs and should be refreshed when circumstances change.
+
+## 6. Appeals, Notices, and Deadlines
+
+Always distinguish:
+
+- **notice date**: date printed on a written notice;
+- **receipt date**: date the beneficiary or representative receives and can document receipt;
+- **presumed receipt date**: Medicare presumption tools may use five days after notice unless rebutted;
+- **effective action date**: date the adverse action begins;
+- **filing date**: date the appeal request is actually submitted.
+
+Do not collapse these fields into one universal deadline. Use the notice and regulation for the program/level.
+
+### Medicaid / MA
+
+- Eligibility/enrollment appeal periods commonly reference the written notice and controlling PA DHS/CAO rules.
+- A valid aid-paid-pending request must generally be filed by the notice deadline and before the action effective date.
+- Missed renewal reopening generally needs case-specific review of 42 CFR 435.916 and PA DHS guidance.
 
 ### CHIP
-* **Layered Effective Dates:** Keep **2026 FPIG / income eligibility charts** (effective March 1, 2026) separated from **January 1, 2027** participating insurer CHIP rate updates in any rule engine or audit table.
 
-### Medicare (CY 2027 Rules)
-* **Part D Redesign Codification:** IRA of 2022 changes (eliminated coverage gap, lowered annual out-of-pocket cap, removed catastrophic cost-sharing, Manufacturer Discount Program) transition into codified CY 2027 rules.
-* **Operational & Rulemaking Shifts:** Under `CMS-4208-F3` / `CMS-4212-F` and *Your Medicare in 2027*, electronic prior-authorization standards begin **January 1, 2027**, alongside updated Medicare.gov identity-proofing options (`ID.me`, `CLEARme.com`, `Login.gov`).
-* **2027 Amount-in-Controversy (AIC) Thresholds:**
-  * **Level 3 (OMHA / ALJ Hearing):** **$200** (unchanged from 2026).
-  * **Level 5 (Federal District Court):** **$2,000** for requests filed on/after **January 1, 2027** (up from $1,960 in 2026).
+Use the CHIP insurer/plan notice for internal and external grievance processes. CHIP benefit appeals are not resolved through Pennsylvania’s commercial PID external-review portal merely because the insurer is commercial.
 
-### Pennie (ACA Marketplace)
-* **Non-Citizen APTC/CSR Narrowing:** Effective **January 1, 2027**, Advance Premium Tax Credit (APTC) and Cost-Sharing Reduction (CSR) eligibility for lawfully present non-citizens narrows to **Lawful Permanent Residents (green card holders)**, **Cuban/Haitian entrants**, and **COFA migrants**. Other lawfully present residents remain eligible to purchase full-price coverage.
-* **APTC Excess-Repayment Cap Repeal:** Starting with **tax year 2026 reconciliation** under `P.L. 119-21`, the statutory cap on excess APTC repayment is repealed—creating unshielded tax-reconciliation exposure for mid-year income underestimates.
-* **Enhanced Subsidy Expiration & Renewal Affirmation:** Expiration of enhanced ACA premium tax credits increases net premiums across multiple income bands. Passive auto-renewal is phasing out, with pre-enrollment affirmation phasing in starting **August 1, 2027** (for 2028 coverage). The monthly `≤150% FPL` subsidized SEP is no longer available under updated rules.
+### Medicare
 
----
+- Original Medicare and Medicare Advantage have distinct reconsideration and escalation pathways.
+- Part C/MA and Part D stages must not be merged with Original Medicare Part A/B deadlines.
+- The AIC threshold applies to level/filing eligibility, not every appeal deadline.
 
-## 4. Rate, Contract, & Compliance Surface Context
+### Pennie / ACA
 
-| Surface | Commercial / Pennie | Medicaid / CHIP | Medicare |
-| :--- | :--- | :--- | :--- |
-| **Benefit Contract** | Summary of Benefits and Coverage (SBC), Evidence of Coverage (EOC) | MCO Member Handbook, PA DHS state plan & bulletins | Evidence of Coverage (EOC), ANOC, Medicare & You |
-| **Rate / Pricing Oversight** | PA Insurance Department (PID) annual individual/small-group rate filings (rating areas RA1–RA9) | DHS capitation payments to MCOs; CHIP insurer rate tables | CMS annual MA/Part D capitation & bid rules (4.98% estimated total CY 2027 payment change) |
-| **Billing & Transparency Authorities** | No Surprises Act (`45 CFR Part 149`), PA `40 P.S. § 991`, `PA Act 252` disclosures, `PA SB 1071` | Federal/state balance-billing prohibitions for MA beneficiaries | Medicare limiting charge & assignment rules |
+The Pennie eligibility dispute process is distinct from an insurer’s adverse benefit determination process. The primary external-review clock is a commercial/internal insurance process governed by carrier notice and Pennsylvania rules, not the 90-day marketplace eligibility determination period.
 
----
+## 7. Stable Authority vs. Mutable Threshold Ledger
 
-## 5. Appeals, Fair Hearings, & External Review Deadlines
+### Stable authority
 
-> **Critical Clock Trap:** Pennsylvania DHS/CAO appeals run from the **date of the written notice (`NOTICE_DATE`)**, whereas Original Medicare appeals run from the **date of receipt (`RECEIPT_DATE_PRESUMED_5D`)**, presumed 5 days after the notice date unless rebutted with evidence.
+- P.L. 119-21 / One Big Beautiful Bill Act operational changes
+- 55 Pa. Code §§ 275.3–275.4
+- 42 CFR § 405.942
+- 42 CFR § 435.916
+- 45 CFR Part 149
+- 45 CFR §§ 147.136 and 155.500–155.555
+- 40 P.S. § 991 and related Pennsylvania insurance law
 
-| Stage | Medicaid / MA | CHIP | Medicare (Original & MA) | Pennie (ACA Marketplace) |
-| :--- | :--- | :--- | :--- | :--- |
-| **Eligibility / Enrollment Appeal** | **30 days** from notice date (`55 Pa. Code § 275.3(b)`); **60 days** if no notice/inaction; **6 months** if appeal rights omitted or agency error | **30 days** from notice date (`55 Pa. Code § 275.3(b)`) | N/A (handled via SSA/CMS enrollment rules) | **90 days** from final determination (`45 CFR §§ 155.500–155.555`) |
-| **Aid Paid Pending (Continuation)** | File **before action effective date** (typically within 10–15 day advance-notice window per notice / `55 Pa. Code § 275.4`) | Per adverse-action notice instructions | Fast-track discharge notices apply for inpatient/SNF/HHA | N/A for carrier billing; eligibility appeals only |
-| **Missed Renewal Reopening** | **90 days** post-termination for missed renewal packet (`42 CFR § 435.916(a)(3)(iii)`) | Per PA DHS renewal reconsideration rules | N/A | N/A |
-| **Internal Plan / MCO Appeal** | Per MCO denial notice (standard 30d decision / **72h** expedited) | Per CHIP insurer/MCO denial notice | **Original:** **120 days** from receipt to MAC (`42 CFR § 405.942`). **MA:** 30d pre-service / 60d payment / 7d Part B drug / **72h** fast appeal | Per insurer adverse benefit determination notice (must precede external review) |
-| **External / Independent Review** | **External Grievance Review Process** via MCO/DHS (**NOT** PID commercial portal) | **External Grievance Review Process** via MCO/DHS (**NOT** PID commercial portal) | **Original (L2):** **180 days** from receipt to QIC. **MA (L2):** Automatic forward to IRE | **4 months** from *Final Adverse Benefit Determination* to **PID** (`40 P.S. § 991.2164e` / PA Act 146 of 2022; **45d** standard / **72h** expedited) |
-| **Hearing / Judicial Escalation** | **DHS BHA** fair hearing; **30 days** to **PA Commonwealth Court** | **DHS BHA** (where applicable); **30 days** to **PA Commonwealth Court** | **L3 (ALJ):** 60d (`$200` AIC). **L4 (Council):** 60d. **L5 (Fed. Court):** 60d (`$2,000` AIC on/after Jan 1, 2027) | Administrative/judicial review per PA administrative rules (`1 Pa. Code Part II, Ch. 31–35`) |
+### Mutable parameters
 
----
+Store with effective dates:
 
-## 6. Data Hygiene: Stable Statutory Ledger vs. Mutable Thresholds
+- FPL/FPIG tables
+- CHIP premium and income cutoffs
+- Medicaid work requirement implementation bulletin
+- 2027 hold-harmless start/end dates
+- Medicare AIC thresholds
+- Pennie APTC/CSR categories
+- MCO, plan, provider, and rating-area directory updates
 
-To keep automated audits deterministic across annual updates, isolate codified citations from mutable policy parameters:
+## 8. Source Verification Ledger
 
-* **Stable Statutory & Regulatory Authorities:** `P.L. 119-21`, `40 P.S. § 991`, `40 P.S. § 991.2164e` (PA Act 146 of 2022), `55 Pa. Code §§ 275.3–275.4`, `42 CFR § 405.942`, `42 CFR § 435.916`, `45 CFR § 147.136`, `45 CFR Part 149`, `45 CFR §§ 155.500–155.555`, `29 U.S.C. § 1132`. *(Note: For external review, use `45 CFR § 147.136` / `40 P.S. § 991.2164e`; do not use an unpinned citation.)*
-* **Mutable Thresholds (version by `effective_date`):** FPL dollar charts, OEP/SEP cutoffs, 2027 hold-harmless window dates (`2027-01-01` to `2027-06-30`), Medicare Level 5 AIC (`$1,960` vs. `$2,000`), and MCO/carrier directories.
+| Source | Verified From | Key Claim | Retrieved |
+|---|---|---|---|
+| PA DHS Medicaid 2027 changes | Official PA DHS page | Work requirements, hold-harmless, six-month renewals, retroactive windows | 2026-12-31 |
+| PA DHS Medicaid toolkit | Official PA DHS page/communications toolkit | Enrollment and reporting readiness | 2026-12-31 |
+| CMS CY 2027 MA/Part D final rule | CMS fact sheet and Federal Register final-rule reference | Star Ratings, IRA Part D codification, SSBCI updates | 2026-12-31 |
+| Federal Register CMS-4213-N | 91 FR 58681 notice | $200 ALJ / $2,000 judicial review effective 2027-01-01 | 2026-12-31 |
+| Pennie What’s New | Official Pennie page | 2027 savings eligibility, Open Enrollment, premium tax-credit changes | 2026-12-31 |
 
+## 9. Correction Ledger
 
+| Item | Corrected Rule |
+|---|---|
+| 45 CFR 155.1025 external-review citation | Do not use as the Pennie external-review citation; use the plan notice and applicable 45 CFR 147.136 / Pennsylvania Act 146 provisions where applicable |
+| Appeal dates | Separate notice, receipt, effective, and filing dates |
+| Medicaid enforcement | Hold-harmless through June 30, 2027; full enforcement described beginning July 1, 2027 |
+| Medicare deadlines | Verify plan/level-specific notice and receipt rules |
+
+## 10. Primary Links
+
+- PA DHS Medicaid changes: https://www.pa.gov/agencies/dhs/resources/medicaid/medicaid-changes
+- PA DHS Medicaid toolkit: https://www.pa.gov/agencies/dhs/resources/medicaid/medicaid-toolkit
+- CMS CY 2027 final rule: https://www.cms.gov/newsroom/fact-sheets/contract-year-2027-medicare-advantage-part-d-final-rule
+- Federal Register CMS-4213-N: https://www.federalregister.gov/documents/2026/09/16/2026-19016/medicare-program-medicare-appeals-adjustment-to-the-amount-in-controversy-threshold-amounts-for
+- Pennie What’s New: https://pennie.com/whats-new/

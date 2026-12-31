@@ -1,0 +1,10 @@
+{
+  "snapshot_date": "2026-12-31",
+  "sources": [
+    {"name":"PA DHS Medicaid Changes","url":"https://www.pa.gov/agencies/dhs/resources/medicaid/medicaid-changes","retrieved":"2026-12-31","status":"verified"},
+    {"name":"PA DHS Medicaid Toolkit","url":"https://www.pa.gov/agencies/dhs/resources/medicaid/medicaid-toolkit","retrieved":"2026-12-31","status":"verified"},
+    {"name":"CMS CY2027 MA and Part D Final Rule","url":"https://www.cms.gov/newsroom/fact-sheets/contract-year-2027-medicare-advantage-part-d-final-rule","retrieved":"2026-12-31","status":"verified"},
+    {"name":"Federal Register CMS-4213-N","url":"https://www.federalregister.gov/documents/2026/09/16/2026-19016/medicare-program-medicare-appeals-adjustment-to-the-amount-in-controversy-threshold-amounts-for","retrieved":"2026-12-31","status":"verified"},
+    {"name":"Pennie What’s New","url":"https://pennie.com/whats-new/","retrieved":"2026-12-31","status":"verified"}
+  ]
+}
