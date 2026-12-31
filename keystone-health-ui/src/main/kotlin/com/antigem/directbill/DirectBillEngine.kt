@@ -28,7 +28,9 @@ object DirectBillEngine {
                 else -> 0L
             }
 
-            benchmarkTotal = safeAdd(benchmarkTotal, comparison)
+            if (comparison > 0L) {
+                benchmarkTotal = safeAdd(benchmarkTotal, comparison)
+            }
 
             val threshold = if (comparison > 0L) {
                 (comparison * 110L) / 100L
@@ -59,6 +61,7 @@ object DirectBillEngine {
                 isFlagged = isFlagged,
                 consensusCount = methods.distinct().size,
                 methods = methods.distinct(),
+                benchmarkStatus = if (comparison > 0L) DirectBillBenchmarkStatus.VERIFIED else DirectBillBenchmarkStatus.MISSING_BENCHMARK,
             )
         }
 

@@ -18,6 +18,11 @@ data class DirectBillLine(
     val stateAverageCents: Long?,
 )
 
+enum class DirectBillBenchmarkStatus {
+    VERIFIED,
+    MISSING_BENCHMARK,
+}
+
 data class DirectBillAuditResult(
     val lineId: String,
     val billedCents: Long,
@@ -27,6 +32,7 @@ data class DirectBillAuditResult(
     val isFlagged: Boolean,
     val consensusCount: Int,
     val methods: List<String>,
+    val benchmarkStatus: DirectBillBenchmarkStatus,
 )
 
 data class DirectBillAuditSummary(
