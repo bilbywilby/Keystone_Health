@@ -55,6 +55,36 @@ class DenialFilterContractTest {
     }
 
     @Test
+    fun mixedCaseWhitespaceRarc_matchesNormalizedExactQuery() {
+        val record = co45.copy(rarcCodes = listOf("  n130  ", " MA63 "))
+        assertEquals(listOf(record), listOf(record).filterDenialRecords(" N130 "))
+        assertEquals(listOf(record), listOf(record).filterDenialRecords("ma63"))
+    }
+
+    @Test
+    fun canonicalDedupe_collidesMixedCaseCodesAndPreservesFirst() {
+        val first = pr96.copy(code = "PR-96")
+        val collision = pr96.copy(code = " pr-96 ", suggestedForm = "KH-04")
+        val result = listOf(first, collision).filterDenialRecords(
+            DenialFilterQuery("pr-96", DenialDedupeMode.BY_CANONICAL_CODE)
+        )
+        assertEquals(1, result.size)
+        assertSame(first, result[0])
+    }
+
+    @Test
+    fun preserveInstances_mixedCaseQueryRetainsOriginalOrder() {
+        val n130 = co45.copy(code = "N130")
+        val oa23Copy = oa23.copy(code = "oa-23")
+        val result = listOf(n130, n130, oa23Copy).filterDenialRecords(
+            DenialFilterQuery(" n130 ", DenialDedupeMode.PRESERVE_INPUT_INSTANCES)
+        )
+        assertEquals(2, result.size)
+        assertSame(n130, result[0])
+        assertSame(n130, result[1])
+    }
+
+    @Test
     fun rarcNormalization_isTrimAndCaseInsensitive() {
         val record = co45.copy(rarcCodes = listOf("  n130  "))
         val result = listOf(record).filterDenialRecords("N130")

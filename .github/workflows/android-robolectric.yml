@@ -5,6 +5,8 @@ on:
     branches: [main]
   workflow_dispatch:
 
+# Action policy: all third-party actions are pinned to immutable 40-character SHAs.
+# Re-pin only after reviewing upstream release notes and the organization action mirror.
 permissions:
   contents: read
 

@@ -48,3 +48,19 @@ class ResilienceContractDriftTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class WorkflowPinningTests(unittest.TestCase):
+    def test_third_party_actions_are_sha_pinned(self):
+        workflow = ROOT / '.github' / 'workflows' / 'android-robolectric.yml'
+        text = workflow.read_text(encoding='utf-8')
+        imports = []
+        for line in text.splitlines():
+            stripped = line.strip()
+            if stripped.startswith('uses:'):
+                target = stripped.split('uses:', 1)[1].strip()
+                if not target.startswith('./'):
+                    imports.append(target)
+        self.assertTrue(imports, 'No third-party actions found')
+        for target in imports:
+            action, sep, ref = target.partition('@')
+            self.assertTrue(sep and len(ref) >= 40 and all(ch in '0123456789abcdef' for ch in ref[:40]), f"Action not SHA-pinned: {target}")

@@ -164,14 +164,13 @@ internal object DenialDecoderTestFixtures {
         selectedTab: DecoderTab = DecoderTab.MEANING,
         records: List<DenialCodeRecord> = standardRecords,
         selectedCode: DenialCodeRecord? = records.firstOrNull(),
-        isOfflineRulesetVerified: Boolean = true,
-        bridgeReady: Boolean = true
+        offlineBridgeReady: Boolean = true,
     ): DenialDecoderUiState = DenialDecoderUiState(
         query = query,
         selectedTab = selectedTab,
         codes = filterRecords(query, records),
         selectedCode = selectedCode,
-        offlineBridgeReady = bridgeReady && isOfflineRulesetVerified,
+        offlineBridgeReady = offlineBridgeReady,
         formValid = true,
         isSheetVisible = true,
     )

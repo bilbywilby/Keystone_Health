@@ -62,3 +62,14 @@ class ReferenceIntegrityTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class ManifestAtomicityTests(unittest.TestCase):
+    def test_regenerator_uses_atomic_replace_and_sorted_output(self):
+        script = (ROOT / "scripts" / "regen_manifest.py").read_text(encoding="utf-8")
+        self.assertIn("tempfile.mkstemp", script)
+        self.assertIn("os.replace", script)
+        self.assertIn("os.fsync", script)
+
+        manifest = (ROOT / "MANIFEST.sha256").read_text(encoding="utf-8").splitlines()
+        names = [line.split("  ", 1)[1] for line in manifest if "  " in line]
+        self.assertEqual(names, sorted(names, key=lambda value: value.encode("utf-8")))
