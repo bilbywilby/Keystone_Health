@@ -1,98 +1,35 @@
-@Composable
-fun TooltipInspector(
-    // Tooltip content for coinsurance caps, GPCI adjustments, KH-* form mappings
-    tooltipContent: String,
-    tooltipTitle: String = "Regulatory Reference",
-    overlayColor: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
-    modifier: Modifier = Modifier,
-    maxWidth: Int = 300
-) {
-    // rememberTooltipState maintains orientation/config stability across recompositions
-    var showTooltip by rememberTooltipState(false)
+package com.keystone.health.ui.tooltip
 
-    // TooltipBox with explicit orientation control
-    TooltipBox(
-        expanded = showTooltip,
-        // Remember the last shown position to avoid flicker
-        offset = remember { IntOffset(0, -12) },
-        backgroundColor = overlayColor,
-        content = {
-            Column(
-                modifier = Modifier.maxWidth(maxWidth),
-                verticalArrangement = Arrangement.Center,
-                horizontalArrangement = Arrangement.Center
-            ) {
-                Text(
-                    text = tooltipTitle,
-                    style = MaterialTheme.typography.titleSmall,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = tooltipContent,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center
-                )
-            }
-        },
-        // Attach to source element via semantics
-        tooltipPosition = TooltipPosition.Start,
-        alwaysShow = false,
-        // Dismiss on outside tap
-        onDismissRequest = { showTooltip = false }
-    ) {
-        // Source element that triggers the tooltip
-        // This would be attached to coinsurance caps, GPCI displays, or KH-* form badges
-        Box(
-            modifier = modifier
-                .semantics {
-                    // Enable TalkBack traversal group for accessibility
-                    stateDescription = tooltipContent
-                    selectableGroup = true
-                }
-                .clickable {
-                    showTooltip = !showTooltip
-                }
-        )
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Card
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+
+@Composable
+fun TooltipInspector(modifier: Modifier = Modifier) {
+    Column(modifier = modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        CoinsuranceCapTooltip()
+        GPCIAdjustmentTooltip()
+        KhFormMappingTooltip()
     }
 }
 
 @Composable
-fun CoinsuranceCapTooltip(
-    capValue: String,
-    regulatoryRef: String,
-    modifier: Modifier = Modifier
-) {
-    TooltipInspector(
-        tooltipContent = "Coinsurance cap: $capValue\nRegulatory: $regulatoryRef\nAuthority: 42 CFR § 422.",
-        tooltipTitle = "Coinsurance Cap Reference",
-        modifier = modifier.clickable().padding(4.dp)
-    )
+fun CoinsuranceCapTooltip() {
+    Card(modifier = Modifier.fillMaxWidth()) { Text("Coinsurance cap: verify plan terms and deductible state.", modifier = Modifier.padding(12.dp)) }
 }
 
 @Composable
-fun GPCIAdjustmentTooltip(
-    gpciValue: String,
-    region: String,
-    modifier: Modifier = Modifier
-) {
-    TooltipInspector(
-        tooltipContent = "GPCI adjustment: $gpciValue\nRegion: $region\nAuthority: 42 CFR § 422.302.",
-        tooltipTitle = "GPCI Adjustment Reference",
-        modifier = modifier.clickable().padding(4.dp)
-    )
+fun GPCIAdjustmentTooltip() {
+    Card(modifier = Modifier.fillMaxWidth()) { Text("GPCI adjustment: compare work, PE, and malpractice values.", modifier = Modifier.padding(12.dp)) }
 }
 
 @Composable
-fun KhFormMappingTooltip(
-    formId: String,
-    formAction: String,
-    modifier: Modifier = Modifier
-) {
-    TooltipInspector(
-        tooltipContent = "Form ID: $formId\nAction: $formAction\nAuthority: Keystone Health Audit System.",
-        tooltipTitle = "KH-* Form Mapping Reference",
-        modifier = modifier.clickable().padding(4.dp)
-    )
+fun KhFormMappingTooltip() {
+    Card(modifier = Modifier.fillMaxWidth()) { Text("KH form mapping: confirm the statutory route and evidence list.", modifier = Modifier.padding(12.dp)) }
 }

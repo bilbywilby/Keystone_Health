@@ -1,58 +1,41 @@
-@OptIn(ExperimentalMaterial3Layout::class)
+package com.keystone.health.ui.triage
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+
 @Composable
 fun TriageHub(
-    // List pane state - rating areas, claim ledger, statutory flags
-    val raSelection: String? = null,
-    val claimLedger: List<ClaimItem> = emptyList(),
-    val statutoryFlags: List<String> = emptyList(),
-    // Detail pane state - EOB line-item audit, MPFS/GPCI math, statutory flags
-    val eobItem:? EobItem = null,
-    val mpfsCalculation: MpfsCalculation? = null,
-    val detailFlags: List<String> = emptyList(),
-    onRaSelected: (String) -> Unit = { },
-    onClaimItemSelected: (ClaimItem) -> Unit = { },
-    onEobItemSelected: (EobItem) -> Unit = { },
-    onMpfsSelected: (MpfsCalculation) -> Unit = { },
-    modifier: Modifier = Modifier
+    raSelection: String? = null,
+    claimLedger: List<ClaimItem> = emptyList(),
+    statutoryFlags: List<String> = emptyList(),
+    eobItem: EobItem? = null,
+    mpfsCalculation: MpfsCalculation? = null,
+    detailFlags: List<String> = emptyList(),
+    onRaSelected: (String) -> Unit = {},
+    onClaimItemSelected: (ClaimItem) -> Unit = {},
+    onEobItemSelected: (EobItem) -> Unit = {},
+    onMpfsSelected: (MpfsCalculation) -> Unit = {},
+    modifier: Modifier = Modifier,
 ) {
-    // Wave 1: Tablet/foldable - dual pane with ListDetailPaneScaffold
-    if (ConfigurationSizeBox.isLayoutCompact) {
-        // Phone: single predictive-back route
-        PhoneTriageView(
-            raSelection = raSelection,
-            claimLedger = claimLedger,
-            statutoryFlags = statutoryFlags,
-            eobItem = eobItem,
-            mpfsCalculation = mpfsCalculation,
-            detailFlags = detailFlags,
-            onRaSelected = onRaSelected,
-            onClaimItemSelected = onClaimItemSelected,
-            onEobItemSelected = onEobItemSelected,
-            onMpfsSelected = onMpfsSelected
-        )
-    } else {
-        // Tablet/Foldable: dual pane with ListDetailPaneScaffold
-        ListDetailPaneScaffold(
-            modifier = modifier,
-            listPane = {
-                TriageListPane(
-                    raSelection = raSelection,
-                    claimLedger = claimLedger,
-                    statutoryFlags = statutoryFlags,
-                    onRaSelected = onRaSelected,
-                    onClaimItemSelected = onClaimItemSelected
-                )
-            },
-            detailPane = {
-                TriageDetailPane(
-                    eobItem = eobItem,
-                    mpfsCalculation = mpfsCalculation,
-                    statutoryFlags = detailFlags,
-                    onEobItemSelected = onEobItemSelected,
-                    onMpfsSelected = onMpfsSelected
-                )
-            }
-        )
+    Column(modifier = modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text("Triage Hub", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+        TriageListPane(raSelection, claimLedger, statutoryFlags, onRaSelected, onClaimItemSelected)
+        TriageDetailPane(eobItem, mpfsCalculation, detailFlags, onEobItemSelected, onMpfsSelected)
     }
 }
 
@@ -61,47 +44,21 @@ fun PhoneTriageView(
     raSelection: String?,
     claimLedger: List<ClaimItem>,
     statutoryFlags: List<String>,
-    eobItem:? EobItem,
-    mpfsCalculation:? MpfsCalculation,
+    eobItem: EobItem?,
+    mpfsCalculation: MpfsCalculation?,
     detailFlags: List<String>,
     onRaSelected: (String) -> Unit,
     onClaimItemSelected: (ClaimItem) -> Unit,
     onEobItemSelected: (EobItem) -> Unit,
-    onMpfsSelected: (MpfsCalculation) -> Unit
+    onMpfsSelected: (MpfsCalculation) -> Unit,
 ) {
-    Column(
-        modifier = Modifier.fillMaxSize(),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-        horizontalArrangement = Arrangement.Start
-    ) {
-        // Rating area selection
+    Column(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text("Rating Area Selection: ${raSelection ?: "Select RA"}")
-
-        // Claim ledger list
-        ClaimLedgerList(
-            items = claimLedger,
-            onItemSelected = onClaimItemSelected
-        )
-
-        // Statutory flags
-        if (statutoryFlags.isNotEmpty()) {
-            Text("Statutory Flags: ${statutoryFlags.joinToString(", ")}")
-        }
-
-        // EOB item detail if selected
-        if (eobItem != null) {
-            EobItemDetail(eobItem)
-        }
-
-        // MPFS/GPCI calculation if available
-        if (mpfsCalculation != null) {
-            MpfsDetail(mpfsCalculation)
-        }
-
-        // Detail flags
-        if (detailFlags.isNotEmpty()) {
-            Text("Detail Notes: ${detailFlags.joinToString(", ")}")
-        }
+        ClaimLedgerList(claimLedger, onClaimItemSelected)
+        if (statutoryFlags.isNotEmpty()) Text("Statutory Flags: ${statutoryFlags.joinToString(", ")}")
+        eobItem?.let { EobItemDetail(it) }
+        mpfsCalculation?.let { MpfsDetail(it) }
+        if (detailFlags.isNotEmpty()) Text("Detail Notes: ${detailFlags.joinToString(", ")}")
     }
 }
 
@@ -111,82 +68,37 @@ fun TriageListPane(
     claimLedger: List<ClaimItem>,
     statutoryFlags: List<String>,
     onRaSelected: (String) -> Unit,
-    onClaimItemSelected: (ClaimItem) -> Unit
+    onClaimItemSelected: (ClaimItem) -> Unit,
 ) {
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-        horizontalArrangement = Arrangement.Start
-    ) {
-        // Rating area selector
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedTextField(
             value = raSelection ?: "",
-            onValueChange = { onRaSelected(it) },
+            onValueChange = onRaSelected,
             label = { Text("Rating Area") },
             placeholder = { Text("RA1–RA9 / County") },
             singleLine = true,
             modifier = Modifier.fillMaxWidth(),
-            enabled = false // Display-only in list pane
         )
-
-        // Claim ledger items
-        ClaimLedgerList(
-            items = claimLedger,
-            onItemSelected = onClaimItemSelected
-        )
-
-        // Statutory flags summary
-        if (statutoryFlags.isNotEmpty()) {
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                modifier = Modifier.fillMaxWidth().padding(4.dp)
-            ) {
-                Text(
-                    text = "Flags: ${statutoryFlags.joinToString(", ")}",
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-        }
+        ClaimLedgerList(claimLedger, onClaimItemSelected)
+        if (statutoryFlags.isNotEmpty()) Text("Flags: ${statutoryFlags.joinToString(", ")}")
     }
 }
 
 @Composable
-fun ClaimLedgerList(
-    items: List<ClaimItem>,
-    onItemSelected: (ClaimItem) -> Unit
-) {
+fun ClaimLedgerList(items: List<ClaimItem>, onItemSelected: (ClaimItem) -> Unit) {
     if (items.isEmpty()) {
-        Text("No claims in ledger", style = MaterialTheme.typography.bodyMedium)
-    } else {
-        LazyColumn(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            items(items, key = { it.id }) { item ->
-                Card(
-                    modifier = Modifier.fillMaxWidth().padding(2.dp),
-                    elevation = CardElevation.minimum
-                ) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.Center,
-                        horizontalArrangement = Arrangement.Start
-                    ) {
-                        Text(
-                            text = "Claim ${item.id}: ${item.patientId}",
-                            style = MaterialTheme.typography.bodyMedium,
-                            overflow = TextOverflow.Ellipsis,
-                            maxLines = 1
-                        )
-                        Text(
-                            text = "RA: ${item.ratingArea}",
-                            style = MaterialTheme.typography.bodySmall,
-                            overflow = TextOverflow.Ellipsis,
-                            maxLines = 1,
-                            modifier = Modifier.padding(4.dp, 0.dp, 0.dp, 0.dp)
-                        )
+        Text("No claims in ledger")
+        return
+    }
+    LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        items(items, key = { it.id }) { item ->
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Row(modifier = Modifier.fillMaxWidth().padding(12.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text("Claim ${item.id}: ${item.patientId}", style = MaterialTheme.typography.titleSmall)
+                        Text(item.status, style = MaterialTheme.typography.bodySmall)
                     }
-                }.onClick { onItemSelected(item) }
+                }
             }
         }
     }
@@ -194,120 +106,35 @@ fun ClaimLedgerList(
 
 @Composable
 fun TriageDetailPane(
-    eobItem:? EobItem,
-    mpfsCalculation:? MpfsCalculation,
-    statutoryFlags: List<String>,
+    eobItem: EobItem?,
+    mpfsCalculation: MpfsCalculation?,
+    detailFlags: List<String>,
     onEobItemSelected: (EobItem) -> Unit,
-    onMpfsSelected: (MpfsCalculation) -> Unit
+    onMpfsSelected: (MpfsCalculation) -> Unit,
 ) {
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
-    ) {
-        // EOB item detail
-        if (eobItem != null) {
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                modifier = Modifier.fillMaxWidth().padding(4.dp)
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = "EOB: ${eobItem.code}",
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Text(
-                        text = "Billed: ${eobItem.billedAmount}",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Text(
-                        text = "Allowed: ${eobItem.allowedAmount}",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    if (eobItem.rarcCodes.isNotEmpty()) {
-                        Text(
-                            text = "RARCs: ${eobItem.rarcCodes.joinToString(", ")}",
-                            style = MaterialTheme.typography.bodySmall
-                        )
-                    }
-                    OutlinedButton(
-                        onClick = { onEobItemSelected(eobItem) }
-                    ) {
-                        Text("Audit EOB Details")
-                    }
-                }
-            }
-        }
-
-        // MPFS/GPCI calculation
-        if (mpfsCalculation != null) {
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                modifier = Modifier.fillMaxWidth().padding(4.dp)
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = "MPFS/GPCI Calculation",
-                        style = MaterialTheme.typography.titleMedium
-                    )
-                    Text(
-                        text = "Relative Value: ${mpfsCalculation.rvu}",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Text(
-                        text = "GPCI Adjustment: ${mpfsCalculation.gpci}",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    OutlinedButton(
-                        onClick = { onMpfsSelected(mpfsCalculation) }
-                    ) {
-                        Text("View Full Calculation")
-                    }
-                }
-            }
-        }
-
-        // Statutory flags
-        if (statutoryFlags.isNotEmpty()) {
-            Surface(
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                modifier = Modifier.fillMaxWidth().padding(4.dp)
-            ) {
-                Text(
-                    text = "Statutory Notes: ${statutoryFlags.joinToString(", ")}",
-                    style = MaterialTheme.typography.bodySmall
-                )
-            }
-        }
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        eobItem?.let { EobItemDetail(it) }
+        mpfsCalculation?.let { MpfsDetail(it) }
+        detailFlags.forEach { Text(it) }
     }
 }
 
-data class ClaimItem(
-    val id: String,
-    val patientId: String,
-    val ratingArea: String,
-    val serviceDate: String,
-    val cptCode: String?,
-    val billedAmount: String?,
-    val allowedAmount: String?
-)
+@Composable
+fun EobItemDetail(item: EobItem) {
+    Card(modifier = Modifier.fillMaxWidth()) { Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text("${item.cptCode}${item.modifier?.let { "-$it" } ?: ""}", style = MaterialTheme.typography.titleMedium)
+        Text("Billed: ${item.billedAmount}; Allowed: ${item.allowedAmount}")
+    } }
+}
 
-data class EobItem(
-    val code: String,
-    val billedAmount: String,
-    val allowedAmount: String,
-    val rarcCodes: List<String>,
-    val statutoryNote: String?
-)
+@Composable
+fun MpfsDetail(calculation: MpfsCalculation) {
+    Card(modifier = Modifier.fillMaxWidth()) { Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text("MPFS / GPCI", style = MaterialTheme.typography.titleMedium)
+        Text("RVU: ${calculation.rvu}; GPCI: ${calculation.gpci}; Allowed: ${calculation.allowedAmount}")
+    } }
+}
 
-data class MpfsCalculation(
-    val rvu: String,
-    val gpci: String,
-    val locality: String,
-    val serviceCode: String
-)
+data class ClaimItem(val id: String, val patientId: String, val status: String = "Needs review")
+data class EobItem(val cptCode: String, val modifier: String? = null, val billedAmount: String, val allowedAmount: String)
+data class MpfsCalculation(val rvu: String, val gpci: String, val allowedAmount: String)

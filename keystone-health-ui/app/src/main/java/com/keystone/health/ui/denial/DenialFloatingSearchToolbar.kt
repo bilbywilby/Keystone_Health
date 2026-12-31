@@ -1,44 +1,26 @@
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+package com.keystone.health.ui.denial
+
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+
 @Composable
-private fun DenialFloatingSearchToolbar(
-    query: String,
-    onQueryChange: (String) -> Unit,
-    activeEntry: DenialCodeRecord?,
-    onCopyActive: (DenialCodeRecord) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    HorizontalFloatingToolbar(
-        expanded = true,
-        modifier = modifier,
-        content = {
-            OutlinedTextField(
-                value = query,
-                onValueChange = onQueryChange,
-                singleLine = true,
-                placeholder = { Text("Search CARC, RARC, KH-07...") },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Outlined.Search,
-                        contentDescription = null
-                    )
-                },
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier
-                    .weight(1f)
-                    .height(52.dp)
-            }
-
-            Spacer(modifier = Modifier.width(6.dp))
-
-            IconButton(
-                onClick = { activeEntry?.let(onCopyActive) },
-                enabled = activeEntry != null
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.ContentCopy,
-                    contentDescription = "Copy active denial citation"
-                )
-            }
-        }
+fun DenialFloatingSearchToolbar(query: String, onQueryChanged: (String) -> Unit) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQueryChanged,
+        label = { Text("Search denial codes") },
+        placeholder = { Text("CO-45, CO-50, N130") },
+        singleLine = true,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .semantics { contentDescription = "Search denial codes" },
     )
 }

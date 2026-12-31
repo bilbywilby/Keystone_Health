@@ -1,54 +1,23 @@
-/**
- * Connected Material 3 toggle group using ToggleButton + ButtonGroupDefaults shapes
- * and explicit Role.RadioButton semantics for mutually exclusive inspection modes.
- */
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+package com.keystone.health.ui.denial
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+
 @Composable
-private fun ConnectedDenialModeToggleRow(
-    selectedTab: DecoderTab,
-    onSelectTab: (DecoderTab) -> Unit
-) {
-    val tabs = listOf(DecoderTab.MEANING, DecoderTab.APPEAL, DecoderTab.CONTRACT)
-
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
-        ) {
-            tabs.forEachIndexed { index, tab ->
-                val checked = tab == selectedTab
-                val shape = when (index) {
-                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes().shape
-                    2 -> ButtonGroupDefaults.connectedTrailingButtonShapes().shape
-                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes().shape
-                }
-
-                ToggleButton(
-                    checked = checked,
-                    onCheckedChange = { if (!checked) onSelectTab(tab) },
-                    shapes = ToggleButtonDefaults.shapes(shape = shape),
-                    modifier = Modifier
-                        .weight(1f)
-                        .semantics {
-                            role = Role.RadioButton
-                            selected = checked
-                            contentDescription = "${tab.label}: ${tab.shortDescription}"
-                        }
-                ) {
-                    Text(
-                        text = tab.label,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                }
-            }
+fun ConnectedDenialModeToggleRow(selected: DecoderTab, onSelect: (DecoderTab) -> Unit) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        DecoderTab.entries.forEach { tab ->
+            FilterChip(
+                selected = selected == tab,
+                onClick = { onSelect(tab) },
+                label = { Text(tab.label) },
+            )
         }
-
-        Text(
-            text = selectedTab.shortDescription,
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
     }
 }

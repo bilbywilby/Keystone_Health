@@ -1,9 +1,8 @@
-/** Domain-aligned denial decoder state for the Keystone Health audit pipeline. */
 package com.keystone.health.ui.state
 
 import androidx.compose.runtime.Stable
-import java.util.Map
 
+/** Small, compatibility state model used by standalone bridge presenters. */
 @Stable
 data class DenialDecoderUiState(
     val isLoading: Boolean = false,
@@ -12,5 +11,5 @@ data class DenialDecoderUiState(
     val recommendedFormId: String? = null,
     val formValid: Boolean = true,
     val lastError: String? = null,
-    val receiptDeltas: Map<String, Int> = emptyMap()
+    val receiptDeltas: Map<String, Int> = emptyMap(),
 )

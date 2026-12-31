@@ -1,135 +1,39 @@
+package com.keystone.health.ui.provenance
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+
 @Composable
-fun ProvenanceLedger(
-    // Offline-only guarantees
-    offlineGuarantee: String = "100% offline - no network permissions required",
-    piiScrubbingStatus: String = "PII scrubbed via HMAC-SHA256 domain-separated pseudonymization",
-    buildMetadata: String = "Build: v1.0.0 | Commit: a1b2c3d4 | Date: 2026-12-31",
-    // Reproducible audit export controls
-    exportFormat: String = "PDF/CSV",
-    exportDestination: String = "On-device only",
-    modifier: Modifier = Modifier
-) {
-    Column(
-        modifier = modifier.fillMaxWidth().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        // Tonal elevation tiers for provenance display
-        // surfaceContainerLow / surfaceContainerHigh hierarchy
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            elevation = CardElevation.low
-        ) {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                // Offline guarantee badge
-                Surface(
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    modifier = Modifier.fillMaxWidth().padding(16.dp)
-                ) {
-                    Text(
-                        text = "Offline Guarantee:",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = offlineGuarantee,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Center
-                    )
-                }
-
-                // PII scrubbing status badge
-                Surface(
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier.fillMaxWidth().padding(16.dp)
-                ) {
-                    Text(
-                        text = "PII Status:",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = piiScrubbingStatus,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Center
-                    )
-                }
-
-                // Build/commit metadata badge
-                Surface(
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    modifier = Modifier.fillMaxWidth().padding(16.dp)
-                ) {
-                    Text(
-                        text = "Build Metadata:",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                    Text(
-                        text = buildMetadata,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Center
-                    )
-                }
-
-                // Reproducible audit export controls
-                Surface(
-                    color = MaterialTheme.colorScheme.surfaceContainerLow,
-                    modifier = Modifier.fillMaxWidth().padding(16.dp)
-                ) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = "Export Format:",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = exportFormat,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = TextAlign.Center
-                        )
-
-                        Text(
-                            text = "Export Destination:",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                        Text(
-                            text = exportDestination,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = TextAlign.Center
-                        )
-
-                        // Export button (reproducible, on-device only)
-                        OutlinedButton(
-                            onClick = { /* Export audit data on-device */ }
-                        ) {
-                            Text("Export Audit Data")
-                        }
+fun ProvenanceLedger(entries: List<ProvenanceEntry>, modifier: Modifier = Modifier) {
+    Column(modifier = modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Audit Provenance Ledger", style = MaterialTheme.typography.headlineSmall)
+        LazyColumn(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            items(entries, key = { it.id }) { entry ->
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(entry.source, style = MaterialTheme.typography.titleSmall)
+                        Text(entry.timestampIsoUtc, style = MaterialTheme.typography.bodySmall)
+                        Text(entry.status, style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             }
         }
-    )
+    }
 }
 
 @Composable
-fun ProvenanceHeader(
-    modifier: Modifier = Modifier
-) {
-    Text(
-        text = "FOSS Provenance & Privacy Ledger",
-        style = MaterialTheme.typography.headlineSmall,
-        modifier = modifier.padding(16.dp, 0.dp, 0.dp, 0.dp)
-    )
+fun ProvenanceHeader(title: String) {
+    Text(title, style = MaterialTheme.typography.titleLarge)
 }
+
+data class ProvenanceEntry(val id: String, val source: String, val timestampIsoUtc: String, val status: String)

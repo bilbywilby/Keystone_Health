@@ -1,31 +1,24 @@
+package com.keystone.health.ui.denial
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+
 @Composable
-private fun QuickCodeJumpStrip(
-    codes: List<String>,
-    activeCarc: String?,
-    onJump: (String) -> Unit
-) {
-    LazyRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.fillMaxWidth()
-    ) {
+fun QuickCodeJumpStrip(codes: List<String>, onSelect: (String) -> Unit) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         items(codes, key = { it }) { code ->
-            val isSelected = activeCarc?.equals(code, ignoreCase = true) == true
             AssistChip(
-                onClick = { onJump(code) },
-                label = {
-                    Text(
-                        text = code,
-                        fontFamily = FontFamily.Monospace,
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                },
-                leadingIcon = {
-                    Icon(
-                        imageVector = if (isSelected) Icons.Outlined.CheckCircle else Icons.Outlined.Search,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
+                onClick = { onSelect(code) },
+                label = { Text(code) },
+                modifier = Modifier.semantics { contentDescription = "Jump to denial code $code" },
             )
         }
     }

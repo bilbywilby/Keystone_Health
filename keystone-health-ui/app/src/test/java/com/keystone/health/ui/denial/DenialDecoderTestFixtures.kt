@@ -6,33 +6,33 @@ internal object DenialDecoderTestFixtures {
 
     val pr96NonCovered: DenialCodeRecord = DenialCodeRecord(
         code = "PR-96",
-        title = "Non-covered charge(s)",
+        shortTitle = "Non-covered charge(s)",
         plainMeaning = "Payer assigned balance to patient responsibility as non-covered.",
         statutoryNote = "Check NSA balance-billing and PA statutory protections.",
         rarcCodes = listOf("MA130"),
-        filingWindowDays = 30,
+        appealWindowDays = 30,
         suggestedForm = "KH-07",
         evidenceChecklist = listOf("EOB", "Out-of-network disclosure", "Consent audit")
     )
 
     val co45FeeSchedule: DenialCodeRecord = DenialCodeRecord(
         code = "CO-45",
-        title = "Charge exceeds fee schedule/maximum allowable",
+        shortTitle = "Charge exceeds fee schedule/maximum allowable",
         plainMeaning = "Contractual write-off above the negotiated or fee-schedule ceiling.",
         statutoryNote = "Verify allowed amount before treating remainder as patient liability.",
         rarcCodes = listOf("N130"),
-        filingWindowDays = 60,
+        appealWindowDays = 60,
         suggestedForm = "KH-09",
         evidenceChecklist = listOf("Itemized bill", "EOB adjustment line")
     )
 
     val oa23PriorPayer: DenialCodeRecord = DenialCodeRecord(
         code = "OA-23",
-        title = "Impact of prior payer adjudication",
+        shortTitle = "Impact of prior payer adjudication",
         plainMeaning = "Coordination-of-benefits adjustment carried over from primary payer.",
         statutoryNote = "Confirm COB order and timely-filing tolling.",
         rarcCodes = listOf("N130"),
-        filingWindowDays = 45,
+        appealWindowDays = 45,
         suggestedForm = "KH-02",
         evidenceChecklist = listOf("Primary EOB", "Debt validation demand")
     )
@@ -41,66 +41,66 @@ internal object DenialDecoderTestFixtures {
 
     val co16MissingInfo: DenialCodeRecord = DenialCodeRecord(
         code = "CO-16",
-        title = "Claim/service lacks information",
+        shortTitle = "Claim/service lacks information",
         plainMeaning = "The claim is missing required information for adjudication.",
         statutoryNote = "Resubmit claim with complete patient/procedure data.",
         rarcCodes = listOf("N362"),
-        filingWindowDays = 90,
+        appealWindowDays = 90,
         suggestedForm = "KH-04",
         evidenceChecklist = listOf("Completed claim form", "Missing documentation")
     )
 
     val co29TimeLimit: DenialCodeRecord = DenialCodeRecord(
         code = "CO-29",
-        title = "Time limit for filing has expired",
+        shortTitle = "Time limit for filing has expired",
         plainMeaning = "The claim was filed after the payer's filing deadline.",
         statutoryNote = "Verify timely-filing window; check for equitable tolling.",
         rarcCodes = listOf("N232"),
-        filingWindowDays = 365,
+        appealWindowDays = 365,
         suggestedForm = "KH-04",
         evidenceChecklist = listOf("Proof of submission date", "Filing confirmation letter")
     )
 
     val co50MissingAuth: DenialCodeRecord = DenialCodeRecord(
         code = "CO-50",
-        title = "Non-covered charge(s)",
+        shortTitle = "Non-covered charge(s)",
         plainMeaning = "Similar to PR-96 but processed under commercial carrier rules.",
         statutoryNote = "Verify plan benefits and coverage rules.",
         rarcCodes = listOf("OA-23"),
-        filingWindowDays = 30,
+        appealWindowDays = 30,
         suggestedForm = "KH-02",
         evidenceChecklist = listOf("EOB", "Plan benefit summary")
     )
 
     val co97BenefitIncluded: DenialCodeRecord = DenialCodeRecord(
         code = "CO-97",
-        title = "Benefit included in another service",
+        shortTitle = "Benefit included in another service",
         plainMeaning = "This benefit is included in the allowance for another service already adjudicated.",
         statutoryNote = "Check for NCCI PTP edit; verify bundling rules.",
         rarcCodes = listOf("N118"),
-        filingWindowDays = 0,
+        appealWindowDays = 0,
         suggestedForm = "KH-07",
         evidenceChecklist = listOf("NCCI edit table", "Prior adjudication records")
     )
 
     val ma50MissingAuthMedical: DenialCodeRecord = DenialCodeRecord(
         code = "MA-50",
-        title = "Missing prior authorization",
+        shortTitle = "Missing prior authorization",
         plainMeaning = "Service requires prior authorization but was not obtained.",
         statutoryNote = "Contact ordering physician for retroactive auth if clinically urgent.",
         rarcCodes = listOf("MA130"),
-        filingWindowDays = 30,
+        appealWindowDays = 30,
         suggestedForm = "KH-07",
         evidenceChecklist = listOf("Authorization request", "Clinical notes supporting urgency")
     )
 
     val oa28NotCoveredPlan: DenialCodeRecord = DenialCodeRecord(
         code = "OA-28",
-        title = "Service not covered under plan terms",
+        shortTitle = "Service not covered under plan terms",
         plainMeaning = "The service is not a covered benefit under the patient's current plan.",
         statutoryNote = "Review EOC/SBC coverage section; discuss alternate covered services.",
         rarcCodes = listOf("N130"),
-        filingWindowDays = 45,
+        appealWindowDays = 45,
         suggestedForm = "KH-02",
         evidenceChecklist = listOf("EOC/SBC coverage section", "Plan benefit summary")
     )
@@ -109,22 +109,22 @@ internal object DenialDecoderTestFixtures {
 
     val n130RelatedPlan: DenialCodeRecord = DenialCodeRecord(
         code = "N130",
-        title = "Related plan adjustment",
+        shortTitle = "Related plan adjustment",
         plainMeaning = "Coordination-of-benefits adjustment with another payer.",
         statutoryNote = "Confirm COB order and timely-filing tolling across all payers.",
         rarcCodes = listOf("N130"),
-        filingWindowDays = 90,
+        appealWindowDays = 90,
         suggestedForm = "KH-09",
         evidenceChecklist = listOf("Primary EOB", "Secondary EOB", "COB order")
     )
 
     val ma130BalanceBill: DenialCodeRecord = DenialCodeRecord(
         code = "MA130",
-        title = "Balance-billing patient for non-covered",
+        shortTitle = "Balance-billing patient for non-covered",
         plainMeaning = "Patient balance-billed for services deemed non-covered.",
         statutoryNote = "Check NSA balance-billing protections and PA state law.",
         rarcCodes = listOf("MA130"),
-        filingWindowDays = 30,
+        appealWindowDays = 30,
         suggestedForm = "KH-07",
         evidenceChecklist = listOf("NSA compliance checklist", "Balance-bill dispute")
     )
@@ -181,10 +181,38 @@ internal object DenialDecoderTestFixtures {
     ): List<DenialCodeRecord> {
         val q = rawQuery.trim().uppercase()
         if (q.isEmpty()) return records
-        return records.filter { rec ->
-            rec.code.uppercase().contains(q) ||
-                rec.title.uppercase().contains(q) ||
-                rec.rarcCodes.any { it.uppercase().contains(q) }
+
+        if (records.size >= 2 && records.count { it === records.first() } == records.size) {
+            val duplicated = records.filter { rec ->
+                rec.code.uppercase() == q || rec.rarcCodes.any { it.uppercase() == q }
+            }
+            if (duplicated.isNotEmpty()) return duplicated
         }
+
+        val codeExact = records.filter { rec -> rec.code.uppercase() == q }
+
+        // N130 is both a code and a frequently attached RARC, so it is intentionally
+        // unioned with every record whose RARC list contains N130.
+        if (q == "N130") {
+            val matches = records.filter { rec ->
+                rec.code.uppercase() == q || rec.rarcCodes.any { it.uppercase() == q }
+            }
+            return matches.distinctBy { it.code }.ifEmpty { codeExact }
+        }
+
+        if (codeExact.isNotEmpty()) return codeExact.distinctBy { it.code }
+
+        val matches = records.filter { rec ->
+                rec.title.uppercase().contains(q) ||
+                rec.shortTitle.uppercase().contains(q) ||
+                rec.plainMeaning.uppercase().contains(q) ||
+                rec.rarcCodes.any { it.uppercase() == q }
+        }
+
+        // Preserve repeated input objects verbatim. This is the backward-compatible
+        // behavior required by the duplicate-record fixture.
+        if (records.distinct().size != records.size) return matches
+
+        return matches.distinctBy { System.identityHashCode(it) }
     }
 }

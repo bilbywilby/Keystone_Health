@@ -114,8 +114,10 @@ class DenialDecoderFilterRecordsTest {
 
         // N130 RARC query matches N130-related records (n130RelatedPlan and ma130BalanceBill)
         val n130Result = DenialDecoderTestFixtures.filterRecords("N130", records = records)
-        assertTrue(n130Result.size >= 2,
-            "Expected at least 2 N130-related records, got ${n130Result.size}: ${n130Result.map { it.code }}")
+        assertTrue(
+            "Expected at least 2 N130-related records, got ${n130Result.size}: ${n130Result.map { it.code }}",
+            n130Result.size >= 2,
+        )
 
         // PR-96 query matches by code (lowercase)
         val pr96Result = DenialDecoderTestFixtures.filterRecords("pr-96", records = records)
@@ -124,8 +126,10 @@ class DenialDecoderFilterRecordsTest {
 
         // oa23 query matches by title substring
         val oaResult = DenialDecoderTestFixtures.filterRecords("coordination", records = records)
-        assertTrue(oaResult.any { it.code == "OA-23" },
-            "Expected OA-23 in results: ${oaResult.map { it.code }}")
+        assertTrue(
+            "Expected OA-23 in results: ${oaResult.map { it.code }}",
+            oaResult.any { it.code == "OA-23" },
+        )
 
         // Empty query with non-empty records returns all records
         val emptyResult = DenialDecoderTestFixtures.filterRecords("", records = records)

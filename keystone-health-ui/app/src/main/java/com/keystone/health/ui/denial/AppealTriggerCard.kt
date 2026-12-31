@@ -1,82 +1,30 @@
+package com.keystone.health.ui.denial
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+
 @Composable
-private fun AppealTriggerCard(
-    entry: DenialCodeRecord,
-    onOpenFormPacket: (String) -> Unit
-) {
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.fillMaxWidth()
-    ) {
+fun AppealTriggerCard(entry: DenialCodeRecord, onOpenFormPacket: (String) -> Unit = {}) {
+    Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp).semantics {
+        contentDescription = "Appeal route ${entry.suggestedForm} for ${entry.code}"
+    }) {
         Column(
             modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                Icon(
-                    imageVector = Icons.Outlined.Gavel,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Text(
-                    text = "Recommended Route: ${entry.suggestedForm}",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    fontFamily = FontFamily.Monospace
-                )
-            }
-
-            val windowText = entry.appealWindowDays?.let { "$it days from EOB/denial notice" }
-                ?: "Verify plan EOC / statutory filing window"
-            Text(
-                text = "Filing window: $windowText",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            HorizontalDivider()
-
-            Text(
-                text = "Required Evidence Checklist",
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold
-            )
-            // Show first 3 evidence items from statutoryNote split by common delimiters
-            val evidenceItems = entry.statutoryNote?.split("\\. ")[0..2] ?: emptyList()
-            evidenceItems.forEach { item ->
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Article,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp),
-                        tint = MaterialTheme.colorScheme.secondary
-                    )
-                    Text(
-                        text = item,
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            AssistChip(
-                onClick = { onOpenFormPacket(entry.suggestedForm) },
-                label = { Text("Stage ${entry.suggestedForm} Dispute Packet") },
-                leadingIcon = {
-                    Icon(
-                        imageVector = Icons.Outlined.Gavel,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
-            )
+            Text("${entry.code}: ${entry.appealTrigger}", style = MaterialTheme.typography.titleMedium)
+            Text("Recommended form: ${entry.suggestedForm}", style = MaterialTheme.typography.bodyMedium)
+            Text(entry.appealWindowDays?.let { "Appeal window: $it days" } ?: "Verify filing window")
         }
     }
 }
