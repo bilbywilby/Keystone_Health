@@ -186,3 +186,24 @@ ReportExportSuite(
 ```
 
 See the individual Kotlin files for the exact APIs and the test files for expected behavior.
+
+---
+
+## Wildcard Add-Ons (New)
+
+The following 10 additional add-ons extend the master set with domain-focused tools for Pennsylvania health insurance audits. They are implemented as Kotlin Compose files in `keystone-health-ui/ui/m3/addons/` and covered by `NewAddOnsModelsTest.kt`.
+
+| # | Add-On | File | Core Function |
+|---|--------|------|---------------|
+| 1 | **Compliance Timeline** | `ComplianceTimeline.kt` | Lists regulatory events (No Surprises Act, Act 146, FCEUA, SOL windows) for a claim, sorted by date, with status stateDescription. |
+| 2 | **Rate Grid Explorer** | `RateGridExplorer.kt` | Explorable matrix of rating areas (RA1–RA9) × service types (CPT/HCPCS) with rates; selection exposes contentDescription. |
+| 3 | **Dispute Packet Copilot** | `DisputePacketCopilot.kt` | Rule-based assistant suggesting the best dispute packet template (NSA / PA_External / Debt_Validation) from claim data, with Apply buttons. |
+| 4 | **Patient Rights Explorer** | `PatientRightsExplorer.kt` | Searchable, expandable list of PA patient rights (balance-billing protections, surprise-bill prohibitions, charity-care thresholds) with plain-language details. |
+| 5 | **Carrier Comparison Matrix** | `CarrierComparisonMatrix.kt` | Compares up to 3 carriers side-by-side on key metrics (network status, cost-share, appeals available). |
+| 6 | **Filing Year Analyzer** | `FilingYearAnalyzer.kt` | Computes projected totals (billed, allowed, patient responsibility) for a chosen filing year, emitting cents-based strings. |
+| 7 | **EOB Diff Viewer** | `EobDiffViewer.kt` | Compares two EOBs and highlights differences (Match, Added, Removed) per line item. |
+| 8 | **NPI Registry Browser** | `NpiRegistryBrowser.kt` | Browsable list of provider NPIs with contact info, specialty, and PA county. |
+| 9 | **Compliance Checklist Generator** | `ComplianceChecklistGenerator.kt` | Generates a printable checklist from audit findings (missing evidence, upcoming deadlines) with toggle callbacks. |
+| 10 | **Cost-Transparency Dashboard** | `CostTransparencyDashboard.kt` | Shows total billed, allowed, patient responsibility, and savings categories with percent values. |
+
+Each new add-on follows the same accessibility contract: interactive controls are reachable via 48.dp minimum touch targets, dynamic states are exposed via `contentDescription` / `stateDescription`, and pane headers use `heading()`.

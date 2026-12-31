@@ -38,3 +38,18 @@ DisputePacketGenerator(
 ```
 
 See `docs/ADDONS.md` for full usage examples and contracts.
+
+## Wildcard Add-Ons (New)
+
+| File | Add‑On | M3 Surfaces |
+|------|--------|-------------|
+| `ComplianceTimeline.kt` | Compliance Timeline | ElevatedCard list |
+| `RateGridExplorer.kt` | Rate Grid Explorer | ElevatedCard list |
+| `DisputePacketCopilot.kt` | Dispute Packet Copilot | ElevatedCard + Button |
+| `PatientRightsExplorer.kt` | Patient Rights Explorer | ElevatedCard list |
+| `CarrierComparisonMatrix.kt` | Carrier Comparison Matrix | ElevatedCard list |
+| `FilingYearAnalyzer.kt` | Filing Year Analyzer | ElevatedCard list |
+| `EobDiffViewer.kt` | EOB Diff Viewer | ElevatedCard list |
+| `NpiRegistryBrowser.kt` | NPI Registry Browser | ElevatedCard list |
+| `ComplianceChecklistGenerator.kt` | Compliance Checklist Generator | ElevatedCard + Checkbox |
+| `CostTransparencyDashboard.kt` | Cost-Transparency Dashboard | ElevatedCard list |
