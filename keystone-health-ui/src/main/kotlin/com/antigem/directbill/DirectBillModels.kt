@@ -84,3 +84,13 @@ data class DirectBillEvidenceEnvelope(
     val result: DirectBillAuditResult,
     val provenance: List<DirectBillBenchmarkProvenance>,
 )
+
+/** Fail-closed provenance validation for external benchmark evidence. */
+fun DirectBillBenchmarkProvenance.validate(): String? {
+    if (sourceName.isBlank()) return "Source name is required"
+    if (!sourceUrl.startsWith("https://")) return "Benchmark source must use HTTPS"
+    if (!retrievedDateIso.matches(Regex("^\\d{4}-\\d{2}-\\d{2}$"))) return "Retrieved date must be YYYY-MM-DD"
+    if (!effectiveDateIso.matches(Regex("^\\d{4}-\\d{2}-\\d{2}$"))) return "Effective date must be YYYY-MM-DD"
+    if (!sha256Hex.matches(Regex("^[0-9a-fA-F]{64}$"))) return "Source digest must be 64 hex characters"
+    return null
+}

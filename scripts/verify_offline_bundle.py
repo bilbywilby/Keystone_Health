@@ -61,8 +61,11 @@ def main() -> int:
         receipt.write_text(f"{digest}  keystone-main.bundle\n", encoding="utf-8")
         os.chmod(receipt, 0o600)
 
+        receipt_digest = hashlib.sha256(receipt.read_bytes()).hexdigest()
+
         print("offline-bundle [PASS]: verified git bundle restore")
         print(f"bundle_sha256={digest}")
+        print(f"receipt_sha256={receipt_digest}")
         return 0
 
 
