@@ -1,0 +1,50 @@
+{
+  "claimed": {
+    "entities": {
+      "ClaimEntity": {
+        "class": "androidx.room.Entity",
+        "annotations": [],
+        "fields": [
+          {
+            "fieldName": "claimId",
+            "fieldType": "String",
+            "annotations": ["androidx.room.PrimaryKey"]
+          },
+          {
+            "fieldName": "cptCode",
+            "fieldType": "String"
+          },
+          {
+            "fieldName": "billedAmount",
+            "fieldType": "Double"
+          },
+          {
+            "fieldName": "riskCategory",
+            "fieldType": "String"
+          },
+          {
+            "fieldName": "noticeDateIso",
+            "fieldType": "String"
+          },
+          {
+            "fieldName": "deliveryMode",
+            "fieldType": "String"
+          },
+          {
+            "fieldName": "patientIdAnon",
+            "fieldType": "String"
+          },
+          {
+            "fieldName": "conservativeDeadline",
+            "fieldType": "String"
+          },
+          {
+            "fieldName": "standardDeadline",
+            "fieldType": "String"
+          }
+        ],
+        "tableName": "claims"
+      }
+    }
+  }
+}
