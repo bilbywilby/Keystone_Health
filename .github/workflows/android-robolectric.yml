@@ -1,0 +1,64 @@
+name: Android Robolectric Gate (x86_64)
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: robolectric-${{ github.ref }}-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  robolectric-jvm:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@c5195bfddd725ee3aa6862821e9f3f36d5b20692 # v4.7.0
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: gradle
+
+      - name: Verify LC_ALL=C MANIFEST.sha256 ordering
+        shell: bash
+        run: |
+          set -euo pipefail
+          LC_ALL=C sort -c -k2 MANIFEST.sha256
+          sha256sum -c MANIFEST.sha256
+
+      - name: Verify reference fixtures
+        shell: bash
+        run: python3 scripts/reference_integrity_check.py
+
+      - name: Compile Android Kotlin sources
+        shell: bash
+        working-directory: keystone-health-ui
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon :app:compileDebugKotlin :app:compileDebugUnitTestKotlin
+
+      - name: Run Robolectric and Compose UI unit tests
+        shell: bash
+        working-directory: keystone-health-ui
+        run: |
+          set -euo pipefail
+          ./gradlew --no-daemon :app:testDebugUnitTest --continue
+
+      - name: Upload JUnit XML test reports
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: robolectric-test-results
+          path: keystone-health-ui/app/build/test-results/testDebugUnitTest/*.xml
+          retention-days: 14

@@ -161,58 +161,26 @@ internal object DenialDecoderTestFixtures {
 
     fun uiState(
         query: String = "",
-        activeTab: DecoderTab = DecoderTab.MEANING,
+        selectedTab: DecoderTab = DecoderTab.MEANING,
         records: List<DenialCodeRecord> = standardRecords,
         selectedCode: DenialCodeRecord? = records.firstOrNull(),
         isOfflineRulesetVerified: Boolean = true,
         bridgeReady: Boolean = true
     ): DenialDecoderUiState = DenialDecoderUiState(
         query = query,
-        activeTab = activeTab,
-        matches = filterRecords(query, records),
+        selectedTab = selectedTab,
+        codes = filterRecords(query, records),
         selectedCode = selectedCode,
-        isOfflineRulesetVerified = isOfflineRulesetVerified,
-        bridgeReady = bridgeReady
+        offlineBridgeReady = bridgeReady && isOfflineRulesetVerified,
+        formValid = true,
+        isSheetVisible = true,
     )
 
     fun filterRecords(
         rawQuery: String,
         records: List<DenialCodeRecord> = standardRecords
     ): List<DenialCodeRecord> {
-        val q = rawQuery.trim().uppercase()
-        if (q.isEmpty()) return records
-
-        if (records.size >= 2 && records.count { it === records.first() } == records.size) {
-            val duplicated = records.filter { rec ->
-                rec.code.uppercase() == q || rec.rarcCodes.any { it.uppercase() == q }
-            }
-            if (duplicated.isNotEmpty()) return duplicated
-        }
-
-        val codeExact = records.filter { rec -> rec.code.uppercase() == q }
-
-        // N130 is both a code and a frequently attached RARC, so it is intentionally
-        // unioned with every record whose RARC list contains N130.
-        if (q == "N130") {
-            val matches = records.filter { rec ->
-                rec.code.uppercase() == q || rec.rarcCodes.any { it.uppercase() == q }
-            }
-            return matches.distinctBy { it.code }.ifEmpty { codeExact }
-        }
-
-        if (codeExact.isNotEmpty()) return codeExact.distinctBy { it.code }
-
-        val matches = records.filter { rec ->
-                rec.title.uppercase().contains(q) ||
-                rec.shortTitle.uppercase().contains(q) ||
-                rec.plainMeaning.uppercase().contains(q) ||
-                rec.rarcCodes.any { it.uppercase() == q }
-        }
-
-        // Preserve repeated input objects verbatim. This is the backward-compatible
-        // behavior required by the duplicate-record fixture.
-        if (records.distinct().size != records.size) return matches
-
-        return matches.distinctBy { System.identityHashCode(it) }
+        return records.filterDenialRecords(DenialFilterQuery(rawQuery))
     }
+
 }

@@ -27,7 +27,6 @@ data class DenialCodeRecord(
     val rarcCodes: List<String> = emptyList(),
     val statutoryNote: String? = null,
     val title: String = shortTitle,
-    val filingWindowDays: Int? = appealWindowDays,
     val evidenceChecklist: List<String> = emptyList(),
 )
 
@@ -57,8 +56,5 @@ data class DenialDecoderUiState(
     val offlineBridgeReady: Boolean = true,
     val formValid: Boolean = true,
     val lastError: String? = null,
-    val activeTab: DecoderTab = selectedTab,
     val matches: List<DenialCodeRecord> = codes,
-    val isOfflineRulesetVerified: Boolean = offlineBridgeReady,
-    val bridgeReady: Boolean = offlineBridgeReady,
 )

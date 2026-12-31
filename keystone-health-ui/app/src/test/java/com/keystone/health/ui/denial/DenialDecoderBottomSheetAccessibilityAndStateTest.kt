@@ -30,7 +30,7 @@ class DenialDecoderBottomSheetAccessibilityAndStateTest {
             DenialDecoderBottomSheet(
                 uiState = DenialDecoderTestFixtures.uiState(
                     query = "PR-96",
-                    activeTab = DecoderTab.APPEAL,
+                    selectedTab = DecoderTab.APPEAL,
                     records = sampleRecords,
                     selectedCode = sampleRecords.first(),
                 ),
@@ -51,7 +51,7 @@ class DenialDecoderBottomSheetAccessibilityAndStateTest {
                 mutableStateOf(
                     DenialDecoderTestFixtures.uiState(
                         query = "CO-45",
-                        activeTab = DecoderTab.MEANING,
+                        selectedTab = DecoderTab.MEANING,
                         records = DenialDecoderTestFixtures.standardRecords,
                         selectedCode = DenialDecoderTestFixtures.co45FeeSchedule,
                     ),

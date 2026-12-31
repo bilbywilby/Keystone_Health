@@ -73,7 +73,19 @@ Every interactive add-on must:
 - announce async completion/failure through a polite live region
 - keep toggle and date-edit actions in separate semantic nodes
 
-## 6. Failure Behavior
+## 6. Robolectric CI Contract
+
+Compose and Robolectric tests run on `ubuntu-latest` (x86_64), not the Android ARM64 Termux host.
+
+The workflow `.github/workflows/android-robolectric.yml` must:
+
+- use a pinned JDK 17 setup
+- compile main and test Kotlin sources
+- run `:app:testDebugUnitTest --continue`
+- upload JUnit XML artifacts even on failure
+- verify MANIFEST ordering and digest bytes before Gradle execution
+
+## 7. Failure Behavior
 
 Features must separate these states instead of silently passing:
 

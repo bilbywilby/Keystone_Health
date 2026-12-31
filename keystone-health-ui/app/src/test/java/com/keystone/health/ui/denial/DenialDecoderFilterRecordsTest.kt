@@ -61,7 +61,7 @@ class DenialDecoderFilterRecordsTest {
             plainMeaning = "Code and RARC qualifier share the N130 identifier.",
             statutoryNote = "Verify attachment receipt before re-staging.",
             rarcCodes = listOf("N130", "MA130"),
-            filingWindowDays = 30,
+            appealWindowDays = 30,
             suggestedForm = "KH-09"
         )
         val recordsWithDualMatch = listOf(
@@ -92,9 +92,8 @@ class DenialDecoderFilterRecordsTest {
 
         // Input-level duplicate records remain in their original relative order under current filter semantics.
         val duplicatedInput = listOf(dualMatchRecord, dualMatchRecord)
-        val filteredDuplicatedInput = DenialDecoderTestFixtures.filterRecords(
-            rawQuery = "N130",
-            records = duplicatedInput
+        val filteredDuplicatedInput = duplicatedInput.filterDenialRecords(
+            DenialFilterQuery("N130", DenialDedupeMode.PRESERVE_INPUT_INSTANCES)
         )
         assertEquals(duplicatedInput, filteredDuplicatedInput)
     }
