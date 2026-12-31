@@ -6,7 +6,10 @@ structurally invalid. It is offline-only and uses only Python stdlib.
 """
 from __future__ import annotations
 
+import hashlib
 import json
+import os
+import stat
 import sys
 from pathlib import Path
 
@@ -35,11 +38,52 @@ def main() -> int:
     if not REF.is_dir():
         return fail(f"missing reference directory: {REF}")
 
+    lock_path = ROOT / "REFERENCE_LOCK.sha256"
+    if not lock_path.is_file() or lock_path.is_symlink():
+        return fail("missing or unsafe REFERENCE_LOCK.sha256")
+
+    try:
+        lock_lines = lock_path.read_text(encoding="utf-8").splitlines()
+    except UnicodeDecodeError:
+        return fail("REFERENCE_LOCK.sha256 is not UTF-8")
+
+    lock: dict[str, str] = {}
+    for line in lock_lines:
+        if not line.strip():
+            continue
+        parts = line.split("  ", 1)
+        if len(parts) != 2:
+            return fail("malformed REFERENCE_LOCK.sha256 line")
+        digest, name = parts
+        lock[name] = digest.lower()
+
+    if set(lock) != set(REQUIRED):
+        return fail("REFERENCE_LOCK.sha256 does not exactly cover required fixtures")
+
     loaded: dict[str, object] = {}
     for name in REQUIRED:
         path = REF / name
+        if path.is_symlink():
+            return fail(f"refusing symlink fixture: {name}")
         if not path.is_file():
             return fail(f"missing required fixture: {name}")
+
+        try:
+            st = path.lstat()
+        except OSError as exc:
+            return fail(f"cannot lstat fixture {name}: {exc}")
+        if not stat.S_ISREG(st.st_mode):
+            return fail(f"fixture is not regular: {name}")
+
+        try:
+            data = path.read_bytes()
+        except OSError as exc:
+            return fail(f"cannot read fixture {name}: {exc}")
+        actual = hashlib.sha256(data).hexdigest()
+        expected = lock.get(name)
+        if actual != expected:
+            return fail(f"SHA-256 drift for {name}: expected {expected}, got {actual}")
+
         try:
             with path.open("r", encoding="utf-8") as handle:
                 loaded[name] = json.load(handle)

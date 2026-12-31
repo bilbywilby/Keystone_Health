@@ -1,0 +1,179 @@
+{
+  "year": 2027,
+  "source": "CMS CCIIO PA-GRA geographic RA1-RA9 (67 counties); 2027 carrier footprints not overlaid",
+  "source_url": "https://www.cms.gov/cciio/programs-and-initiatives/health-insurance-market-reforms/pa-gra",
+  "rating_areas": {
+    "RA1": {
+      "label": "Northwest",
+      "counties": [
+        "Clarion",
+        "Crawford",
+        "Erie",
+        "Forest",
+        "McKean",
+        "Mercer",
+        "Venango",
+        "Warren"
+      ],
+      "major_systems": [
+        {
+          "name": "UPMC Northwest"
+        }
+      ]
+    },
+    "RA2": {
+      "label": "North Central",
+      "counties": [
+        "Cameron",
+        "Elk",
+        "Potter"
+      ],
+      "major_systems": [
+        {
+          "name": "UPMC Cole"
+        }
+      ]
+    },
+    "RA3": {
+      "label": "Northeast",
+      "counties": [
+        "Bradford",
+        "Carbon",
+        "Clinton",
+        "Lackawanna",
+        "Luzerne",
+        "Lycoming",
+        "Monroe",
+        "Pike",
+        "Sullivan",
+        "Susquehanna",
+        "Tioga",
+        "Wayne",
+        "Wyoming"
+      ],
+      "major_systems": [
+        {
+          "name": "Geisinger"
+        }
+      ]
+    },
+    "RA4": {
+      "label": "Southwest (Pittsburgh)",
+      "counties": [
+        "Allegheny",
+        "Armstrong",
+        "Beaver",
+        "Butler",
+        "Fayette",
+        "Greene",
+        "Indiana",
+        "Lawrence",
+        "Washington",
+        "Westmoreland"
+      ],
+      "major_systems": [
+        {
+          "name": "UPMC"
+        },
+        {
+          "name": "Allegheny Health Network"
+        }
+      ]
+    },
+    "RA5": {
+      "label": "South Central West",
+      "counties": [
+        "Bedford",
+        "Blair",
+        "Cambria",
+        "Clearfield",
+        "Huntingdon",
+        "Jefferson",
+        "Somerset"
+      ],
+      "major_systems": [
+        {
+          "name": "Conemaugh"
+        }
+      ]
+    },
+    "RA6": {
+      "label": "Central / Lehigh Valley",
+      "counties": [
+        "Centre",
+        "Columbia",
+        "Lehigh",
+        "Mifflin",
+        "Montour",
+        "Northampton",
+        "Northumberland",
+        "Schuylkill",
+        "Snyder",
+        "Union"
+      ],
+      "major_systems": [
+        {
+          "name": "Lehigh Valley Health Network"
+        },
+        {
+          "name": "Geisinger"
+        }
+      ]
+    },
+    "RA7": {
+      "label": "South Central East",
+      "counties": [
+        "Adams",
+        "Berks",
+        "Lancaster",
+        "York"
+      ],
+      "major_systems": [
+        {
+          "name": "WellSpan"
+        },
+        {
+          "name": "Penn Medicine Lancaster General"
+        }
+      ]
+    },
+    "RA8": {
+      "label": "Southeast (Philadelphia)",
+      "counties": [
+        "Bucks",
+        "Chester",
+        "Delaware",
+        "Montgomery",
+        "Philadelphia"
+      ],
+      "major_systems": [
+        {
+          "name": "Penn Medicine"
+        },
+        {
+          "name": "Jefferson Health"
+        }
+      ]
+    },
+    "RA9": {
+      "label": "Capital / Cumberland Valley",
+      "counties": [
+        "Cumberland",
+        "Dauphin",
+        "Franklin",
+        "Fulton",
+        "Juniata",
+        "Lebanon",
+        "Perry"
+      ],
+      "major_systems": [
+        {
+          "name": "UPMC Central Pa"
+        },
+        {
+          "name": "Penn State Health"
+        }
+      ]
+    }
+  }
+}

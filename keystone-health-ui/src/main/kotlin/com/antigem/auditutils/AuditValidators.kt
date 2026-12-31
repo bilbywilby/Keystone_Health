@@ -28,10 +28,28 @@ object AuditValidators {
 
     fun validateNpi(value: String?): String? {
         val normalized = value?.trim()
-        return if (normalized != null && normalized.matches(Regex("^[0-9]{10}$"))) {
+        if (normalized == null || !normalized.matches(Regex("^[12][0-9]{9}$"))) {
+            return "NPI must be ten digits and begin with Type 1 or Type 2 prefix 1 or 2"
+        }
+
+        // CMS NPI check digit uses ISO/IEC 7812-1 Luhn over "80840" + the
+        // nine-digit identifier. Double from the rightmost payload digit.
+        val payload = "80840${normalized.take(9)}"
+        var sum = 0
+        payload.reversed().forEachIndexed { index, char ->
+            var digit = char.digitToInt()
+            if (index % 2 == 0) {
+                digit *= 2
+                if (digit > 9) digit -= 9
+            }
+            sum += digit
+        }
+        val expectedCheckDigit = (10 - (sum % 10)) % 10
+
+        return if (normalized.last().digitToInt() == expectedCheckDigit) {
             null
         } else {
-            "NPI must contain exactly ten digits"
+            "NPI check digit is invalid"
         }
     }
 
@@ -46,5 +64,16 @@ object AuditValidators {
 
     fun validateNonNegativeCents(value: Long?): String? {
         return if (value != null && value >= 0L) null else "Amount in cents must be zero or greater"
+    }
+
+    fun validateCentsAggregation(current: Long, increment: Long): String? {
+        if (current < 0L || increment < 0L) return "Cents aggregation requires non-negative values"
+        if (increment > Long.MAX_VALUE - current) return "Cents aggregation exceeds Long.MAX_VALUE"
+        return null
+    }
+
+    fun aggregateCents(current: Long, increment: Long): Long {
+        validateCentsAggregation(current, increment)?.let { throw ArithmeticException(it) }
+        return current + increment
     }
 }

@@ -1,0 +1,150 @@
+{
+  "year": 2026,
+  "source": "CMS RVU26A (2026) non-QP CF $33.4009; PA GPCI 2026 (localities 01/99)",
+  "source_url": "https://www.cms.gov/medicare/payment/fee-schedules/physician/pfs-relative-value-files/rvu26a",
+  "locality_note": "Base mpfs_usd is Rest of PA (locality 99, all counties except Bucks/Chester/Delaware/Montgomery/Philadelphia). RA8 uses Philadelphia locality 01.",
+  "conversion_factor_non_qp": "33.4009",
+  "codes": {
+    "99212": {
+      "description": "Office/outpatient visit est SF 10 min",
+      "mpfs_usd": "56.55",
+      "setting": "non_facility",
+      "work_rvu": "0.70",
+      "pe_rvu_nonfacility": "1.02",
+      "pe_rvu_facility": "0.17",
+      "mp_rvu": "0.06",
+      "pe_rvu": "1.02",
+      "non_facility_pe_rvu": "1.02",
+      "facility_pe_rvu": "0.17"
+    },
+    "99213": {
+      "description": "Office/outpatient visit est low 20 min",
+      "mpfs_usd": "91.03",
+      "setting": "non_facility",
+      "work_rvu": "1.30",
+      "pe_rvu_nonfacility": "1.46",
+      "pe_rvu_facility": "0.33",
+      "mp_rvu": "0.09",
+      "pe_rvu": "1.46",
+      "non_facility_pe_rvu": "1.46",
+      "facility_pe_rvu": "0.33"
+    },
+    "99214": {
+      "description": "Office/outpatient visit est mod 30 min",
+      "mpfs_usd": "129.87",
+      "setting": "non_facility",
+      "work_rvu": "1.92",
+      "pe_rvu_nonfacility": "2.00",
+      "pe_rvu_facility": "0.47",
+      "mp_rvu": "0.14",
+      "pe_rvu": "2.00",
+      "non_facility_pe_rvu": "2.00",
+      "facility_pe_rvu": "0.47"
+    },
+    "99215": {
+      "description": "Office/outpatient visit est high 40 min",
+      "mpfs_usd": "184.47",
+      "setting": "non_facility",
+      "work_rvu": "2.80",
+      "pe_rvu_nonfacility": "2.75",
+      "pe_rvu_facility": "0.75",
+      "mp_rvu": "0.21",
+      "pe_rvu": "2.75",
+      "non_facility_pe_rvu": "2.75",
+      "facility_pe_rvu": "0.75"
+    },
+    "99281": {
+      "description": "ED visit level 1 (may require physician/QHP)",
+      "mpfs_usd": "10.83",
+      "setting": "facility",
+      "work_rvu": "0.25",
+      "pe_rvu_nonfacility": "0.05",
+      "pe_rvu_facility": "0.05",
+      "mp_rvu": "0.03",
+      "pe_rvu": "0.05",
+      "non_facility_pe_rvu": "0.05",
+      "facility_pe_rvu": "0.05"
+    },
+    "99282": {
+      "description": "ED visit level 2 straightforward MDM",
+      "mpfs_usd": "39.75",
+      "setting": "facility",
+      "work_rvu": "0.93",
+      "pe_rvu_nonfacility": "0.17",
+      "pe_rvu_facility": "0.17",
+      "mp_rvu": "0.11",
+      "pe_rvu": "0.17",
+      "non_facility_pe_rvu": "0.17",
+      "facility_pe_rvu": "0.17"
+    },
+    "99283": {
+      "description": "ED visit level 3 low MDM",
+      "mpfs_usd": "68.34",
+      "setting": "facility",
+      "work_rvu": "1.60",
+      "pe_rvu_nonfacility": "0.28",
+      "pe_rvu_facility": "0.28",
+      "mp_rvu": "0.20",
+      "pe_rvu": "0.28",
+      "non_facility_pe_rvu": "0.28",
+      "facility_pe_rvu": "0.28"
+    },
+    "99284": {
+      "description": "ED visit level 4 moderate MDM",
+      "mpfs_usd": "116.36",
+      "setting": "facility",
+      "work_rvu": "2.74",
+      "pe_rvu_nonfacility": "0.45",
+      "pe_rvu_facility": "0.45",
+      "mp_rvu": "0.35",
+      "pe_rvu": "0.45",
+      "non_facility_pe_rvu": "0.45",
+      "facility_pe_rvu": "0.45"
+    },
+    "99285": {
+      "description": "ED visit level 5 high MDM",
+      "mpfs_usd": "168.68",
+      "setting": "facility",
+      "work_rvu": "4.00",
+      "pe_rvu_nonfacility": "0.65",
+      "pe_rvu_facility": "0.65",
+      "mp_rvu": "0.48",
+      "pe_rvu": "0.65",
+      "non_facility_pe_rvu": "0.65",
+      "facility_pe_rvu": "0.65"
+    }
+  },
+  "rating_area_benchmarks": {
+    "2026": {
+      "RA8": {
+        "99212": {
+          "mpfs_usd": "61.66"
+        },
+        "99213": {
+          "mpfs_usd": "98.55"
+        },
+        "99214": {
+          "mpfs_usd": "140.40"
+        },
+        "99215": {
+          "mpfs_usd": "199.19"
+        },
+        "99281": {
+          "mpfs_usd": "11.43"
+        },
+        "99282": {
+          "mpfs_usd": "41.92"
+        },
+        "99283": {
+          "mpfs_usd": "72.11"
+        },
+        "99284": {
+          "mpfs_usd": "122.76"
+        },
+        "99285": {
+          "mpfs_usd": "177.74"
+        }
+      }
+    }
+  }
+}

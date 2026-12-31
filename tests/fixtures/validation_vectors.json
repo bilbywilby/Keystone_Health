@@ -1,0 +1,34 @@
+{
+  "schema_version": "1.0",
+  "cpt_hcpcs": {
+    "valid": ["99213", "99214", "J0696", "A4253"],
+    "invalid": ["991", "99213!", " 99213", "ABC12"]
+  },
+  "npi": {
+    "valid": ["1234567893", "1245319599", "1234567893"],
+    "invalid": ["1234567890", "0000000000", "12345", "123456789X"]
+  },
+  "county_fips_pa": {
+    "valid": ["42001", "42133"],
+    "invalid": ["06037", "4200", "42134", "42000"]
+  },
+  "cents": {
+    "valid": [0, 1, 999999999, 9223372036854775807],
+    "invalid": [-1, -9223372036854775808]
+  },
+  "unsafe_manifest_paths": [
+    "../secret.md",
+    "%2e%2e%2fsecret.md",
+    "..\\secret.md",
+    "safe/../../secret.md",
+    "safe\\..\\secret.md",
+    "safe/secret.md\u0000",
+    "/absolute/packet.md",
+    "\\\\server\\share\\packet.md"
+  ],
+  "safe_manifest_paths": [
+    "packet.md",
+    "exports/packet.json",
+    "exports/audit/packet.pdf"
+  ]
+}
