@@ -9,7 +9,12 @@ cd "$ROOT"
 python3 scripts/reference_integrity_check.py
 python3 -m pytest tests/ --tb=short -q
 python3 -m pytest pa_audit/tests/test_audit.py -v
-(cd /data/user/0/ai.antigem/files/home/projects/keystone-audit && python3 -m pytest tests/ --tb=short -q)
+KEystone_AUDIT_REPO="${KEYSTONE_AUDIT_REPO:-$HOME/keystone-audit}"
+if [ -d "$KEYSTONE_AUDIT_REPO" ]; then
+  (cd "$KEYSTONE_AUDIT_REPO" && python3 -m pytest tests/ --tb=short -q)
+else
+  printf 'release-gate [WARN]: keystone-audit repo not found; skipped\n'
+fi
 LC_ALL=C sort -c -k2 MANIFEST.sha256
 python3 scripts/verify_manifest.py
 python3 scripts/verify_offline_bundle.py

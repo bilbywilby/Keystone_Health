@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 
 @Immutable
@@ -50,7 +51,7 @@ fun DirectBillReviewScreen(
     onGenerateDispute: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier = modifier.padding(16.dp).testTag("direct_bill_review"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
             text = "Direct Hospital Bill Review",
             style = MaterialTheme.typography.titleLarge,
@@ -88,11 +89,11 @@ fun DirectBillReviewScreen(
             }
         }
 
-        Button(onClick = onAddLine, modifier = Modifier.fillMaxWidth()) { Text("Add Bill Line") }
+        Button(onClick = onAddLine, modifier = Modifier.fillMaxWidth().testTag("direct_bill_add_line")) { Text("Add Bill Line") }
         Button(
             onClick = onGenerateDispute,
             enabled = state.lines.isNotEmpty(),
-            modifier = Modifier.fillMaxWidth().semantics {
+            modifier = Modifier.fillMaxWidth().testTag("direct_bill_generate_dispute").semantics {
                 contentDescription = if (state.manifestVerified) {
                     "Generate and verify dispute packet"
                 } else {
