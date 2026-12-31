@@ -9,8 +9,16 @@ cd "$ROOT"
 python3 scripts/reference_integrity_check.py
 python3 -m pytest tests/ --tb=short -q
 python3 -m pytest pa_audit/tests/test_audit.py -v
-KEystone_AUDIT_REPO="${KEYSTONE_AUDIT_REPO:-$HOME/keystone-audit}"
-if [ -d "$KEYSTONE_AUDIT_REPO" ]; then
+KEYSTONE_AUDIT_REPO="${KEYSTONE_AUDIT_REPO:-}"
+if [ -z "$KEYSTONE_AUDIT_REPO" ]; then
+  for candidate in "$HOME/keystone-audit" "$ROOT/../keystone-audit" "$ROOT/projects/keystone-audit" "$ROOT/keystone-audit" "$ROOT/../projects/keystone-audit"; do
+    if [ -d "$candidate/.git" ]; then
+      KEYSTONE_AUDIT_REPO="$candidate"
+      break
+    fi
+  done
+fi
+if [ -n "$KEYSTONE_AUDIT_REPO" ] && [ -d "$KEYSTONE_AUDIT_REPO/.git" ]; then
   (cd "$KEYSTONE_AUDIT_REPO" && python3 -m pytest tests/ --tb=short -q)
 else
   printf 'release-gate [WARN]: keystone-audit repo not found; skipped\n'

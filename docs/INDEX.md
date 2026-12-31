@@ -41,3 +41,5 @@ Welcome to Keystone Health. Start here.
 - [Code of Conduct](../CODE_OF_CONDUCT.md)
 - [License (MIT)](../LICENSE)
 - [Expressive M3 Add-Ons](EXPRESSIVE_M3_ADDONS.md)
+- [Direct Patient Wildcards](DIRECT_PATIENT_WILDCARDS.md)
+- [PA Public Briefing](../briefings/pa-health-public/latest.md)
