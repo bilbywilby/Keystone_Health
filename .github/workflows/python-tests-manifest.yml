@@ -37,6 +37,12 @@ jobs:
           python3 -m pytest tests/ --tb=short -q
           python3 -m pytest pa_audit/tests/test_audit.py -v
 
+      - name: Run unified release gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          sh scripts/release_gate.sh
+
       - name: Verify bundled PA/CMS reference fixtures
         shell: bash
         run: |
