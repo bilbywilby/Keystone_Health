@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Keystone Health — Complete State &amp; M3 Roadmap</title>
+  <style>
+    :root {
+      --bg: #0f1419;
+      --surface: #182028;
+      --surface-2: #202a35;
+      --border: #2e3b4a;
+      --text: #e7eef6;
+      --muted: #9aa8b8;
+      --primary: #38bdf8;
+      --on-primary: #06283d;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --radius: 14px;
+    }
+    body.light {
+      --bg: #f4f7fb;
+      --surface: #ffffff;
+      --surface-2: #eef3f9;
+      --border: #d5dfec;
+      --text: #102030;
+      --muted: #526375;
+      --primary: #0284c7;
+      --on-primary: #ffffff;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 14px 18px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 10;
+    }
+    .topbar h1 { margin: 0; font-size: 1.1rem; }
+    .subtitle { margin: 2px 0 0; color: var(--muted); font-size: 0.8rem; }
+    .chips { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .chip {
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+    }
+    .chip.ok { border-color: var(--ok); color: var(--ok); }
+    .btn {
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 999px;
+      cursor: pointer;
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .btn.primary { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+    .container { max-width: 1120px; margin: 0 auto; padding: 16px; }
+    .tabs { display: flex; gap: 8px; overflow-x: auto; margin-bottom: 14px; }
+    .tab {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      padding: 8px 14px;
+      border-radius: 10px;
+      cursor: pointer;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .tab.active { background: var(--primary); color: var(--on-primary); border-color: var(--primary); }
+    .panel { display: none; }
+    .panel.active { display: block; }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .kpi {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px 14px;
+    }
+    .kpi .lbl { font-size: 0.76rem; color: var(--muted); }
+    .kpi .val { font-size: 1.25rem; font-weight: 700; margin-top: 2px; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 12px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .card h2 { margin: 0 0 8px; font-size: 0.98rem; color: var(--primary); }
+    .item {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+    .item-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .muted { color: var(--muted); font-size: 0.84rem; }
+    .progress-bar {
+      height: 8px;
+      background: var(--surface-2);
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 8px 0 12px;
+      border: 1px solid var(--border);
+    }
+    .progress-fill { height: 100%; background: var(--ok); transition: width 0.2s ease; }
+    .hidden { display: none; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Keystone Health — Complete State &amp; M3 Roadmap</h1>
+      <p class="subtitle">bilbywilby/Keystone_Health (PUBLIC · main) · Zero-Dependency Python Engine + Kotlin M3 Android UI</p>
+    </div>
+    <div class="chips">
+      <span class="chip ok">4,419+ Manifest Verified</span>
+      <span class="chip ok">309+ Tests Passing</span>
+      <button class="btn" id="themeBtn" type="button">Toggle Theme</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="state" type="button">1. Complete State</button>
+      <button class="tab" data-tab="roadmap" type="button">2. Next 10 Roadmap Steps</button>
+      <button class="tab" data-tab="m3" type="button">3. 10 Material 3 Add-Ons</button>
+    </nav>
+
+    <section id="tab-state" class="panel active">
+      <div class="kpi-grid">
+        <div class="kpi"><div class="lbl">Rule Handlers</div><div class="val">9 Registered</div></div>
+        <div class="kpi"><div class="lbl">Dispute Templates</div><div class="val">6 (A-1 .. E)</div></div>
+        <div class="kpi"><div class="lbl">PA Counties &amp; FIPS</div><div class="val">67 (RA1–RA9)</div></div>
+        <div class="kpi"><div class="lbl">PII Tokenization</div><div class="val">7 Fields HMAC</div></div>
+        <div class="kpi"><div class="lbl">Telemetry Gate</div><div class="val">k &ge; 5 (0o600)</div></div>
+      </div>
+      <div class="grid">
+        <div class="card">
+          <h2>Shipped Python Audit Engine &amp; Web App</h2>
+          <div class="item"><strong>Statutory Rules (9)</strong><div class="muted">FDCPA, PA FCEUA, PA IRO/Act 68 (CO-50/N130), Strategic Denial Scoring, Homoglyph/Vague Rationale Security, PA 4-Yr SOL (+ tolling/ack), IRS § 501(r), No Surprises Act + Federal IDR, Decimal Billing Variance + MPFS 3-tier.</div></div>
+          <div class="item"><strong>Project BLACKBOX &amp; Reference Data</strong><div class="muted">Chronological reconstruction (`balance_inflation`, `uncredited_payment`, missing EOB/ABN/QPA/FAP), 67 PA counties + 42001–42133 FIPS, 2026 FPL screener, 15 MPFS CPT benchmarks, CARC/RARC lookup, PA/Federal portals.</div></div>
+          <div class="item"><strong>Interactive Web App &amp; Omnibus Driver</strong><div class="muted">7-tab Husky-branded Web UI (`run_app.py`), Markdown/JSON CLI, and `scripts/antigravity_expand.sh`.</div></div>
+        </div>
+        <div class="card">
+          <h2>Shipped Android Kotlin &amp; Governance Layer</h2>
+          <div class="item"><strong>Bridge &amp; ViewModel (`keystone-health-ui/`)</strong><div class="muted">`PaAuditBridgeRepository.kt` (timeouts, cancellation, payload guards), `AuditViewModel.kt` (`StateFlow&lt;AuditUiState&gt;`), `SynchronizedClaimAuditDetailSheet`, and `AuditViewModelTest.kt`.</div></div>
+          <div class="item"><strong>Integrity &amp; CI Gates</strong><div class="muted">`MANIFEST.sha256` verified via `scripts/verify_manifest.py`, `.github/workflows/forensic-audit-ci.yml`, and `run_kotlin_tests.sh`.</div></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="tab-roadmap" class="panel">
+      <div class="card">
+        <div class="item-head">
+          <h2>Next 10 Steps (<span id="doneCount">0</span>/10 Marked Done Locally)</h2>
+          <button class="btn" id="resetRoadmapBtn" type="button">Reset Progress</button>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:0%"></div></div>
+        <div id="roadmapList"></div>
+      </div>
+    </section>
+
+    <section id="tab-m3" class="panel">
+      <div class="card">
+        <h2>10 Material 3 Add-Ons for PA Patients (Kotlin + Compose)</h2>
+        <div id="m3List"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const ROADMAP = [
+      { id: 1, title: "Mutation Gauntlet for Audit Rules", detail: "Property-based & mutation tests across SOL, 501(r), and NSA Decimal thresholds to catch silent boundary regressions." },
+      { id: 2, title: "Appeal Evidence Gap Checklist", detail: "Pre-export checklist flagging missing EOB, ABN, QPA, or FAP documents before compiling dispute packets." },
+      { id: 3, title: "ICS Deadline Calendar Exporter", detail: "Emit .ics calendar reminders for 30-day FDCPA disputes, 120/240-day 501(r) windows, and 4-month PA IRO deadlines." },
+      { id: 4, title: "Signed Offline Case Bundles", detail: "Export deterministic SHA-256 / Ed25519-verifiable case bundles for legal aid and consumer advocates." },
+      { id: 5, title: "Synthetic Patient Lab Fixtures", detail: "Generate anonymized synthetic EOB/bill scenarios for offline workshops and UI testing." },
+      { id: 6, title: "Red-Team Rebuttal Simulator", detail: "Stress-test generated Templates A-1..E against common collector and payer counter-arguments." },
+      { id: 7, title: "Android Gradle CI Verification", detail: "Run `./gradlew testDebugUnitTest` in GitHub Actions to verify `AuditViewModelTest.kt` and Compose UI." },
+      { id: 8, title: "On-Device OCR / PDF Intake", detail: "Extract structured dates, CPTs, CARCs, and balances locally without network calls." },
+      { id: 9, title: "Crowdsourced Telemetry Visualization", detail: "Display k >= 5 anonymized payer vague-share vs. 2025 PID TiC overturn gap charts." },
+      { id: 10, title: "F-Droid Reproducible Release", detail: "Publish reproducible signed FOSS APK release via `release-apk.yml`." }
+    ];
+
+    const M3_ADDONS = [
+      { name: "1. Evidence Inbox", m3: "ModalNavigationDrawer + FilterChip + Badge", value: "Triage missing EOB/ABN/QPA items and 501(r) flags at a glance." },
+      { name: "2. Claim Audit Timeline", m3: "ElevatedCard + Vertical Stepper + AssistChip", value: "Visualize Project BLACKBOX chronological bills, payments, and balance jumps." },
+      { name: "3. Guided Dispute Builder", m3: "HorizontalPager + SegmentedButton + FilledTonalButton", value: "Step-by-step wizard generating Templates A-1 through E with statutory citations." },
+      { name: "4. PA IRO 4-Month Tracker", m3: "LinearProgressIndicator + DatePickerDialog", value: "Countdown to the binding PA PID External Review deadline (pa.gov/reviewmyclaim)." },
+      { name: "5. County & Hospital Lookup", m3: "SearchBar + ListItem + SupportingText", value: "Resolve all 67 PA counties/FIPS to RA1–RA9 and 501(c)(3) hospital FAP status." },
+      { name: "6. 501(r) FPL Calculator", m3: "Slider + OutlinedTextField + Card", value: "Instant 2026 HHS FPL percentage check for Medicaid (138%) and FAP free/AGB care." },
+      { name: "7. Payer TiC Gap Radar", m3: "Carousel + DataTable + Tooltip", value: "Compare 2025 internal (35.7%) vs. external (48.0%) overturn rates by payer." },
+      { name: "8. PII Tokenization Vault", m3: "Switch + Snackbar + BottomSheet", value: "Inspect salted HMAC-SHA256 tokens before sharing anonymized audit summaries." },
+      { name: "9. Opt-In Telemetry Sheet", m3: "ModalBottomSheet + Checkbox + FilledButton", value: "Explicitly opt in to k >= 5 PII-free CARC/RARC/outcome reporting." },
+      { name: "10. Accessible Reading Modes", m3: "Dynamic Color + High-Contrast Theme + LargeType", value: "Material You adaptive themes for readability on any Android form factor." }
+    ];
+
+    const STORAGE_KEY = "kh_roadmap_done_v1";
+    let doneSet = new Set();
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+      if (Array.isArray(saved)) doneSet = new Set(saved);
+    } catch {}
+
+    function saveDone() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify([...doneSet])); } catch {}
+    }
+
+    function renderRoadmap() {
+      const list = document.getElementById("roadmapList");
+      list.innerHTML = ROADMAP.map((step) => {
+        const isDone = doneSet.has(step.id);
+        return `
+          <div class="item">
+            <div class="item-head">
+              <strong>${step.id}. ${step.title}</strong>
+              <div class="chips">
+                <button class="btn ${isDone ? "primary" : ""}" data-toggle="${step.id}" type="button">${isDone ? "Done ✓" : "Mark Done"}</button>
+                <button class="btn" data-expand="${step.id}" type="button">Details</button>
+              </div>
+            </div>
+            <div class="muted hidden" id="detail-${step.id}" style="margin-top:6px;">${step.detail}</div>
+          </div>
+        `;
+      }).join("");
+      document.getElementById("doneCount").textContent = String(doneSet.size);
+      document.getElementById("progressFill").style.width = `${(doneSet.size / ROADMAP.length) * 100}%`;
+
+      list.querySelectorAll("[data-toggle]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = Number(btn.dataset.toggle);
+          if (doneSet.has(id)) doneSet.delete(id); else doneSet.add(id);
+          saveDone();
+          renderRoadmap();
+        });
+      });
+      list.querySelectorAll("[data-expand]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.getElementById(`detail-${btn.dataset.expand}`).classList.toggle("hidden");
+        });
+      });
+    }
+
+    document.getElementById("m3List").innerHTML = M3_ADDONS.map((a) => `
+      <div class="item">
+        <div class="item-head"><strong>${a.name}</strong><span class="chip">${a.m3}</span></div>
+        <div class="muted" style="margin-top:4px;">${a.value}</div>
+      </div>
+    `).join("");
+
+    document.querySelectorAll(".tab").forEach((t) => {
+      t.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach((x) => x.classList.toggle("active", x === t));
+        document.querySelectorAll(".panel").forEach((p) => p.classList.toggle("active", p.id === `tab-${t.dataset.tab}`));
+      });
+    });
+
+    document.getElementById("resetRoadmapBtn").addEventListener("click", () => {
+      doneSet.clear();
+      saveDone();
+      renderRoadmap();
+    });
+
+    document.getElementById("themeBtn").addEventListener("click", () => {
+      document.body.classList.toggle("light");
+    });
+
+    renderRoadmap();
+  </script>
+</body>
+</html>
