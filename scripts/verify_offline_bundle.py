@@ -18,7 +18,7 @@ def run(args: list[str], cwd: pathlib.Path | None = None) -> subprocess.Complete
 
 def main() -> int:
     os.umask(0o77)
-    with tempfile.TemporaryDirectory(prefix="keystone-offline-", dir=os.environ.get("TMPDIR") or "/data/user/0/ai.antigem/files/usr/tmp/opencode") as temp:
+    with tempfile.TemporaryDirectory(prefix="keystone-offline-", dir=os.environ.get("TMPDIR") or tempfile.gettempdir()) as temp:
         temp_dir = pathlib.Path(temp)
         bundle = temp_dir / "keystone-main.bundle"
 

@@ -7,6 +7,7 @@ from Python object graphs.  Errors are propagated as JSON with an
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import sys
@@ -14,7 +15,13 @@ from datetime import date, timedelta
 from typing import Any
 
 # Ensure the src directory is on the path so `keystone_wildcards` imports work
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "..", "..", "..", "projects", "keystone-audit", "src"))
+_here = os.path.dirname(__file__)
+for _cand in (
+    os.path.join(_here, "..", "..", "..", "..", "..", "src"),
+    os.path.join(_here, "..", "..", "..", "..", "projects", "keystone-audit", "src"),
+):
+    if os.path.isdir(_cand) and _cand not in sys.path:
+        sys.path.insert(0, _cand)
 
 from keystone_wildcards.form_router import route_finding as _route_finding
 from keystone_wildcards import sensitivity, scrub_fixtures, citation_gate

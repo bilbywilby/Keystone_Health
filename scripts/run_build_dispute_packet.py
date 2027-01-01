@@ -39,7 +39,7 @@ def main(argv: list[str] | None = None) -> int:
     if out_dir.exists() and not out_dir.is_dir():
         _die(f"packet-dir must be a directory: {out_dir}")
 
-    lock_base = Path(os.environ.get("TMPDIR") or "/data/user/0/ai.antigem/files/usr/tmp/opencode")
+    lock_base = Path(os.environ.get("TMPDIR") or tempfile.gettempdir())
     lock_base.mkdir(parents=True, exist_ok=True)
     lock_file = lock_base / "keystone_build_dispute_packet.lock"
     if lock_file.exists() and lock_file.is_symlink():

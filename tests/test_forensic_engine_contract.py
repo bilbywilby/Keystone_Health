@@ -11,17 +11,33 @@ AUDIT_REPO = (
 
 
 def load_module(name: str, rel: str):
+    import sys
+
     path = AUDIT_REPO / rel
+    audit_src = str(AUDIT_REPO / "src")
     spec = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(spec)
     assert spec.loader is not None
-    import sys
+    inserted = audit_src not in sys.path
+    if inserted:
+        sys.path.insert(0, audit_src)
+    prev_schema = sys.modules.get("schema")
+    if rel != "src/schema.py" and prev_schema is not None:
+        # Ensure keystone-audit/src/audit_engine.py resolves keystone-audit/src/schema.py
+        schema_file = str(getattr(prev_schema, "__file__", ""))
+        if str(AUDIT_REPO / "src") not in schema_file:
+            sys.modules.pop("schema", None)
     sys.modules[name] = module
     try:
         spec.loader.exec_module(module)
     except Exception:
         sys.modules.pop(name, None)
         raise
+    finally:
+        if prev_schema is not None and "schema" not in sys.modules:
+            sys.modules["schema"] = prev_schema
+        if inserted and audit_src in sys.path:
+            sys.path.remove(audit_src)
     return module
 
 

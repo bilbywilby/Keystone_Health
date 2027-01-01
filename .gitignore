@@ -28,4 +28,5 @@ firetv_adb_status.txt
 # Tracked sample fixtures and Kotlin data package
 !data/sample_cases.json
 !data/sample_claims.csv
+!data/sample_blackbox_timeline.json
 !keystone-health-ui/src/main/kotlin/com/keystone/health/data/

@@ -9,13 +9,21 @@ on:
 jobs:
   python-audit-and-manifest:
     runs-on: ubuntu-latest
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Set up Python 3.12
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install pytest for contract/CLI golden tests
+        run: python3 -m pip install --quiet pytest
       - name: Verify MANIFEST.sha256
         run: python3 scripts/verify_manifest.py .
+      - name: Verify keystone-audit subtree provenance
+        run: python3 scripts/check_subtree_provenance.py .
       - name: Run Python forensic audit & repository test suite
         run: PYTHONPATH=src python3 -m unittest discover -s tests -v

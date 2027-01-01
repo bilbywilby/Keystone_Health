@@ -1,0 +1,43 @@
+{
+  "case_id": "PA-BLACKBOX-DEMO-2026",
+  "documents": [
+    {
+      "doc_id": "BILL-001",
+      "doc_type": "bill",
+      "event_date": "2026-08-15",
+      "source": "Regional Nonprofit Hospital Portal",
+      "stated_balance": "2450.00",
+      "qpa_disclosed": false,
+      "citation": "Initial Post-Discharge Statement #1",
+      "summary": "Emergency department visit (CPT 99284) + ancillary labs."
+    },
+    {
+      "doc_id": "PMT-002",
+      "doc_type": "payment_record",
+      "event_date": "2026-09-02",
+      "source": "Patient Bank Checking #4419",
+      "payment_amount": "350.00",
+      "citation": "Check #1084 Cleared",
+      "summary": "Good-faith partial payment toward copay/deductible."
+    },
+    {
+      "doc_id": "ECA-003",
+      "doc_type": "eca_notice",
+      "event_date": "2026-10-05",
+      "source": "Hospital Revenue Cycle",
+      "stated_balance": "2450.00",
+      "citation": "Pre-Collection / Credit Reporting Warning",
+      "summary": "ECA warning issued 51 days after initial bill without crediting $350.00 payment."
+    },
+    {
+      "doc_id": "COL-004",
+      "doc_type": "collection_notice",
+      "event_date": "2026-11-12",
+      "source": "Keystone Recovery Associates",
+      "stated_balance": "2650.00",
+      "carc_code": "PR-204",
+      "citation": "Collection Demand Letter #1",
+      "summary": "Balance inflated to $2,650.00; PR-204 asserted with no ABN or EOB on file."
+    }
+  ]
+}
