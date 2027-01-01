@@ -3,7 +3,11 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-AUDIT_REPO = ROOT.parent / "projects" / "keystone-audit"
+AUDIT_REPO = (
+    ROOT / "keystone-audit"
+    if (ROOT / "keystone-audit").is_dir()
+    else ROOT.parent / "projects" / "keystone-audit"
+)
 
 
 def load_module(name: str, rel: str):
